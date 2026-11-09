@@ -1,5 +1,23 @@
 # Website direction — 3 October 2026
 
+## Approved full-width heading and cool palette — 8 November 2026
+
+The user approved brand-direction option A in `docs/design/photo-heading.html` (“Use
+this direction”), including replacement of conflicting color and mixed-case checks.
+This supersedes the earlier inset hero and green-header choices. The photograph fills
+100% of the page width. Navigation uses the same warm white #fdfcf9 as the negative
+space around the photo-cutout name. The decorative image-cut name is uppercase
+KING CHINGAYA DESIGN, while its accessible live name remains King Chingaya Design.
+
+Use shadow grey #332e3c for body text, pale green #eaf0ce for Working Together,
+lavender #d8d4f2 for Services and selections, vintage grape #443850 for primary
+buttons and emphasis, silver #c0c5c1 for the footer, and thistle #c4b2bc for the portrait
+placeholder. Darkened olive #50583f supports accessible hover states. Keep the page
+mostly white. Preserve all copy, assets, animation, gallery, local form, unnumbered
+sections and direct entry. Reuse verdict: EXTEND existing components and tokens.
+Dark design-review mode remains reference-only; local review, no publication.
+
+
 ## Approved photo heading and direct entry — 8 November 2026
 
 The user approved option A in `docs/design/photo-heading.html` (“Use this layout”).
@@ -406,3 +424,22 @@ are authorized. No project names, outcomes, testimonials or credentials may be i
 The approved copy and imagery supersede old fixed-headline, image-count, budget-field and
 palette assertions. Preserve the meaningful accessibility, motion, no-transmission and
 asset-integrity checks when adapting tests.
+
+
+## Editorial layout request — 8 November 2026, awaiting preview ruling
+
+The user requested heavy block typography similar to supplied Auren/TOMO references;
+three side-by-side gallery images separated by white space that scroll through;
+sticky navigation; a slightly closer crop of the top orthographic/model image;
+a solid dark footer with a full-width white King Chingaya Design wordmark; and
+alternating image/title/copy sections. Remove people from realistic interiors,
+retaining them in the house model. Preserve the previously approved palette and copy.
+
+The concrete proposal is `docs/design/editorial-layout.html`, question
+`editorial-layout-20261108`. It uses locally bundled Archivo Black and manual arrows,
+touch/keyboard scrolling, three cards on desktop, two on tablet, one plus a next-card
+preview on phones. All nine assets remain; interiors lead the gallery. Existing full-image
+viewer and inquiry flows remain. The Heather portrait placeholder is replaced with a
+labelled spatial visualization. This new layout is designed and browser-checked, not
+applied to the main site or publicly published. Approval must also replace incompatible
+old staggered/uncropped-thumbnail, footer, portrait-placeholder and all-scenes-people checks.

@@ -8,6 +8,23 @@
       "selected": "A",
       "appliedAt": "2026-11-08T19:57:00-06:00",
       "chosenOn": "2026-11-08"
+    },
+    {
+      "id": "brand-direction-20261108",
+      "status": "APPROVED",
+      "askedIn": "photo-heading.html",
+      "selected": "A",
+      "appliedAt": "2026-11-08T20:12:00-06:00",
+      "scope": "Full-width uppercase photo heading; white header; muted green, lavender and ash palette. Applied locally; no publication.",
+      "chosenOn": "2026-11-08"
+    },
+    {
+      "id": "editorial-layout-20261108",
+      "status": "OPEN",
+      "askedIn": "editorial-layout.html",
+      "selected": null,
+      "appliedAt": null,
+      "scope": "User requests 20:14\u201320:18: block headings, three-image carousel, sticky header, zoom hero, alternating image/copy, dark footer, remove interior people. Preview awaiting layout approval."
     }
   ],
   "rulings": [
@@ -23,6 +40,12 @@
       "source": "User: Use this layout (Recommended)",
       "decision": "Approve option A and replace conflicting entrance/numbering checks",
       "appliedAt": "2026-11-08T19:57:00-06:00"
+    },
+    {
+      "date": "2026-11-08",
+      "source": "User: Use this direction (Recommended)",
+      "decision": "Approve brand-direction A and replace conflicting prior colors and mixed-case mask expectations",
+      "appliedAt": "2026-11-08T20:12:00-06:00"
     }
   ]
 }

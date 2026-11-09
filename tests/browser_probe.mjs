@@ -1,6 +1,6 @@
 // Browser gate for the Feedback 1 (latest) revision.
 //
-//   python3 -m http.server 4184 --bind 127.0.0.1      (from the site directory)
+//   python3 scripts/preview_server.py --port 4184    (from the site directory)
 //   SITE_URL=http://127.0.0.1:4184 node tests/browser_probe.mjs
 //
 // Uses Playwright Chromium with the Chromium sandbox ENABLED (chromiumSandbox: true; no
@@ -40,6 +40,7 @@ const SCENE_BY_ID = Object.fromEntries(SCENES.scenes.map((s) => [s.id, s]));
 const SCENE_MS = Math.round(SCENES.duration * 1000);
 const SCENE_TIMES = [0, Math.round(SCENE_MS / 2), SCENE_MS]; // review captures: start, stop-and-turn, seated rest pose
 const output = path.join(root, 'verification', 'latest');
+const reportFilename = ({'photo-heading':'photo-heading-report.json',layout:'layout-report.json','scene-visibility':'scene-visibility-report.json'})[process.env.PROBE_ONLY] || 'browser-report.json';
 if (path.basename(output) !== 'latest' || path.basename(path.dirname(output)) !== 'verification') throw new Error('Refusing to write outside verification/latest.');
 const SITE_URL = new URL(process.env.SITE_URL || 'http://127.0.0.1:4184').href.replace(/#.*$/, '');
 const ORIGIN = new URL(SITE_URL).origin;
@@ -142,8 +143,9 @@ async function newContext(options = {}) {
 }
 async function openPage(context, hash = '') {
   const page = await context.newPage();
+  page.on('requestfailed', request => { (report.failedRequests ||= []).push({url:request.url(), error:request.failure()?.errorText, page:page.url()}); });
   page.on('pageerror', (error) => report.errors.push({ type: 'pageerror', text: String(error) }));
-  page.on('console', (message) => { if (message.type() === 'error') report.errors.push({ type: 'console', text: message.text() }); });
+  page.on('console', (message) => { if (message.type() === 'error') report.errors.push({ type: 'console', text: message.text(), location:message.location(), page:page.url() }); });
   await page.goto(SITE_URL + hash, { waitUntil: 'load' });
   await page.evaluate(() => document.fonts.ready.then(() => true));
   await page.waitForTimeout(300);
@@ -207,11 +209,23 @@ async function photoHeadingChecks(page, label) {
       maskHeight:Number(cutout.querySelector('rect[mask]').getAttribute('height')), baseline:Number(text.getAttribute('y')),
       pointerEvents:getComputedStyle(cutout).pointerEvents, ariaHidden:cutout.getAttribute('aria-hidden'), viewport:innerWidth };
   });
-  check(m.first && m.name==='King Chingaya Design' && m.accessibleName===m.name, `${label}: first content is the photo heading with a live accessible name`,m);
+  check(m.first && m.name==='KING CHINGAYA DESIGN' && m.accessibleName==='King Chingaya Design', `${label}: first content is the photo heading with a live accessible name`,m);
   check(m.imageLoaded && Math.abs(m.left-m.imageLeft)<1 && Math.abs(m.top-m.imageTop)<1 && Math.abs(m.width-m.imageWidth)<1, `${label}: lettering mask and photograph share one aligned image stage`,m);
-  check(m.left>=0 && m.right<=m.viewport+1 && m.textWidth<=m.width+2 && m.textWidth>m.width*.95, `${label}: complete single-line name fits the photograph`,m);
+  check(Math.abs(m.left)<1 && Math.abs(m.right-m.viewport)<1 && m.textWidth<=m.width+2 && m.textWidth>m.width*.95, `${label}: complete uppercase name and photograph span the viewport`,m);
   check(m.mask==='url(#kc-letter-cutout)' && m.maskHeight<m.baseline && m.pointerEvents==='none' && m.ariaHidden==='true', `${label}: letter cutouts join the image and remain decorative`,m);
   check(m.paper==='#fdfcf9', `${label}: background is the approved lighter warm white`,m.paper);
+  const palette = await page.evaluate(() => {
+    const style = (s) => getComputedStyle(document.querySelector(s));
+    return {header:style('.site-header').backgroundColor, headerInk:style('.site-header').color,
+      paper:style('html').backgroundColor, ink:style('body').color,
+      process:style('.process').backgroundColor, services:style('.services').backgroundColor,
+      footer:style('footer').backgroundColor, button:style('.solid-button').backgroundColor,
+      buttonText:style('.solid-button').color};
+  });
+  check(palette.header===palette.paper && palette.headerInk==='rgb(51, 46, 60)', `${label}: white navigation continues the page with ash text`,palette);
+  check(palette.ink==='rgb(51, 46, 60)' && palette.process==='rgb(234, 240, 206)' && palette.services==='rgb(216, 212, 242)' && palette.footer==='rgb(192, 197, 193)' && palette.button==='rgb(68, 56, 80)', `${label}: approved green, lavender, silver and grape reach their components`,palette);
+  check([palette.paper,palette.process,palette.services,palette.footer].every(bg=>contrastRatio(palette.ink,bg)>=4.5) && contrastRatio(palette.buttonText,palette.button)>=4.5, `${label}: body and primary action text retain AA contrast`,palette);
+
   const headingNumbers=await page.locator('.section-title, summary .row-title').allTextContents();
   check(headingNumbers.every(t=>!/^\s*\d/.test(t)),`${label}: section and process headings have no numeric prefixes`,headingNumbers);
   // Pixel proof: removing the mask must change the painted heading pixels.
@@ -572,7 +586,7 @@ async function checkGalleryLayout(page, label, width) {
     const el = document.querySelector('.study figcaption');
     return el ? getComputedStyle(el).color : null;
   });
-  check(captionColor === 'rgb(17, 17, 17)' || captionColor === 'rgb(0, 0, 0)', `${label}: gallery captions are delicate black`, captionColor);
+  check(captionColor === 'rgb(51, 46, 60)', `${label}: gallery captions use shadow grey`, captionColor);
 
   const arrowCheck = await page.evaluate(() => {
     const btn = document.querySelector('.image-open');
@@ -671,7 +685,7 @@ async function footerChecks(page, label) {
       };
     });
     window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
-    const wr = wrap.getBoundingClientRect(), ir = inner.getBoundingClientRect();
+    const wr = wrap.getBoundingClientRect(), ir = inner.getBoundingClientRect(), tr = text.getBoundingClientRect();
     const range = document.createRange(); range.selectNodeContents(text);
     const glyphs = range.getBoundingClientRect();
     const lines = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size;
@@ -938,6 +952,48 @@ async function inquiryChecks(context) {
   await page.close();
 }
 
+async function sceneVisibilityChecks() {
+    const context = await newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
+    const page = await openPage(context); await waitSiteReady(page);
+    const study = page.locator('.study-7 .study-image');
+    const reserved = await study.locator('img').evaluate(img=>({height:img.getBoundingClientRect().height,width:img.getBoundingClientRect().width,w:Number(img.getAttribute('width')),h:Number(img.getAttribute('height')),loaded:img.complete}));
+    check(reserved.height>0 && Math.abs(reserved.height-reserved.width*reserved.h/reserved.w)<1, 'gallery loading: declared image dimensions reserve space before lazy decode',reserved);
+    await study.scrollIntoViewIfNeeded();
+    await page.waitForFunction(()=>{
+      const scene=document.querySelector('.study-7 .scene-overlay'), animations=scene.getAnimations({subtree:true});
+      return !scene.classList.contains('scene-paused') && animations.length===4 && animations.every(a=>a.playState==='running' && a.currentTime>0);
+    },null,{timeout:850});
+    const sample = () => page.evaluate(() => {
+      const overlay = document.querySelector('.study-7 .scene-overlay');
+      return { paused: overlay.classList.contains('scene-paused'), active: overlay.classList.contains('scene-active'),
+        animations: overlay.getAnimations({subtree:true}).map(a=>({name:a.animationName,time:a.currentTime,state:a.playState,delay:a.effect.getTiming().delay,duration:a.effect.getTiming().duration})) };
+    });
+    const visible=await sample();
+    check(visible.active && !visible.paused && visible.animations.every(a=>a.state==='running'), 'scene visibility: visible café take starts and runs',visible);
+    const frames=visible.animations.filter(a=>a.name==='scene-frames');
+    check(frames.length===2 && frames[0].delay!==frames[1].delay && frames[0].duration!==frames[1].duration && frames.every(a=>a.delay+a.duration<=8801), 'scene pacing: café actors have distinct starts and durations with a finite shared budget',frames);
+    await page.locator('footer').scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
+    const hidden=await sample(); await page.waitForTimeout(250); const held=await sample();
+    check(hidden.paused && held.animations.every((a,i)=>a.state==='paused' && Math.abs(a.time-hidden.animations[i].time)<30), 'scene visibility: offscreen take pauses in place', {hidden,held});
+    await study.scrollIntoViewIfNeeded();
+    // Wait for an actual composited advance after the observer resumes playback.
+    await page.waitForFunction(times => {
+      const overlay=document.querySelector('.study-7 .scene-overlay');
+      const animations=overlay.getAnimations({subtree:true});
+      return !overlay.classList.contains('scene-paused') && animations.length===times.length &&
+        animations.every((a,i)=>a.playState==='running' && a.currentTime>times[i]);
+    }, held.animations.map(a=>a.time), {timeout:2000});
+    const resumed=await sample();
+    check(!resumed.paused && resumed.animations.every((a,i)=>a.state==='running' && a.time>held.animations[i].time && a.time-held.animations[i].time<700), 'scene visibility: returning resumes without restarting', {held,resumed});
+    await study.click(); await page.waitForTimeout(150);
+    const covered=await sample();
+    const viewer=await page.evaluate(()=>({paused:document.querySelector('.viewer-scene').classList.contains('scene-paused'),states:document.querySelector('.viewer-scene').getAnimations({subtree:true}).map(a=>a.playState)}));
+    check(covered.animations.every(a=>a.state==='paused') && !viewer.paused && viewer.states.every(s=>s==='running'), 'scene visibility: lightbox pauses the covered gallery while its clone plays', {covered,viewer});
+    await page.keyboard.press('Escape'); await page.waitForTimeout(100);
+    check((await sample()).animations.every(a=>a.state==='running'), 'scene visibility: closing lightbox resumes the gallery take');
+    await context.close();
+}
+
 try {
   await mkdir(output, { recursive: true });
   const chromium = await loadPlaywright();
@@ -951,6 +1007,22 @@ try {
       const context=await newContext({viewport:{width:vp.width,height:vp.height},reducedMotion:vp.reduced?'reduce':'no-preference'});
       const page=await openPage(context);
       await section(`photo-heading ${vp.width}${vp.reduced?' reduced':''}`,()=>photoHeadingChecks(page,`${vp.width}${vp.reduced?' reduced':''}`));
+      await context.close();
+    }
+  } else if (process.env.PROBE_ONLY === 'scene-visibility') {
+    await section('scene pacing and visibility',sceneVisibilityChecks);
+  } else if (process.env.PROBE_ONLY === 'layout') {
+    // Recover complete sections interrupted by the footer measurement; include downstream viewer checks.
+    for (const vp of VIEWPORTS) {
+      const label=`${vp.width}x${vp.height}`, context=await newContext({viewport:vp});
+      await section(label,async()=>{
+        const page=await openPage(context);
+        await directSiteChecks(page,label); await photoHeadingChecks(page,label);
+        if(vp.width===320) await narrowSiteChecks(page,label); else await siteChecks(page,label,vp.width);
+        if([1440,390,320].includes(vp.width)) await footerChecks(page,label);
+        if(vp.width===1440||vp.width===390) await lightboxChecks(page,label,vp.width===1440);
+        await page.close();
+      });
       await context.close();
     }
   } else {
@@ -1189,41 +1261,7 @@ try {
     await context.close();
   });
 
-  await section('scene pacing and visibility', async () => {
-    const context = await newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
-    const page = await openPage(context); await waitSiteReady(page);
-    const study = page.locator('.study-7 .study-image');
-    await study.scrollIntoViewIfNeeded(); await page.waitForTimeout(850);
-    const sample = () => page.evaluate(() => {
-      const overlay = document.querySelector('.study-7 .scene-overlay');
-      return { paused: overlay.classList.contains('scene-paused'), active: overlay.classList.contains('scene-active'),
-        animations: overlay.getAnimations({subtree:true}).map(a=>({name:a.animationName,time:a.currentTime,state:a.playState,delay:a.effect.getTiming().delay,duration:a.effect.getTiming().duration})) };
-    });
-    const visible=await sample();
-    check(visible.active && !visible.paused && visible.animations.every(a=>a.state==='running'), 'scene visibility: visible café take starts and runs',visible);
-    const frames=visible.animations.filter(a=>a.name==='scene-frames');
-    check(frames.length===2 && frames[0].delay!==frames[1].delay && frames[0].duration!==frames[1].duration && frames.every(a=>a.delay+a.duration<=8801), 'scene pacing: café actors have distinct starts and durations with a finite shared budget',frames);
-    await page.locator('footer').scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
-    const hidden=await sample(); await page.waitForTimeout(250); const held=await sample();
-    check(hidden.paused && held.animations.every((a,i)=>a.state==='paused' && Math.abs(a.time-hidden.animations[i].time)<30), 'scene visibility: offscreen take pauses in place', {hidden,held});
-    await study.scrollIntoViewIfNeeded();
-    // Wait for an actual composited advance after the observer resumes playback.
-    await page.waitForFunction(times => {
-      const overlay=document.querySelector('.study-7 .scene-overlay');
-      const animations=overlay.getAnimations({subtree:true});
-      return !overlay.classList.contains('scene-paused') && animations.length===times.length &&
-        animations.every((a,i)=>a.playState==='running' && a.currentTime>times[i]);
-    }, held.animations.map(a=>a.time), {timeout:2000});
-    const resumed=await sample();
-    check(!resumed.paused && resumed.animations.every((a,i)=>a.state==='running' && a.time>held.animations[i].time && a.time-held.animations[i].time<700), 'scene visibility: returning resumes without restarting', {held,resumed});
-    await study.click(); await page.waitForTimeout(150);
-    const covered=await sample();
-    const viewer=await page.evaluate(()=>({paused:document.querySelector('.viewer-scene').classList.contains('scene-paused'),states:document.querySelector('.viewer-scene').getAnimations({subtree:true}).map(a=>a.playState)}));
-    check(covered.animations.every(a=>a.state==='paused') && !viewer.paused && viewer.states.every(s=>s==='running'), 'scene visibility: lightbox pauses the covered gallery while its clone plays', {covered,viewer});
-    await page.keyboard.press('Escape'); await page.waitForTimeout(100);
-    check((await sample()).animations.every(a=>a.state==='running'), 'scene visibility: closing lightbox resumes the gallery take');
-    await context.close();
-  });
+  await section('scene pacing and visibility', sceneVisibilityChecks);
 
   await section('motion: reduced', async () => {
     const context = await newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
@@ -1393,8 +1431,8 @@ async function finalizeReport() {
     report.summary = { total: report.checks.length, failed: report.failures.length };
     report.requests = report.requests.map((r) => ({ ...r, url: r.url.startsWith('data:') ? 'data:…' : r.url }));
     await mkdir(output, { recursive: true });
-    await writeFile(path.join(output, process.env.PROBE_ONLY ? 'photo-heading-report.json' : 'browser-report.json'), JSON.stringify(report, null, 2));
-    console.log(`${report.status}: ${report.checks.length - report.failures.length}/${report.checks.length} checks passed. Report: ${path.relative(root, path.join(output, process.env.PROBE_ONLY ? 'photo-heading-report.json' : 'browser-report.json'))}`);
+    await writeFile(path.join(output, reportFilename), JSON.stringify(report, null, 2));
+    console.log(`${report.status}: ${report.checks.length - report.failures.length}/${report.checks.length} checks passed. Report: ${path.relative(root, path.join(output, reportFilename))}`);
   } catch (err) {
     console.error('Failed to write report:', err);
   }

@@ -25,6 +25,8 @@ for q in rulings['questions']:
         assert f'data-chosen="{q["selected"]}"' in feature, 'CONTRADICTS ruling'
         assert q['appliedAt'], 'UNAPPLIED ruling'
 css = (root / 'styles.css').read_text()
+carried = re.search(r'<style>(.*?)</style>', feature, re.S).group(1).split('.kc-review{')[0].strip().replace('../../assets/', 'assets/')
+assert carried == css.strip(), 'Product CSS differs from the approved shared component drawing'
 for selector in ['.kc-photo-hero', '.kc-photo-hero .hero-image-stage>img', '.kc-photo-cutout', '.kc-photo-hero figcaption']:
     pattern = re.escape(selector) + r'\{[^}]+\}'
     assert re.findall(pattern, feature) == re.findall(pattern, css), f'Carried CSS differs: {selector}'

@@ -4,10 +4,12 @@ A dependency-free HTML/CSS/JavaScript website, updated from Heather’s supplied
 and subsequent feedback. The visual direction is **Feedback 1** (`Feedback 1.pdf`, 3 October 2026),
 which supersedes Feedback 3 and Feedback 2 by explicit user confirmation. It is
 recorded, with the earlier rounds, in [`docs/approved-brief.md`](docs/approved-brief.md).
-The latest design is the approved photo heading of 8 November 2026, recorded in that
+The latest design is the approved full-width brand direction of 8 November 2026, recorded in that
 brief and `docs/design/photo-heading.html`. Sections and process steps are unnumbered;
 the page opens immediately with the architectural photo and its attached photo-cutout
-name. Paper is #fdfcf9. Room Refresh is the sole service. The former floor-plan entrance
+uppercase name. The white header continues the #fdfcf9 paper. Shadow-grey text, pale
+green process section, lavender services, grape buttons and silver footer use the
+approved cool palette. Room Refresh is the sole service. The former floor-plan entrance
 and sage/vine title band are retired; the standalone plan review page remains.
 
 The design registry is `.git/design-current.json`; `docs/design/rulings.json` records
@@ -15,7 +17,44 @@ option A as approved and applied. Run `python3 docs/design/check.py` to check th
 reference, tokens, carried photo markup/styles and retained flows. The design-only dark
 toggle does not add a theme preference to the website. Local review; not published.
 
-## Verification — 8 November 2026
+## New editorial preview — 8 November 2026
+
+`docs/design/editorial-layout.html` is the current **unapproved preview**, with an OPEN
+layout ruling in `docs/design/rulings.json`. It includes Archivo Black headings,
+three side-by-side scrolling images with white gutters, sticky navigation, a 10% closer
+model crop, alternating image/copy sections and a dark full-width white footer wordmark.
+People are removed from interior preview scenes; the two model scenes retain them.
+All nine images and the existing viewer, inquiry and navigation flows remain.
+The production HTML retains the previously approved palette/layout until this preview is approved.
+
+Reuse: EXTEND existing header, hero, gallery, sections and footer; no new route or store.
+Archivo Black is bundled with its SIL license and source record in `assets/fonts/`.
+Preview checks cover 1440/768/390/320px, carousel arrows, viewer navigation/Escape,
+sticky header, image-overlay removal and text contrast in light/dark review themes.
+Rendered preview captures are in `docs/design/editorial-preview-*.png`.
+
+Local serving: `python3 scripts/preview_server.py --port 4184` wraps the existing
+standard-library static server with the platform socket backlog. The older Python 3.9
+CLI server's five-connection queue reset 10 of 24 concurrent asset requests in the
+real loopback probe; the replacement served 24/24 exact-byte responses without retries.
+This uses the same default adopted by Python 3.15 ([socketserver documentation](https://docs.python.org/3/library/socketserver.html)).
+Regression: `python3 tests/test_preview_server.py`. Run browser checks serially.
+
+## Approved palette verification — 8 November 2026
+
+Final actual-site browser run: **586/586 passed**, with no console/page/network failures.
+Static structure/assets/generator, JavaScript syntax and design/flow checks also pass.
+The full run covers five widths, reduced motion, keyboard/lightbox paths, inquiry validation,
+review/edit/confirmation/reset, hashes, no-JavaScript content and the standalone floor plan.
+This verifies the approved palette plus the gallery loading repair, not the pending editorial layout.
+The CSS repair removes `aspect-ratio:auto` from gallery images so HTML dimensions reserve
+space before lazy decoding. Its real-browser regression failed before and passed after.
+An existing footer test referenced an undefined measured rectangle; that instrument is fixed.
+Earlier failed runs are preserved in the local evidence folder; final report is
+`verification/latest/browser-report.json`. Preview-server regression and its negative control
+verify the local connection-capacity repair described above.
+
+## Earlier heading verification — 8 November 2026
 
 Static structure/asset/generator gate, JavaScript syntax and design/flow check pass.
 The full browser run completed in 74.67 seconds: 561/567 passed. Its only six failures
@@ -23,8 +62,8 @@ were the new heading test using getBoundingClientRect on SVG mask text (zero scr
 bounds despite correct rendering). Corrected to getBBox scaled by the SVG viewport;
 `PROBE_ONLY=photo-heading node tests/browser_probe.mjs` then passed 44/44 checks across
 all five widths plus reduced motion. Product code did not change between these runs.
-The original failed report is preserved in `verification/latest/browser-report.json`;
-focused recovery is `verification/latest/photo-heading-report.json`. This is combined
+The original failed report and focused recovery are preserved in the local heading
+and brand-direction evidence folders; `verification/latest/` holds the current run. This is combined
 full-run and focused-recovery evidence, not a second full-suite green run.
 
 Local browser smoke also exercised the inquiry validation/review/edit/confirm/reset at
@@ -138,7 +177,7 @@ Instrument Sans is a bundled stand-in for the reference face.
 ## Run locally
 
 ```sh
-python3 -m http.server 4184 --bind 127.0.0.1
+python3 scripts/preview_server.py --port 4184
 ```
 
 Open <http://127.0.0.1:4184/>. The standalone review plan is at <http://127.0.0.1:4184/floor-plan.html>.

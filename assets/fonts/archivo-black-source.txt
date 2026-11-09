@@ -1,0 +1,5 @@
+Archivo Black Regular — preview typography proposal, 8 November 2026.
+Source: https://github.com/google/fonts/tree/main/ofl/archivoblack
+Font: https://raw.githubusercontent.com/google/fonts/main/ofl/archivoblack/ArchivoBlack-Regular.ttf
+License: archivo-black-OFL.txt (SIL Open Font License 1.1).
+Downloaded unchanged. Locally hosted; no runtime font requests to external services.

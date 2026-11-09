@@ -1024,30 +1024,32 @@ def main() -> int:
     # ---- Palette and calculated contrast ----
     ink = css_var("ink")
     paper = css_var("paper")
-    check(is_green(ink), f"--ink must be a dark green, not {ink}.")
-    for token in OLD_BLUE_TOKENS:
-        check(token not in CSS.lower(), f"Old blue colour token returned: {token}")
-    for value in re.findall(r"#[0-9a-fA-F]{6}\b", CSS):
-        check(not is_blue(value), f"Blue colour found in CSS: {value}")
+    # User-approved 8 November brand direction replaces the earlier green-only palette.
+    palette = {"ink":"#332e3c", "paper":"#fdfcf9", "sage":"#eaf0ce", "olive":"#d8d4f2",
+               "lavender":"#d8d4f2", "mauve":"#c4b2bc", "grape":"#443850", "silver":"#c0c5c1"}
+    for token, value in palette.items():
+        check(css_var(token) == value, f"Approved brand token {token} must be {value}.")
     ratio = contrast(ink, paper)
     check(ratio >= 7, f"Core palette contrast fell below AAA: {ratio:.2f}:1")
-    check("--plum:" not in CSS and "#c4b2bc" not in CSS, "The removed plum palette must not return.")
     header_rule = css_rule(".site-header")
     header_bg = decl_color(header_rule, "background")
     header_ink = decl_color(header_rule, "color")
-    sage_band = css_var("sage-band")
-    check(sage_band == "#78926d", f"The sage band colour changed from #78926d: {sage_band}")
-    check(header_bg == sage_band, "Latest brief: the whole top navigation bar is the same sage green as the band.")
+    check(header_bg == paper, "Approved white header continues the page background.")
     nav_ratio = contrast(header_ink, header_bg)
-    check(nav_ratio >= 4.5, f"Header/nav text (normal size) needs 4.5:1 on sage: {header_ink} on {header_bg} = {nav_ratio:.2f}:1")
+    check(nav_ratio >= 4.5, f"Header/nav text (normal size) needs 4.5:1 on white: {header_ink} on {header_bg} = {nav_ratio:.2f}:1")
     check(not re.search(r"(?:^|;)color:", css_rule(".site-nav a")), "Nav links inherit the dark header ink.")
     focus_rules = [d for ctx, head, d in blocks if ctx == "" and ".site-header :focus-visible" in [p.strip() for p in head.split(",")]]
-    check(focus_rules and contrast(decl_color(focus_rules[0], "outline-color"), header_bg) >= 3, "Header focus outlines need 3:1 against the sage bar.")
+    check(focus_rules and contrast(decl_color(focus_rules[0], "outline-color"), header_bg) >= 3, "Header focus outlines need 3:1 against the white header.")
     check(paper == "#fdfcf9", "Approved background is the lighter warm white #fdfcf9.")
     for section_sel, bg_var in ((".process", "sage"), (".services", "olive")):
         bg = css_var(bg_var)
         check(contrast(ink, bg) >= 4.5, f"{section_sel} body text needs 4.5:1: {ink} on {bg} = {contrast(ink, bg):.2f}:1")
-    check(contrast("#6b4794", paper) >= 3, "The default focus outline needs 3:1 on paper.")
+    check(contrast(css_var("grape"), paper) >= 3, "The default focus outline needs 3:1 on paper.")
+    check(decl_color(css_rule("footer"), "background") == css_var("silver"), "Footer uses the approved silver surface.")
+    check(contrast(ink, css_var("silver")) >= 4.5, "Footer body text needs 4.5:1 on silver.")
+    check(decl_color(css_rule(".solid-button"), "background") == css_var("grape"), "Primary actions use vintage grape.")
+    check(contrast(css_var("grape"), paper) >= 4.5, "Primary action labels need 4.5:1.")
+    check(contrast(css_var("green"), paper) >= 4.5, "Primary action hover labels need 4.5:1.")
 
     # ---- Approved 8 November photo-cutout heading and direct entry ----
     main_el = doc.find("main")
@@ -1060,11 +1062,12 @@ def main() -> int:
     mask_svg = hero_fig.find("svg", "kc-photo-cutout")
     check(mask_svg is not None and mask_svg.attrs.get("aria-hidden") == "true", "The photo-cutout mask is decorative.")
     letters = mask_svg.find("text")
-    check(letters is not None and letters.text() == title.text() and letters.attrs.get("fill") == "black", "The name cuts through the paper mask into the original photo.")
+    check(letters is not None and letters.text() == title.text().upper() and letters.attrs.get("fill") == "black", "The name cuts through the paper mask into the original photo.")
     paper_rect = next(n for n in mask_svg.find_all("rect") if n.attrs.get("mask"))
     check(paper_rect.attrs.get("fill") == "var(--paper)" and paper_rect.attrs.get("mask") == "url(#kc-letter-cutout)", "Negative space matches the page and uses the lettering mask.")
     check(float(paper_rect.attrs["height"]) < float(letters.attrs["y"]), "Letter bottoms join the exposed photo below the mask.")
     check("position:absolute" in css_rule(".kc-photo-cutout") and "pointer-events:none" in css_rule(".kc-photo-cutout"), "Mask shares the photo stage and does not intercept interaction.")
+    check("margin:0" in css_rule(".kc-photo-hero"), "Approved photograph spans the viewport with no side margin.")
     for retired in ("enter-plan", "enter-cursor", "entry-active", "brand-band", "vine-strand"):
         check(retired not in HTML and retired not in JS and retired not in CSS, f"Retired entrance/title-band machinery returned: {retired}")
 
@@ -1308,7 +1311,7 @@ def main() -> int:
         with Image.open(ROOT / "assets/brand/jasmine-vines-v1.png") as image:
             check(image.mode == "RGBA" and image.getextrema()[3][0] == 0, "The jasmine overlay must preserve transparency.")
 
-    # ---- Footer: contact first, then the cropped two-green name ----
+    # ---- Footer: contact first, then the cropped ash/grape name ----
     footer = next(n for n in doc.find_all("footer") if n.attrs.get("id") == "site-footer")
     top_level = [c for c in footer.children if isinstance(c, Node)]
     check(len(top_level) == 2 and top_level[0].tag == "div" and "footer-inner" in top_level[0].classes
@@ -1334,9 +1337,9 @@ def main() -> int:
     check("white-space:nowrap" in css_rule(".footer-mark-text"), "The footer name must stay on one line.")
     colour_a = resolve_color(re.search(r"color:([^;}]+)", css_rule(".footer-mark-a")).group(1))
     colour_b = resolve_color(re.search(r"color:([^;}]+)", css_rule(".footer-mark-b")).group(1))
-    check(colour_a != colour_b and is_green(colour_a) and is_green(colour_b), f"Footer name must use two different greens: {colour_a}, {colour_b}")
+    check(colour_a == ink and colour_b == css_var("grape"), f"Footer name uses ash and grape: {colour_a}, {colour_b}")
 
-    summary = (f"structure, approved unnumbered section headings, title-only gallery, removed controls, sage header {nav_ratio:.2f}:1, "
+    summary = (f"structure, approved unnumbered section headings, title-only gallery, removed controls, white header {nav_ratio:.2f}:1, "
                f"photo-cutout heading, direct entry, finite scene motion, {sum(actor_counts.values())} Blender people over 9 scenes + hero (generator --check), floor-plan.html, footer, "
                f"inquiry isolation, asset integrity, {ratio:.2f}:1 core contrast")
     if PENDING:
