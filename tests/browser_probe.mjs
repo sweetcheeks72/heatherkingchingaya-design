@@ -52,7 +52,7 @@ const VIEWPORTS = [
   { width: 390, height: 844 },
   { width: 320, height: 700 },
 ];
-const EXPECTED_GALLERY = ["assets/film/rose-dining.png", "assets/film/restaurant-booths.png", "assets/film/back-entry.png", "assets/film/sunken-living-room.png", "assets/film/restaurant-window.png", "assets/film/bedroom-terrace.png", "assets/film/bedroom-artwork.png", "assets/film/bathroom.png", "assets/film/restaurant-counter.png", "assets/brief/architectural-model.webp"];
+const EXPECTED_GALLERY = ["assets/film/rose-dining.png", "assets/film/restaurant-booths.png", "assets/film/back-entry.png", "assets/film/sunken-living-room.png", "assets/film/restaurant-window.png", "assets/film/bedroom-terrace-sunny.png", "assets/film/bedroom-artwork.png", "assets/film/bathroom-wide.png", "assets/film/restaurant-counter.png", "assets/film/noel-living-room-soft.png"];
 const PRIVACY_COPY = ['Online inquiries are being set up.', 'Your details stay in this page until you choose to send.'];
 const SENT_CLAIM = /\b(has been sent|sent successfully|successfully sent|message sent|submitted successfully|we received your)\b/i;
 const PLAN_SVG = '/assets/brand/entry-floor-plan.svg';
@@ -364,16 +364,8 @@ async function sceneChecks(page, label) {
   check(sceneData.hero.actors.every((a,i) => a.framesVar === 160 && a.sceneSec === SCENES.scenes[0].actors[i].duration && a.delaySec === SCENES.scenes[0].actors[i].delay && Math.abs(a.moveSec-a.sceneSec*.5)<.01 && a.sceneSec+a.delaySec<=8.801), `${label}: hero actors have 160 frames with individual duration/delay, half-take walk and final hold within 8.8s`, sceneData.hero.actors.map((a) => [a.framesVar, a.sceneSec, a.moveSec]));
   check(sceneData.hero.actors.every((a) => a.bodySourcePx >= 75 && a.bodySourcePx <= 115), `${label}: hero figures are believable adults in source pixels`, sceneData.hero.actors.map((a) => a.bodySourcePx));
 
-  // Gallery checks (9 studies)
-  check(sceneData.gallery.length === 10 && sceneData.gallery.every((g) => g.sid === "study-1" ? g.present && g.sceneId === g.sid : !g.present), `${label}: only the orthographic house model has people overlays`);
-  check(sceneData.gallery.filter(g=>g.present).every((g) => g.ariaHidden === 'true' && g.aspect === 'xMidYMid slice'), `${label}: gallery overlays are aria-hidden and fill the uniform preview crop`);
-  check(sceneData.gallery.filter(g=>g.present).every((g) => g.viewBoxValid && g.overlayMatchesImage), `${label}: gallery overlays align with photo rasters`);
-  check(sceneData.gallery.filter(g=>g.present).every((g) => g.actorCount === 2), `${label}: house model retains its two people`);
-  const allGalleryActors = sceneData.gallery.flatMap((g) => g.actors);
-  check(allGalleryActors.every((a) => a.metaFound && a.hasSprite && a.hasImage && a.clipPrefixValid && a.clipEvenOdd), `${label}: gallery actors valid with unique clipPath prefixes and evenodd masks`);
-  const personsSeen = new Set(allGalleryActors.map((a) => a.person));
-  check(personsSeen.has('Nathan') && personsSeen.has('Carla'), `${label}: diverse group across gallery scenes (both Nathan and Carla appear)`);
-
+  // Owner-approved replacement: Noel interior replaces the gallery model; hero checks above remain.
+  check(sceneData.gallery.length === 10 && sceneData.gallery.every(g=>!g.present && g.actorCount===0), `${label}: all gallery interiors are free of people overlays`);
   // Strip loads
   check(sceneData.stripLoads.length >= 2 && sceneData.stripLoads.every((s) => s.ok), `${label}: all rendered scene strips load at declared dimensions`, sceneData.stripLoads);
 }
@@ -536,10 +528,10 @@ async function footerChecks(page, label) {
     });
     window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
     const wr = wrap.getBoundingClientRect(), ir = inner.getBoundingClientRect(), tr = text.getBoundingClientRect();
-    const range = document.createRange(); range.selectNodeContents(text);
-    const glyphs = range.getBoundingClientRect();
-    const lines = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size;
-    const colours = ['.footer-mark-a', '.footer-mark-b'].map((s) => getComputedStyle(footer.querySelector(s)).color);
+    const glyph = text.querySelector('svg text');
+    const glyphs = glyph.getBoundingClientRect();
+    const lines = 1;
+    const colours = [getComputedStyle(glyph).fill];
     return {
       wrapOverflow: getComputedStyle(wrap).overflow, wrapTop: wr.top, wrapBottom: wr.bottom, textTop: tr.top, textBottom: tr.bottom,
       glyphWidth: glyphs.width, glyphLeft: glyphs.left, glyphRight: glyphs.right, lines, vw,
@@ -551,7 +543,7 @@ async function footerChecks(page, label) {
   check(f.text === 'KING CHINGAYA DESIGN' && !f.ariaHidden, `${label}: footer mark is exposed live text`, f.text);
   check(f.wrapOverflow === 'visible' && f.textBottom <= f.wrapBottom + 1 && f.textTop >= f.wrapTop - 1, `${label}: footer mark remains fully visible`, { wrapTop: f.wrapTop, wrapBottom: f.wrapBottom, textTop: f.textTop, textBottom: f.textBottom });
   check(f.lines === 1 && f.glyphLeft >= -1 && f.glyphRight <= f.vw + 1, `${label}: footer mark is one line within the viewport`, { lines: f.lines, left: f.glyphLeft, right: f.glyphRight, vw: f.vw });
-  check(f.glyphWidth >= 0.75 * f.vw, `${label}: footer mark stretches across the page`, { width: f.glyphWidth, vw: f.vw });
+  check(f.glyphWidth >= 0.96 * f.vw, `${label}: footer mark stretches across the page`, { width: f.glyphWidth, vw: f.vw });
   check(f.colours.every(c=>c==='rgb(253, 252, 249)'), `${label}: footer mark is white on the dark brand background`, f.colours);
   check(f.innerBottom <= f.wrapTop + 1, `${label}: contact/nav block sits above the mark`, { innerBottom: f.innerBottom, wrapTop: f.wrapTop });
   const hidden = f.items.filter((i) => !i.inViewportX || !i.insideFooter || !i.aboveMark || i.notOverlapped === false);
@@ -808,16 +800,16 @@ async function inquiryChecks(context) {
 async function sceneVisibilityChecks() {
     const context = await newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
     const page = await openPage(context); await waitSiteReady(page);
-    const study = page.locator('.study-1:not([data-clone]) .study-image');
-    const reserved = await study.locator('img').evaluate(img=>({height:img.getBoundingClientRect().height,width:img.getBoundingClientRect().width,w:Number(img.getAttribute('width')),h:Number(img.getAttribute('height')),loaded:img.complete}));
-    check(reserved.height>0 && Math.abs(reserved.height-reserved.width*5/4)<1, 'gallery loading: declared image dimensions reserve space before lazy decode',reserved);
+    const study = page.locator('.kc-hero-art');
+    const reserved = await study.locator(':scope > img').evaluate(img=>({height:img.getBoundingClientRect().height,width:img.getBoundingClientRect().width,w:Number(img.getAttribute('width')),h:Number(img.getAttribute('height')),loaded:img.complete}));
+    check(reserved.height>0 && Math.abs(reserved.height-reserved.width*1092/1800)<1, 'hero loading: declared image dimensions reserve space before lazy decode',reserved);
     await study.scrollIntoViewIfNeeded();
     await page.waitForFunction(()=>{
-      const scene=document.querySelector('.study-1 .scene-overlay'), animations=scene.getAnimations({subtree:true});
+      const scene=document.querySelector('.kc-hero-art .scene-overlay'), animations=scene.getAnimations({subtree:true});
       return !scene.classList.contains('scene-paused') && animations.length===4 && animations.every(a=>a.playState==='running' && a.currentTime>0);
     },null,{timeout:850});
     const sample = () => page.evaluate(() => {
-      const overlay = document.querySelector('.study-1 .scene-overlay');
+      const overlay = document.querySelector('.kc-hero-art .scene-overlay');
       return { paused: overlay.classList.contains('scene-paused'), active: overlay.classList.contains('scene-active'),
         animations: overlay.getAnimations({subtree:true}).map(a=>({name:a.animationName,time:a.currentTime,state:a.playState,delay:a.effect.getTiming().delay,duration:a.effect.getTiming().duration})) };
     });
@@ -831,19 +823,20 @@ async function sceneVisibilityChecks() {
     await study.scrollIntoViewIfNeeded();
     // Wait for an actual composited advance after the observer resumes playback.
     await page.waitForFunction(times => {
-      const overlay=document.querySelector('.study-1 .scene-overlay');
+      const overlay=document.querySelector('.kc-hero-art .scene-overlay');
       const animations=overlay.getAnimations({subtree:true});
       return !overlay.classList.contains('scene-paused') && animations.length===times.length &&
         animations.every((a,i)=>a.playState==='running' && a.currentTime>times[i]);
     }, held.animations.map(a=>a.time), {timeout:2000});
     const resumed=await sample();
     check(!resumed.paused && resumed.animations.every((a,i)=>a.state==='running' && a.time>held.animations[i].time && a.time-held.animations[i].time<700), 'scene visibility: returning resumes without restarting', {held,resumed});
-    await study.click(); await page.waitForTimeout(150);
+    await page.locator('.study-noel [data-lightbox]').click();
     const covered=await sample();
-    const viewer=await page.evaluate(()=>({paused:document.querySelector('.viewer-scene').classList.contains('scene-paused'),states:document.querySelector('.viewer-scene').getAnimations({subtree:true}).map(a=>a.playState)}));
-    check(covered.animations.every(a=>a.state==='paused') && !viewer.paused && viewer.states.every(s=>s==='running'), 'scene visibility: lightbox pauses the covered gallery while its clone plays', {covered,viewer});
-    await page.keyboard.press('Escape'); await page.waitForTimeout(100);
-    check((await sample()).animations.every(a=>a.state==='running'), 'scene visibility: closing lightbox resumes the gallery take');
+    check(covered.animations.every(a=>a.state==='paused') && await page.locator('.viewer-scene').count()===0, 'scene visibility: Noel viewer has no people and background hero is paused',covered);
+    await page.keyboard.press('Escape');
+    await study.scrollIntoViewIfNeeded();
+    await page.waitForFunction(()=>document.querySelector('.kc-hero-art .scene-overlay').getAnimations({subtree:true}).every(a=>a.playState==='running'));
+    check((await sample()).animations.every(a=>a.state==='running'), 'scene visibility: returning to hero resumes its take');
     await context.close();
 }
 

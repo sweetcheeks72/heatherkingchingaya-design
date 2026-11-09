@@ -134,7 +134,7 @@ LEGACY_GALLERY = [
 ]
 
 # Explicit owner approval replaces the old ordering and interior overlays.
-EXPECTED_GALLERY = ['assets/film/rose-dining.png', 'assets/film/restaurant-booths.png', 'assets/film/back-entry.png', 'assets/film/sunken-living-room.png', 'assets/film/restaurant-window.png', 'assets/film/bedroom-terrace.png', 'assets/film/bedroom-artwork.png', 'assets/film/bathroom.png', 'assets/film/restaurant-counter.png', 'assets/brief/architectural-model.webp']
+EXPECTED_GALLERY = ['assets/film/rose-dining.png', 'assets/film/restaurant-booths.png', 'assets/film/back-entry.png', 'assets/film/sunken-living-room.png', 'assets/film/restaurant-window.png', 'assets/film/bedroom-terrace-sunny.png', 'assets/film/bedroom-artwork.png', 'assets/film/bathroom-wide.png', 'assets/film/restaurant-counter.png', 'assets/film/noel-living-room-soft.png']
 PROJECT_MANIFEST = json.loads((ROOT / "assets/projects/manifest.json").read_text())
 
 
@@ -749,34 +749,13 @@ def main() -> int:
             placed.append({"id": aid, "person": spec["person"], "strip": spec["strip"], "n": n, "box": box, "end": end, "attrs": {k: re.sub(r"^url\(#(?:hero|gallery)-", "url(#", val) for k, val in g.attrs.items()}})
         return placed
 
-    for index, scene in enumerate(scenes, start=1):
-        sid = scene["id"]
-        if sid != "study-1":
-            check(all(not a.find_all("svg", "scene-overlay") for a in gallery_links if a.attrs.get("href") != scenes[0]["source"]), "Film interiors have no people overlays")
-            continue
-        link = next(a for a in gallery_links if a.attrs.get("href") == scene["source"])
-        img = link.find("img")
-        check(link.attrs.get("href") == scene["source"] and img is not None and (img.attrs.get("width"), img.attrs.get("height")) == (str(scene["width"]), str(scene["height"])),
-              f"{sid}: scene size must match the gallery image's declared size and source: {scene['source']} {scene['width']}x{scene['height']}")
-        overlays = link.find_all("svg", "scene-overlay")
-        if sid != "study-1":
-            check(not overlays, f"{sid}: realistic interiors and drawings have no people overlays")
-            continue
-        check(len(overlays) == 1, f"{sid}: exactly one scene overlay inside a.study-image: {len(overlays)}")
-        order = list(link.iter())
-        check(order.index(img) < order.index(overlays[0]) and link.find("span", "image-open") is None,
-              f"{sid}: the overlay follows the original image without a removed arrow badge")
-        check(HTML.count(scene_marker("gallery", sid, "START")) == 1 and HTML.count(scene_marker("gallery", sid, "END")) == 1, f"{sid}: exactly one managed SCENE:gallery block")
-        actor_counts[sid] = len(check_overlay(overlays[0], scene, "gallery"))
-        strips = {a["strip"] for a in scene["actors"]}
-        check(len(strips) >= 1 and all(strip_metas[s]["frame_count"] >= 32 for s in strips), f"{sid}: at least one distinct real render asset with moving frames: {sorted(strips)}")
-    check(persons_seen == {"Nathan", "Carla"}, f"Across the nine scenes both scanned people appear (realistic, diverse group): {sorted(persons_seen)}")
+    check(all(not a.find_all("svg", "scene-overlay") for a in gallery_links), "All ten gallery interiors, including Noel, have no people overlays")
     hero_overlays = stage.find_all("svg", "scene-overlay")
     check(len(hero_overlays) == 1 and hero_overlays[0].attrs.get("data-scene") == "study-1", f"The hero shows the study-1 scene configuration: {[o.attrs.get('data-scene') for o in hero_overlays]}")
     check(HTML.count(scene_marker("hero", "study-1", "START")) == 1 and HTML.count(scene_marker("hero", "study-1", "END")) == 1, "Exactly one managed SCENE:hero block.")
     hero_actors = check_overlay(hero_overlays[0], scenes[0], "hero")
-    gallery_one = check_overlay(next(a for a in gallery_links if a.attrs.get("href") == scenes[0]["source"]).find("svg", "scene-overlay"), scenes[0], "gallery")
-    check([a["attrs"] for a in hero_actors] == [a["attrs"] for a in gallery_one], "Hero and gallery study-1 use the same actor configuration (only the id prefix differs).")
+    actor_counts["hero"] = len(hero_actors)
+    check(persons_seen == {"Nathan", "Carla"}, "The hero retains both scanned people")
     check("Renderpeople" in HTML and "Blender" in HTML and "Nathan" in HTML and "Carla" in HTML, "The generated markup states that the people are Blender renders of licensed Renderpeople scans (Nathan and Carla).")
     # Hero: walk INTO the backyard (travel during the first half, move_until 0.5), then stop, turn and chat for the rest.
     hero_specs = scenes[0]["actors"]
@@ -800,7 +779,7 @@ def main() -> int:
         check(a["end"][2] <= b["end"][0] or b["end"][2] <= a["end"][0] or abs(a["end"][3] - b["end"][3]) > 8, f"Hero people must not end up on top of each other: {a['end']} / {b['end']}")
 
     # Managed block safety (the same rules as the plan SVG, plus local strip hrefs only) and generator determinism.
-    for instance, sid in [("hero", "study-1")] + [("gallery", "study-1")]:
+    for instance, sid in [("hero", "study-1")]:
         a, b = HTML.index(scene_marker(instance, sid, "START")), HTML.index(scene_marker(instance, sid, "END"))
         block = HTML[a:b]
         svg_text = block[block.index("<svg"):]
@@ -897,7 +876,7 @@ def main() -> int:
     titles = []
     for index, link in enumerate(lightbox_links, start=1):
         figure = link.parent
-        check(figure is not None and figure.tag == "figure" and "study" in figure.classes and any(re.fullmatch(r"study-\d+", c) for c in figure.classes), f"Gallery item {index} must sit in figure.study.study-{index}.")
+        check(figure is not None and figure.tag == "figure" and "study" in figure.classes and any(re.fullmatch(r"study-(?:\d+|noel)", c) for c in figure.classes), f"Gallery item {index} must sit in figure.study.study-{index}.")
         check("study-image" in link.classes, f"Gallery link {index} must be a.study-image.")
         imgs = link.find_all("img")
         check(len(imgs) == 1, f"Gallery link {index} must wrap exactly one image.")
@@ -922,6 +901,7 @@ def main() -> int:
         if href.startswith("assets/film/"):
             record = next(a for a in FILM["images"] if a["output"] == href)
             check(sha256(ROOT / href).lower() == record["outputSha256"], f"Film asset provenance: {href}")
+            check(sha256(ROOT / record["source"]).lower() == record["sourceSha256"], f"Film source provenance: {href}")
         else:
             record = brief_manifest["assets"][Path(href).name]
             check(size == (record["width"], record["height"]), f"Original model dimensions: {href}")
@@ -1308,6 +1288,7 @@ def main() -> int:
         | {f"assets/projects/{name}" for name in PROJECT_MANIFEST["assets"]}
         | {"assets/brand/king-chingaya-original.png", "assets/brand/king-chingaya-lavender-plum.png", "assets/projects/back-entry.png"}
         | {a["output"] for a in FILM["images"]}
+        | {a["source"] for a in FILM["images"]}
         | {f"assets/people/{name}" for name in provenance.get("outputs", {})}  # legacy hero sprites, if still recorded in provenance.json
         | {a["strip"] for s in scenes for a in s["actors"]}  # Blender-rendered scene strips listed in assets/people/scenes.json
     )
@@ -1332,14 +1313,10 @@ def main() -> int:
     check("@king_chingaya_design" in inner.text() and "@heatherkingchingaya" in inner.text(), "Footer keeps the supplied social handles.")
     mark_text = mark.find("p", "footer-mark-text")
     check(mark_text is not None, "Footer needs p.footer-mark-text.")
-    span_a = mark_text.find("span", "footer-mark-a")
-    span_b = mark_text.find("span", "footer-mark-b")
-    check(span_a is not None and span_a.text() == "KING CHINGAYA", "Footer mark first span must read King Chingaya.")
-    check(span_b is not None and span_b.text() == "DESIGN", "Footer mark second span must read Design.")
-    check(" ".join(mark_text.text().split()) == "KING CHINGAYA DESIGN", "Footer mark must read King Chingaya Design as live text.")
-    check(not mark_text.find_all("img") and not mark_text.find_all("svg"), "Footer mark must be text, not an image.")
-    for node in (mark, mark_text, span_a, span_b):
-        check(node.attrs.get("aria-hidden") != "true", "Footer mark must not be aria-hidden.")
+    mark_svg = mark_text.find("svg", "kc-footer-full-name")
+    mark_label = mark_svg.find("text") if mark_svg else None
+    check(mark_text.attrs.get("aria-label") == "King Chingaya Design" and mark_text.attrs.get("aria-hidden") != "true", "Footer brand has an accessible name")
+    check(mark_label is not None and mark_label.text() == "KING CHINGAYA DESIGN" and mark_label.attrs.get("textlength") == "1760", "Footer brand stretches across its 1800-unit viewBox")
     check("overflow:visible" in css_rule(".kc-editorial-footer .footer-mark"), "The full footer wordmark must remain visible.")
     check("white-space:nowrap" in css_rule(".footer-mark-text"), "The footer name must stay on one line.")
     colour_a = resolve_color(re.search(r"color:([^;}]+)", css_rule(".kc-editorial-footer .footer-mark-a,.kc-editorial-footer .footer-mark-b")).group(1))

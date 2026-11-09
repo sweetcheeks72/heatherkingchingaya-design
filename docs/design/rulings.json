@@ -44,6 +44,15 @@
       "appliedAt": "2026-11-09T03:42:31.217309+00:00",
       "scope": "Combined 9:05 and 9:27 user requests; film assets, Radlush, green copy, warm stone, image-only gliding gallery, new inquiry page, testimonial placeholder, crops, original-texture hero water and foliage.",
       "chosenOn": "2026-11-08"
+    },
+    {
+      "id": "late-refinements-20261108",
+      "status": "APPROVED",
+      "askedIn": "late-refinements.html",
+      "selected": "A",
+      "appliedAt": "2026-11-09T04:31:02.082340+00:00",
+      "scope": "User: please continue with where we left off, in response to concrete preview approval request. Apply eight refinements and replace conflicting checks locally.",
+      "chosenOn": "2026-11-08"
     }
   ],
   "rulings": [
@@ -89,6 +98,18 @@
       "source": "Direct user refinement at 9:39\u20139:41 PM",
       "decision": "Restore warmth to living/window dining assets; bedroom crop 58% to show terrace; fill the entire L-shaped pool with a single level plane; shorten Renovations/New Builds headings. Supersedes earlier 95% crop and service names.",
       "appliedAt": "2026-11-09T03:51:08.057757+00:00"
+    },
+    {
+      "date": "2026-11-08",
+      "source": "User: Apply this preview (Recommended)",
+      "decision": "Apply latest refinements A, replacing gallery-model, crop and footer checks; hero people and all retained interactions remain.",
+      "appliedAt": "2026-11-09T04:31:02.082340+00:00"
+    },
+    {
+      "date": "2026-11-08",
+      "source": "Direct user refinement: Noel light, bathroom framing and ten exact gallery titles",
+      "decision": "Retain approved layout; replace directional-light Noel asset with diffuse-light edit, widen bathroom portrait framing, and rename viewer titles in supplied order.",
+      "appliedAt": "2026-11-09T04:38:28.691940+00:00"
     }
   ]
 }

@@ -1,0 +1,24 @@
+{
+  "date": "2026-11-08",
+  "assets": [
+    {
+      "source": "assets/film/bedroom-terrace.png",
+      "output": "assets/film/bedroom-terrace-sunny.png",
+      "prompt": "Preserve this exact bedroom architecture and furnishings. Restore warm sunny late-afternoon light; widen framing so bed and terrace both remain visible. Realistic film detail; no people or text.",
+      "method": "Built-in image_gen referenced-image edit",
+      "status": "Applied and verified locally, 2026-11-08",
+      "sourceSha256": "24831628c22ca909af75cc7be6fe7332de50fe33a89a18f6748f7a47d7a95bcd",
+      "outputSha256": "ba13969e30578d4f87da4c8d29102f3d920190cae83c151061430571bd944a98"
+    },
+    {
+      "source": "assets/brief/noel-living-room.png",
+      "sourceArchive": "Project Images-20261109T022929Z-1-001.zip / Project Images/Noel Living Room Render.pdf, page 1",
+      "output": "assets/film/noel-living-room.png",
+      "prompt": "Preserve the exact Noel living room design, furniture and artworks. Render realistic warm daylight, natural textures and fine film grain. No added people, text or objects.",
+      "method": "Built-in image_gen referenced-image edit",
+      "status": "Applied and verified locally, 2026-11-08",
+      "sourceSha256": "7f47e5f4a7d4c14f3a73e67d4b87c8697ba203e17c5c9e7e3ceaf0b6a1d7099a",
+      "outputSha256": "e4e496a5400ae62bcf23ec9e5715b4ff8f7c1d026e2a1035778e9ea6ef1aa9c0"
+    }
+  ]
+}

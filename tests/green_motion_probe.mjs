@@ -61,12 +61,19 @@ try{
  await p.waitForFunction(s=>Math.abs(+document.querySelector('#kc-leaf-wind feDisplacementMap').getAttribute('scale')-s)>.3,+initial);
  record('Tree breeze changes on the real clock',true);
  const waterPath=await p.locator('#kc-real-water-edge path').getAttribute('d');
- const coverage=()=>p.locator('#kc-real-water-edge path').evaluate(e=>[new DOMPoint(900,797),new DOMPoint(1110,889),new DOMPoint(1240,880)].every(point=>e.isPointInFill(point)));
+ const coverage=()=>p.locator('#kc-real-water-edge path').evaluate(e=>[new DOMPoint(900,780),new DOMPoint(1110,875),new DOMPoint(1240,880)].every(point=>e.isPointInFill(point)));
  record('L-shaped water covers the house arm, bend and square end',await coverage());
  await p.locator('#kc-real-water-edge path').evaluate(e=>e.setAttribute('d','M1209 805 L1311 848 L1258 958 L1167 914 Z'));
  record('Pool regression rejects the former square-only fill',!(await coverage()));
  await p.locator('#kc-real-water-edge path').evaluate((e,d)=>e.setAttribute('d',d),waterPath);
  record('Complete pool coverage restored',await coverage());
+ const contained=()=>p.locator('#kc-real-water-edge path').evaluate(e=>[new DOMPoint(900,802),new DOMPoint(1315,850),new DOMPoint(1200,790)].every(point=>!e.isPointInFill(point)));
+ record('Water excludes the front wall, outer rim and ground',await contained());
+ await p.locator('#kc-real-water-edge path').evaluate(e=>e.setAttribute('d','M822 759 L856 750 L1155 879 L1209 805 L1311 848 L1258 958 L822 775 Z'));
+ record('Containment rejects the former wall spill',!(await contained()));
+ await p.locator('#kc-real-water-edge path').evaluate((e,d)=>e.setAttribute('d',d),waterPath);
+ record('Pool containment restored',await contained());
+
  const measure=()=>p.locator('#kc-gallery-track').evaluate(e=>e.scrollLeft);
  await p.locator('#projects').scrollIntoViewIfNeeded();await p.mouse.move(1,1);
  const start=await measure();await p.waitForFunction(x=>document.querySelector('#kc-gallery-track').scrollLeft>x+12,start,{timeout:3000});

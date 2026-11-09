@@ -121,3 +121,16 @@ body.kc-film h1,body.kc-film h2,body.kc-film h3,body.kc-film .section-title,body
 @media(max-width:650px){.kc-film .kc-kind-words{display:block;padding-block:50px}.kc-film .kc-kind-placeholder{margin-top:28px}.kc-film .kc-inquiry-cta{align-items:start;flex-direction:column;padding-block:44px}.kc-film .kc-editorial-copy h2{font-size:36px}.kc-film .kc-inquiry-page{padding-block:45px}.kc-film .kc-review{overflow-wrap:anywhere}.kc-film .kc-review table{display:block;overflow:auto}}
 :root[data-theme="dark"] .kc-film .choice-grid label{color:#d4dcc7;background:#34382e;border-color:#d4dcc7}
 .kc-motion-off *{animation-play-state:paused!important}
+
+/* 8 November, 9:59 PM refinements: shared footer and image framing. */
+.kc-film .kc-editorial-footer .socials{grid-template-columns:1fr;justify-content:start;gap:8px;max-width:360px}
+.kc-film .kc-editorial-footer .footer-top{grid-template-columns:88px minmax(0,360px);justify-content:start;gap:32px;align-items:center}
+.kc-film .kc-editorial-footer .socials>a,.kc-film .kc-editorial-footer .socials>span{font-size:14px;line-height:1.5;min-height:24px}
+.kc-film .kc-editorial-footer .socials b{font-weight:400}
+.kc-film .kc-editorial-footer .footer-mark{padding:0;margin-top:16px;line-height:0}
+.kc-film .kc-editorial-footer .footer-mark-text{font-size:inherit;line-height:0}
+.kc-film .kc-footer-full-name{width:100%;height:auto;display:block;fill:#fdfcf9;font-family:Radlush,Arial,sans-serif;font-weight:700}
+.kc-film .study-4 .study-image>img,.kc-film .services .kc-editorial-image img{object-position:52% 62%}
+.kc-film .study-noel .study-image>img{object-position:55% 65%}
+@media(max-width:650px){.kc-film .kc-editorial-footer .footer-top{grid-template-columns:60px minmax(0,1fr);gap:18px}.kc-film .kc-editorial-footer .kc-footer-logo{width:60px;height:60px}.kc-film .kc-editorial-footer .socials>a,.kc-film .kc-editorial-footer .socials>span{font-size:12px}.kc-film .kc-editorial-footer .footer-bottom{gap:12px;margin-top:14px}}
+.kc-film .kc-editorial-footer .socials>a{min-height:44px;display:flex;align-items:center}

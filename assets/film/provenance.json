@@ -86,6 +86,43 @@
       "status": "owner-approved 2026-11-08",
       "outputSha256": "16da75ec1560b47bbf2ec645648aa34532c3084f78856912a51bcd4449c96bac",
       "sourceSha256": "f5403eb87bc2b69949c21a417018a2b5943e08839a08a68942e29d3ddbff0650"
+    },
+    {
+      "source": "assets/film/bedroom-terrace.png",
+      "output": "assets/film/bedroom-terrace-sunny.png",
+      "prompt": "Preserve this exact bedroom architecture and furnishings. Restore warm sunny late-afternoon light; widen framing so bed and terrace both remain visible. Realistic film detail; no people or text.",
+      "method": "Built-in image_gen referenced-image edit",
+      "status": "owner-approved 2026-11-08",
+      "sourceSha256": "24831628c22ca909af75cc7be6fe7332de50fe33a89a18f6748f7a47d7a95bcd",
+      "outputSha256": "ba13969e30578d4f87da4c8d29102f3d920190cae83c151061430571bd944a98"
+    },
+    {
+      "source": "assets/brief/noel-living-room.png",
+      "sourceArchive": "Project Images-20261109T022929Z-1-001.zip / Project Images/Noel Living Room Render.pdf, page 1",
+      "output": "assets/film/noel-living-room.png",
+      "prompt": "Preserve the exact Noel living room design, furniture and artworks. Render realistic warm daylight, natural textures and fine film grain. No added people, text or objects.",
+      "method": "Built-in image_gen referenced-image edit",
+      "status": "owner-approved 2026-11-08",
+      "sourceSha256": "7f47e5f4a7d4c14f3a73e67d4b87c8697ba203e17c5c9e7e3ceaf0b6a1d7099a",
+      "outputSha256": "e4e496a5400ae62bcf23ec9e5715b4ff8f7c1d026e2a1035778e9ea6ef1aa9c0"
+    },
+    {
+      "source": "assets/film/noel-living-room.png",
+      "output": "assets/film/noel-living-room-soft.png",
+      "prompt": "Remove directional sunbeams; preserve room, furnishings, artwork, crop and warmth with soft diffuse daylight.",
+      "method": "Built-in image_gen referenced-image edit",
+      "status": "Direct user refinement 2026-11-08",
+      "sourceSha256": "e4e496a5400ae62bcf23ec9e5715b4ff8f7c1d026e2a1035778e9ea6ef1aa9c0",
+      "outputSha256": "de12590a5205c1d9c3610e081a3f6651dc9a27f4d4550d760efafe1db184780a"
+    },
+    {
+      "source": "assets/film/bathroom.png",
+      "output": "assets/film/bathroom-wide.png",
+      "prompt": "Reframe the exact bathroom in portrait 4:5, pulling back to show both sinks and the full vanity; preserve design, materials and warm film lighting.",
+      "method": "Built-in image_gen referenced-image edit",
+      "status": "Direct user refinement 2026-11-08",
+      "sourceSha256": "986cf6e094f96a30da16e1f74aa4d8b55e7a8aa1fa356f7e6c9742c10912cdfa",
+      "outputSha256": "5872038130c337ab33af49a5e5f6938da3895ddc1190cf6e2d7f952b873f8295"
     }
   ]
 }

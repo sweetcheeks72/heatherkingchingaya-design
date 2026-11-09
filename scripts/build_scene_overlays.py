@@ -308,11 +308,10 @@ def render_scene(instance: str, scene: dict, metas: dict[str, dict], duration: f
 
 
 def render_blocks(manifest: dict, metas: dict[str, dict[str, dict]]) -> list[tuple[str, str, str]]:
-    """[(instance, scene id, markup)] for the hero (study-1, slice) and the house-model gallery link (slice)."""
+    """[(instance, scene id, markup)] for the hero (study-1, slice) only; gallery interiors have no people."""
     duration = float(manifest["duration"])
     scenes = manifest["scenes"]
     blocks = [("hero", scenes[0]["id"], render_scene("hero", scenes[0], metas[scenes[0]["id"]], duration, "xMidYMid slice"))]
-    blocks += [("gallery", s["id"], render_scene("gallery", s, metas[s["id"]], duration, "xMidYMid slice")) for s in scenes if s["id"] == "study-1"]
     return blocks
 
 
@@ -394,7 +393,7 @@ def apply_block(text: str, instance: str, sid: str, markup: str) -> str:
 
 def apply_all(text: str, blocks: list[tuple[str, str, str]]) -> str:
     # Owner ruling: realistic interiors never receive people overlays.
-    text = re.sub(r"<!-- SCENE:gallery:study-[2-9]:START -->.*?<!-- SCENE:gallery:study-[2-9]:END -->", "", text, flags=re.S)
+    text = re.sub(r"<!-- SCENE:gallery:study-[1-9]:START -->.*?<!-- SCENE:gallery:study-[1-9]:END -->", "", text, flags=re.S)
     for instance, sid, markup in blocks:
         text = apply_block(text, instance, sid, markup)
     return text

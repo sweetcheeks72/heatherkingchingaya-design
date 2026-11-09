@@ -19,15 +19,15 @@ for theme in [':root', ':root[data-theme="dark"]']:
     blocks = [re.search(re.escape(theme) + r'\{([^}]+)\}', text).group(1) for text in files.values()]
     assert len(set(blocks)) == 1, f'CONTRADICTS shared tokens: {theme}'
 rulings = json.loads((root / 'docs/design/rulings.json').read_text())
-feature = files['docs/design/film-direction.html']
+feature = files['docs/design/late-refinements.html']
 for q in rulings['questions']:
     if q['status'] != 'OPEN':
         assert f'data-chosen="{q["selected"]}"' in files["docs/design/" + q["askedIn"]], 'CONTRADICTS ruling'
         assert q['appliedAt'], 'UNAPPLIED ruling'
 def carry(text):
-    return text.replace('../../assets/', 'assets/').replace('film-direction.html', 'index.html').replace('film-inquiry.html', 'start-a-project.html')
+    return text.replace('../../assets/', 'assets/').replace('late-refinements.html', 'index.html').replace('late-refinements-inquiry.html', 'start-a-project.html')
 css = (root / 'styles.css').read_text().strip()
-for design, app in [('film-direction.html','index.html'),('film-inquiry.html','start-a-project.html')]:
+for design, app in [('late-refinements.html','index.html'),('late-refinements-inquiry.html','start-a-project.html')]:
     drawing = files['docs/design/'+design]
     assert carry(re.search(r'<style>(.*?)</style>',drawing,re.S).group(1)).strip() == css, 'Carried CSS differs: '+design
     site = (root / app).read_text()
