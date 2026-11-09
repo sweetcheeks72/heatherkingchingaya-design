@@ -35,8 +35,8 @@
 //   - full-plan and pause-motion controls removed from marketing DOM;
 //   - standalone floor-plan.html tested directly as an unlinked review artifact, external SVG aspect
 //     derives from viewBox;
-//   - larger plain headings (Design philosophy, Gallery, About me, Working together, Services, Start a project),
-//     no section/accordion numbers, removed philosophy taglines;
+//   - November copy: numbered philosophy/about/process/services headings and five numbered process steps;
+//     Gallery and Start a project remain unnumbered; removed philosophy taglines stay absent;
 //   - nine title-only gallery studies with descriptive alt text, uncropped aspect, airy layout, overlap <= 15%,
 //     no caption overlap.
 
@@ -740,7 +740,7 @@ async function siteChecks(page, label, width) {
   check(logoCheck.hasPlaceholder && logoCheck.href === '#top', `${label}: header has logo placeholder linking to #top`, logoCheck);
   check(logoCheck.label && /King Chingaya Design/i.test(logoCheck.label), `${label}: logo placeholder has accessible home brand label`, logoCheck);
 
-  // Section headings check: larger plain titles in order, no numbers, removed philosophy taglines absent
+  // Section headings check: approved November numbered titles; removed philosophy taglines absent
   const headings = await page.evaluate(() => {
     const titles = [...document.querySelectorAll('.section-title')].map((el) => el.textContent.trim());
     const removedCopy = ['grounded in people', 'considered in every detail', 'made to become your own', 'a love of people', 'a lifelong love of design'];
@@ -749,10 +749,10 @@ async function siteChecks(page, label, width) {
     const numbersInSummaries = [...document.querySelectorAll('summary .row-title')].filter((el) => /\d/.test(el.textContent));
     return { titles, foundRemoved, numbersInSummaries: numbersInSummaries.length };
   });
-  check(headings.titles.length === 6 && headings.titles[0] === 'Design philosophy' && headings.titles[1] === 'Gallery' && headings.titles[2] === 'About me' && headings.titles[3] === 'Working together' && headings.titles[4] === 'Services' && headings.titles[5] === 'Start a project',
-    `${label}: plain section titles in page order (Design philosophy, Gallery, About me, Working together, Services, Start a project)`, headings.titles);
+  check(headings.titles.length === 6 && headings.titles[0] === '01 Design Philosophy' && headings.titles[1] === 'Gallery' && headings.titles[2] === '02 About Heather' && headings.titles[3] === '03 Working Together' && headings.titles[4] === '04 Services' && headings.titles[5] === 'Start a project',
+    `${label}: approved November section titles in page order`, headings.titles);
   check(!headings.foundRemoved.length, `${label}: removed philosophy taglines absent`, headings.foundRemoved);
-  check(headings.numbersInSummaries === 0, `${label}: no numbers beside accordion row titles`);
+  check(headings.numbersInSummaries === 5, `${label}: all five process titles carry the approved numbers`);
 
   await checkGalleryLayout(page, label, width);
 

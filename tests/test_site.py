@@ -138,13 +138,13 @@ EXPECTED_GALLERY = [
     "assets/brief/restaurant-counter.png",
 ]
 
-# Latest brief: plain, large, unnumbered section headings, in page order.
+# User copy ruling, 8 November 2026: numbered headings, in page order.
 SECTION_TITLES = [
-    ("philosophy", "Design philosophy"),
+    ("philosophy", "01 Design Philosophy"),
     ("projects", "Gallery"),
-    ("about", "About me"),
-    ("process", "Working together"),
-    ("services", "Services"),
+    ("about", "02 About Heather"),
+    ("process", "03 Working Together"),
+    ("services", "04 Services"),
     ("inquiry", "Start a project"),
 ]
 # Copy the latest brief removed (philosophy taglines and the large poetic sub-headings).
@@ -509,11 +509,11 @@ def main() -> int:
 
     sections = {n.attrs.get("id"): n for n in doc.find_all("section") if n.attrs.get("id")}
     service_titles = [s.text().strip() for s in sections["services"].find_all("span", "row-title")]
-    check(service_titles == ["Room Refresh", "Design Consultations", "Furnishing & Styling", "Renovations & Remodels", "New Construction", "Commercial Interior Design"], f"Services changed: {service_titles}")
+    check(service_titles == ["Room Refresh"], f"Services changed: {service_titles}")
     process_titles = [s.text().strip() for s in sections["process"].find_all("span", "row-title")]
-    check(process_titles == ["Listen", "Imagine", "Refine", "Create", "Live"], f"Process steps changed: {process_titles}")
+    check(process_titles == ["01 | Listen", "02 | Imagine", "03 | Refine", "04 | Create", "05 | Live"], f"Process steps changed: {process_titles}")
 
-    # ---- Latest brief: plain, large, unnumbered section headings; taglines removed ----
+    # ---- November copy: numbered plain-text headings; old taglines remain removed ----
     for section_id, expected in SECTION_TITLES:
         section = sections.get(section_id)
         check(section is not None, f"Missing section #{section_id}.")
@@ -521,13 +521,13 @@ def main() -> int:
         check(len(h2s) == 1, f"#{section_id} must have exactly one heading (no extra poetic sub-heading): {len(h2s)}")
         h2 = h2s[0]
         check("section-title" in h2.classes, f"#{section_id} heading must use the large .section-title style.")
-        check(all(isinstance(c, str) for c in h2.children), f"#{section_id} heading must be plain text, with no number or decorative span.")
+        check(all(isinstance(c, str) for c in h2.children), f"#{section_id} heading must be plain text, with no decorative span.")
         check(" ".join(h2.text().split()) == expected, f"#{section_id} heading must read {expected!r}: {h2.text()!r}")
         check(section.attrs.get("aria-labelledby") == h2.attrs.get("id"), f"#{section_id} must be labelled by its heading.")
         check(not section.find_all("h3") or section_id == "inquiry", f"#{section_id} must not carry sub-headings.")
         for node in section.iter():
             check(not any(re.search(r"(?:^|-)(?:number|index|count|numeral|kicker|tagline)(?:$|-)", c) for c in node.classes),
-                  f"#{section_id}: numbering/tagline markup is removed: {sorted(node.classes)}")
+                  f"#{section_id}: separate numbering/tagline markup is removed: {sorted(node.classes)}")
             if node.children and all(isinstance(c, str) for c in node.children):
                 check(not re.fullmatch(r"\s*[\(\[]?\d{1,2}[.)\]/]?\s*", node.text()), f"#{section_id}: number marker found: {node.text()!r}")
     check([sections[s].attrs.get("id") for s, _ in SECTION_TITLES] == [s for s, _ in SECTION_TITLES], "Section ids changed.")
@@ -536,7 +536,7 @@ def main() -> int:
     for summary in doc.find_all("summary"):
         kids = [c for c in summary.children if isinstance(c, Node)]
         check([sorted(k.classes) for k in kids] == [["row-title"], ["plus"]], f"Accordion rows hold only the title and the plus icon (no number markers): {[sorted(k.classes) for k in kids]}")
-        check(not re.search(r"\d", kids[0].text()), f"Accordion title must not be numbered: {kids[0].text()!r}")
+        check(kids[0].text().strip() in process_titles + service_titles, f"Accordion title must match the approved copy: {kids[0].text()!r}")
     for phrase in REMOVED_COPY:
         check(phrase not in lower_html, f"Removed copy returned: {phrase!r}")
     title_rule = css_rule(".section-title")
@@ -954,6 +954,11 @@ def main() -> int:
     check("heather@kingchingaya.com" in HTML, "Keep the exact user-supplied email.")
     check(HTML.count('href="mailto:heather@kingchingaya.com"') >= 2, "Keep the direct mail links.")
     check("Starting at $350" in HTML, "Preserve the supplied Room Refresh price.")
+    check("Every space tells a different story. Great design begins with curiosity," in HTML, "Keep the November philosophy opening.")
+    check("Together we'll explore ideas, materials, colors, and inspiration to create a vision that feels uniquely yours." in HTML, "Keep the collaborative Imagine copy.")
+    check('type="submit">Submit ' in HTML, "Use the requested Submit label while preserving preview isolation.")
+    check(HTML.count('class="price">Starting at $350') == 1, "Room Refresh pricing must appear once.")
+
     check('id="form-fields" disabled' in HTML, "With no JS the form must not submit via a default GET.")
     check("summary.replaceChildren()" in JS and "dd.textContent = value" in JS, "Inquiry content must remain plain text.")
     for privacy in (
@@ -1510,7 +1515,7 @@ def main() -> int:
     colour_b = resolve_color(re.search(r"color:([^;}]+)", css_rule(".footer-mark-b")).group(1))
     check(colour_a != colour_b and is_green(colour_a) and is_green(colour_b), f"Footer name must use two different greens: {colour_a}, {colour_b}")
 
-    summary = (f"structure, plain section headings, title-only gallery, removed controls, sage header {nav_ratio:.2f}:1, "
+    summary = (f"structure, approved numbered section headings, title-only gallery, removed controls, sage header {nav_ratio:.2f}:1, "
                f"band name {band_title_ratio:.2f}:1, finer vine, Enter cursor, staged/finite motion, {sum(actor_counts.values())} Blender people over 9 scenes + hero (generator --check), floor-plan.html, footer, "
                f"inquiry isolation, asset integrity, {ratio:.2f}:1 core contrast")
     if PENDING:

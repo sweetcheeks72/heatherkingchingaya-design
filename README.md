@@ -1,9 +1,11 @@
 # King Chingaya Design — local website
 
 A dependency-free HTML/CSS/JavaScript website, updated from Heather’s supplied PDF
-and subsequent feedback. The current direction is **Feedback 1** (`Feedback 1.pdf`, 3 October 2026),
+and subsequent feedback. The visual direction is **Feedback 1** (`Feedback 1.pdf`, 3 October 2026),
 which supersedes Feedback 3 and Feedback 2 by explicit user confirmation. It is
 recorded, with the earlier rounds, in [`docs/approved-brief.md`](docs/approved-brief.md).
+Copy follows the direct user update and numbering/service ruling of 8 November 2026
+in that same brief; it supersedes the earlier heading and service-list requirements.
 
 ## Current design (Feedback 1)
 
@@ -82,15 +84,13 @@ recorded, with the earlier rounds, in [`docs/approved-brief.md`](docs/approved-b
   It renders the complete architectural plan unrotated and uncropped at its natural aspect ratio
   (derived dynamically from the SVG viewBox), providing links to inspect the raw SVG, download it,
   and return to `index.html#main`.
-- **Section headings and copy cleanup.** All section numbering and accordion numerals have been
-  removed. Headings are rendered as large, plain, unnumbered titles in document order:
-  1. `Design philosophy` (`#philosophy`)
-  2. `Gallery` (`#projects`)
-  3. `About me` (`#about`)
-  4. `Working together` (`#process`)
-  5. `Services` (`#services`)
-  6. `Start a project` (`#inquiry`)
-  The poetic subheadings and the three philosophy taglines have been removed.
+- **Section headings and copy (8 November 2026).** Large plain-text headings retain the existing
+  styling and section order: `01 Design Philosophy`, `Gallery`, `02 About Heather`,
+  `03 Working Together`, `04 Services`, and `Start a project`. The five process rows run
+  from `01 | Listen` through `05 | Live`. The supplied philosophy opening and collaborative
+  Imagine copy are restored; Room Refresh is the sole service, starting at $350.
+  The form button reads `Submit` and retains the local-only review flow.
+  The older poetic subheadings and philosophy taglines remain removed.
 - **Floor-plan model and space planning.** Architectural planning integrates a single-storey Dallas residence
   with sixteen named spaces (`assets/brand/floor-plan-model.json`): central courtyard, kitchen with a narrower pantry
   and a laundry/utility room entered directly from the kitchen, dining room, living room with coat closet and direct
@@ -102,7 +102,7 @@ recorded, with the earlier rounds, in [`docs/approved-brief.md`](docs/approved-b
   or stored locally (cookies, local/session storage, analytics, and external trackers are strictly
   excluded). A direct `mailto:heather@kingchingaya.com` link is provided.
 
-Five process steps and six services remain. Logo and portrait spaces are reserved.
+Five process steps and the Room Refresh service remain. Logo and portrait spaces are reserved.
 Instrument Sans is a bundled stand-in for the reference face.
 
 ## Run locally
@@ -144,13 +144,13 @@ node --check tests/browser_probe.mjs
 SITE_URL=http://127.0.0.1:4184 node tests/browser_probe.mjs
 ```
 
-**Status: Verified locally. All 774/774 sandboxed Chrome checks passed across 1440, 1024, 768, 390 and 320 pixel widths. Strict static checks, both deterministic generators, 267 geometry checks, 10 program checks and 96 rendered-asset checks passed. All nine scene compositions and the desktop/mobile opening sequence were visually reviewed.**
+**Historical verification (before the November copy update): All 774/774 sandboxed Chrome checks passed across 1440, 1024, 768, 390 and 320 pixel widths. Strict static checks, both deterministic generators, 267 geometry checks, 10 program checks and 96 rendered-asset checks passed. All nine scene compositions and the desktop/mobile opening sequence were visually reviewed.**
 Both the static gate (`tests/test_site.py`) and the comprehensive browser gate (`tests/browser_probe.mjs`)
 have been fully adapted to the Feedback 1 requirements. The suite verifies:
 
 - **Static structure and semantics:**
-  - Plain, large unnumbered headings (`Design philosophy`, `Gallery`, `About me`, `Working together`, `Services`, `Start a project`)
-  - Excision of numbering, taglines, and poetic subheadings
+  - Approved numbered headings and five numbered process rows, with Gallery and Start a project unnumbered
+  - One Room Refresh offering, requested copy and Submit label; old taglines and poetic subheadings stay absent
   - Green header and nav with WCAG contrast verification (≥ 4.5:1 small text, ≥ 3:1 brand name)
   - Expanded green band and thinner vine geometry
   - Clean excision of `.motion-toggle` and `.floor-plan-link` from marketing DOM, styles, and script

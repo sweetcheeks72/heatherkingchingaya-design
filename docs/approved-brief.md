@@ -1,5 +1,26 @@
 # Website direction — 3 October 2026
 
+## Website copy — 8 November 2026 (America/Chicago)
+
+Direct user replacement copy and follow-up ruling supersede the older unnumbered headings
+and six-service list. Use “Dallas & beyond”; “01 Design Philosophy”, “02 About Heather”,
+“03 Working Together”, and “04 Services”; number the five process steps “01 | Listen”
+through “05 | Live”. Add “Every space tells a different story.” to the philosophy and
+use “Together we'll explore ideas, materials, colors, and inspiration to create a vision
+that feels uniquely yours.” for Imagine. Preserve the supplied biography, including the
+comma after “world”. Room Refresh is the sole service, starting at $350, with the supplied
+custom-design-plan description. Repeated Live/Services/Room Refresh text in the pasted
+request appears once. The user explicitly authorized updating the conflicting old tests.
+
+Form: Residential/Commercial; Furnishing or styling, Virtual design, Renovation or new
+build support, Other; Name, Email, Project location, What do you want me to know?;
+helper “The room, people using it, style, what is working, what is not.”; button “Submit”.
+Contact: heather@kingchingaya.com, Instagram @king_chingaya_design,
+Substack @heatherkingchingaya. Existing fields and handles already match. Submit retains
+the local review/edit/confirm/reset interaction and truthful no-delivery notices.
+No backend, sending, publication or deployment is authorized by this copy change.
+Gallery, imagery, animation, styling, navigation and other existing flows remain intact.
+
 ## Chair-contact correction — 7 October 2026
 
 Direct user request: people should walk together, turn and sit without passing through chairs; research the physics of environmental interaction. User authorized local work and Astra agents at low reasoning effort.
