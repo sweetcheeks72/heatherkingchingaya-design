@@ -29,11 +29,12 @@
     },
     {
       "id": "green-motion-20261108",
-      "status": "OPEN",
+      "status": "APPROVED",
       "askedIn": "green-motion.html",
-      "selected": null,
-      "appliedAt": null,
-      "scope": "User 20:56 update: automatic equal-size gallery, pool ripples, shorter hero, concise About, fixed process image, expanded services, green emphasis, compact footer and Lato."
+      "selected": "A",
+      "appliedAt": "2026-11-08T21:08:00-06:00",
+      "scope": "User 20:56 update: automatic equal-size gallery, pool ripples, shorter hero, concise About, fixed process image, expanded services, green emphasis, compact footer and Lato.",
+      "chosenOn": "2026-11-08"
     }
   ],
   "rulings": [
@@ -61,6 +62,12 @@
       "source": "User: Use this layout (Recommended), followed by direct project-image, logo and palette instructions",
       "decision": "Apply editorial A; twelve-image gallery with three new ZIP selections; remove top placeholder; supplied logo in footer; updated muted palette. Prior palette superseded.",
       "appliedAt": "2026-11-08T20:44:00-06:00"
+    },
+    {
+      "date": "2026-11-08",
+      "source": "User: Use this layout (Recommended)",
+      "decision": "Apply all eleven green-motion changes; replace conflicting service, caption, sizing and motion checks.",
+      "appliedAt": "2026-11-08T21:08:00-06:00"
     }
   ]
 }

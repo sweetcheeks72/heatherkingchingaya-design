@@ -19,7 +19,7 @@ for theme in [':root', ':root[data-theme="dark"]']:
     blocks = [re.search(re.escape(theme) + r'\{([^}]+)\}', text).group(1) for text in files.values()]
     assert len(set(blocks)) == 1, f'CONTRADICTS shared tokens: {theme}'
 rulings = json.loads((root / 'docs/design/rulings.json').read_text())
-feature = files['docs/design/editorial-layout.html']
+feature = files['docs/design/green-motion.html']
 for q in rulings['questions']:
     if q['status'] != 'OPEN':
         assert f'data-chosen="{q["selected"]}"' in files["docs/design/" + q["askedIn"]], 'CONTRADICTS ruling'

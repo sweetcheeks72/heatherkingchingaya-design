@@ -1,5 +1,17 @@
 # Website direction — 3 October 2026
 
+## Current ruling — green and motion, 8 November 2026
+
+The owner approved all eleven changes in `docs/design/green-motion.html` (option A),
+including replacement of conflicting service, caption, sizing and finite-motion checks.
+This supersedes earlier rulings below where they differ: automatic equal-frame gallery;
+subtle pausable pool ripples; shorter hero; three About paragraphs; fixed Working Together
+image; six services including $95/hour consultation; removed model captions and top location;
+green primary and purple secondary; compact footer; Lato body type. Prior records remain history.
+All navigation, full-image viewer, supplied imagery and local-only inquiry behavior are retained.
+No publication is authorized by this local layout ruling.
+
+
 ## Approved full-width heading and cool palette — 8 November 2026
 
 The user approved brand-direction option A in `docs/design/photo-heading.html` (“Use

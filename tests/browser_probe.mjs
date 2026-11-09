@@ -174,7 +174,7 @@ const geometry = (page) => page.evaluate(() => ({
     .map((el) => ({ el, r: el.getBoundingClientRect() }))
     .filter(({ el, r }) => r.height < 44 || (el.tagName === 'BUTTON' && r.width < 44))
     .map(({ el, r }) => ({ label: el.textContent.trim().slice(0, 40), width: Math.round(r.width), height: Math.round(r.height) })),
-  fonts: document.fonts.check('700 16px Instrument'),
+  fonts: document.fonts.check('400 16px Lato') && getComputedStyle(document.body).fontFamily.startsWith('Lato'),
 }));
 
 // Approved 8 November: direct first visit and one photograph with a letter-shaped upper edge.
@@ -200,7 +200,7 @@ async function photoHeadingChecks(page, label) {
       pointerEvents:getComputedStyle(cutout).pointerEvents, ariaHidden:cutout.getAttribute('aria-hidden'), viewport:innerWidth };
   });
   check(m.first && m.name==='KING CHINGAYA DESIGN' && m.accessibleName==='King Chingaya Design', `${label}: first content is the photo heading with a live accessible name`,m);
-  check(m.imageLoaded && m.imageLeft<m.left && Math.abs(m.imageWidth/m.width-1.1)<.01, `${label}: lettering mask and photograph share one aligned image stage`,m);
+  check(m.imageLoaded && Math.abs(m.imageLeft-m.left)<1 && Math.abs(m.imageWidth/m.width-1)<.01, `${label}: lettering mask and photograph share one aligned image stage`,m);
   check(Math.abs(m.left)<1 && Math.abs(m.right-m.viewport)<1 && m.textWidth<=m.width+2 && m.textWidth>m.width*.95, `${label}: complete uppercase name and photograph span the viewport`,m);
   check(m.mask==='url(#kc-letter-cutout)' && m.maskHeight<m.baseline && m.pointerEvents==='none' && m.ariaHidden==='true', `${label}: letter cutouts join the image and remain decorative`,m);
   check(m.paper==='#fdfcf9', `${label}: background is the approved lighter warm white`,m.paper);
@@ -213,7 +213,7 @@ async function photoHeadingChecks(page, label) {
       buttonText:style('.solid-button').color};
   });
   check(palette.header===palette.paper && palette.headerInk==='rgb(53, 45, 52)', `${label}: white navigation continues the page with ash text`,palette);
-  check(palette.ink==='rgb(53, 45, 52)' && palette.process==='rgb(229, 232, 223)' && palette.services==='rgb(202, 196, 206)' && palette.footer==='rgb(75, 59, 71)' && palette.button==='rgb(75, 59, 71)', `${label}: approved muted green, lavender and plum reach their components`,palette);
+  check(palette.ink==='rgb(53, 45, 52)' && palette.process==='rgb(229, 232, 223)' && palette.services==='rgb(229, 232, 223)' && palette.footer==='rgb(80, 88, 63)' && palette.button==='rgb(80, 88, 63)', `${label}: approved green emphasis reaches services, footer and primary actions`,palette);
   check([palette.paper,palette.process,palette.services].every(bg=>contrastRatio(palette.ink,bg)>=4.5) && contrastRatio(palette.buttonText,palette.footer)>=4.5 && contrastRatio(palette.buttonText,palette.button)>=4.5, `${label}: body and primary action text retain AA contrast`,palette);
 
   const headingNumbers=await page.locator('.section-title, summary .row-title').allTextContents();
@@ -361,7 +361,7 @@ async function sceneChecks(page, label) {
 
   // Hero checks
   check(sceneData.hero.src === 'assets/brief/architectural-model.webp' && sceneData.hero.loaded, `${label}: hero image uses architectural-model.webp, loaded`, sceneData.hero.src);
-  check(sceneData.hero.capTexts.includes('Architecture in miniature') && sceneData.hero.capTexts.includes('Architectural model'), `${label}: hero caption simplified to Architecture in miniature / Architectural model`, sceneData.hero.capTexts);
+  check(sceneData.hero.capTexts.length===0, `${label}: hero captions removed`, sceneData.hero.capTexts);
   check(sceneData.hero.present && sceneData.hero.sceneId === 'study-1', `${label}: hero scene overlay present with study-1 scene configuration`);
   check(sceneData.hero.ariaHidden === 'true' && sceneData.hero.aspect === 'xMidYMid slice', `${label}: hero overlay is aria-hidden and uses xMidYMid slice`);
   check(sceneData.hero.viewBoxMatchesRaster && sceneData.hero.overlayMatchesImage, `${label}: hero overlay matches image viewBox 1800x1092 and covers the image box`);
@@ -372,7 +372,7 @@ async function sceneChecks(page, label) {
 
   // Gallery checks (9 studies)
   check(sceneData.gallery.length === 12 && sceneData.gallery.every((g) => g.sid === "study-1" ? g.present && g.sceneId === g.sid : !g.present), `${label}: only the orthographic house model has people overlays`);
-  check(sceneData.gallery.filter(g=>g.present).every((g) => g.ariaHidden === 'true' && g.aspect === 'xMidYMid meet'), `${label}: gallery overlays are aria-hidden and preserveAspectRatio xMidYMid meet`);
+  check(sceneData.gallery.filter(g=>g.present).every((g) => g.ariaHidden === 'true' && g.aspect === 'xMidYMid slice'), `${label}: gallery overlays are aria-hidden and fill the uniform preview crop`);
   check(sceneData.gallery.filter(g=>g.present).every((g) => g.viewBoxValid && g.overlayMatchesImage), `${label}: gallery overlays align with photo rasters`);
   check(sceneData.gallery.filter(g=>g.present).every((g) => g.actorCount === 2), `${label}: house model retains its two people`);
   const allGalleryActors = sceneData.gallery.flatMap((g) => g.actors);
@@ -405,7 +405,7 @@ async function siteChecks(page, label, width) {
   check(g.scrollWidth <= g.clientWidth, `${label}: site has no horizontal overflow`, { scrollWidth: g.scrollWidth, clientWidth: g.clientWidth });
   check(!g.brokenAnchors.length, `${label}: no broken anchors`, g.brokenAnchors);
   check(!g.smallTargets.length, `${label}: site controls are at least 44px`, g.smallTargets);
-  check(g.fonts, `${label}: bundled Instrument font available`);
+  check(g.fonts, `${label}: bundled Lato body font active`);
   const images = await page.evaluate(() => [...document.querySelectorAll('img[src]')].filter((i) => !(i.complete && i.naturalWidth > 0)).map((i) => i.getAttribute('src')));
   check(!images.length, `${label}: all images loaded`, images);
 
@@ -670,7 +670,7 @@ async function footerChecks(page, label) {
   check(f.wrapOverflow === 'visible' && f.textBottom <= f.wrapBottom + 1 && f.textTop >= f.wrapTop - 1, `${label}: footer mark remains fully visible`, { wrapTop: f.wrapTop, wrapBottom: f.wrapBottom, textTop: f.textTop, textBottom: f.textBottom });
   check(f.lines === 1 && f.glyphLeft >= -1 && f.glyphRight <= f.vw + 1, `${label}: footer mark is one line within the viewport`, { lines: f.lines, left: f.glyphLeft, right: f.glyphRight, vw: f.vw });
   check(f.glyphWidth >= 0.75 * f.vw, `${label}: footer mark stretches across the page`, { width: f.glyphWidth, vw: f.vw });
-  check(f.colours.every(c=>c==='rgb(253, 252, 249)'), `${label}: footer mark is white on dark plum`, f.colours);
+  check(f.colours.every(c=>c==='rgb(253, 252, 249)'), `${label}: footer mark is white on the dark brand background`, f.colours);
   check(f.innerBottom <= f.wrapTop + 1, `${label}: contact/nav block sits above the mark`, { innerBottom: f.innerBottom, wrapTop: f.wrapTop });
   const hidden = f.items.filter((i) => !i.inViewportX || !i.insideFooter || !i.aboveMark || i.notOverlapped === false);
   check(f.items.length >= 5 && !hidden.length, `${label}: footer contact, nav and copyright fully visible and unobstructed`, hidden.length ? hidden : f.items.length);

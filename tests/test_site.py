@@ -511,7 +511,7 @@ def main() -> int:
 
     sections = {n.attrs.get("id"): n for n in doc.find_all("section") if n.attrs.get("id")}
     service_titles = [s.text().strip() for s in sections["services"].find_all("span", "row-title")]
-    check(service_titles == ["Room Refresh"], f"Services changed: {service_titles}")
+    check(service_titles == ["Room Refresh", "Renovation Design", "New Build Design", "Commercial Interiors", "Decor & Styling", "Hourly Consultation"], f"Services changed: {service_titles}")
     process_titles = [s.text().strip() for s in sections["process"].find_all("span", "row-title")]
     check(process_titles == ["Listen", "Imagine", "Refine", "Create", "Live"], f"Process steps changed: {process_titles}")
 
@@ -569,9 +569,11 @@ def main() -> int:
     hero_img = hero_fig.find("img")
     check(hero_img is not None and hero_img.attrs.get("src") == "assets/brief/architectural-model.webp", "Hero uses architectural-model.webp.")
     hero_cap = hero_fig.find("figcaption")
-    check(hero_cap is not None, "Hero has figcaption.")
-    cap_spans = [s.text().strip() for s in hero_cap.find_all("span")]
-    check(cap_spans == ["Architecture in miniature", "Architectural model"], f"Hero caption must read 'Architecture in miniature' / 'Architectural model': {cap_spans}")
+    check(hero_cap is None, "Approved hero captions are removed.")
+    check("Architecture in miniature" not in HTML and "Architectural model" not in HTML, "Removed model labels must stay absent.")
+    check(len(sections["about"].find("div", "body-copy").find_all("p")) == 3, "About Heather must have three paragraphs.")
+    check("$95 / hour" in HTML, "Hourly Consultation keeps the supplied price.")
+    check(doc.find("header").find("span", "header-location") is None, "No location label in the top header.")
     check((hero_img.attrs.get("width"), hero_img.attrs.get("height")) == ("1800", "1092"), "Hero image declares the raster's 1800x1092 size.")
     stage = hero_fig.find("div", "hero-image-stage")
     check(stage is not None and hero_img in list(stage.iter()), "The hero image sits in .hero-image-stage.")
@@ -677,8 +679,8 @@ def main() -> int:
         check(overlay.attrs.get("data-scene") == sid and overlay.attrs.get("aria-hidden") == "true" and overlay.attrs.get("focusable") == "false",
               f"{where}: the overlay is decorative (aria-hidden, not focusable) and names its scene: {overlay.attrs}")
         check(attr(overlay, "viewBox").split() == ["0", "0", str(W), str(H)], f"{where}: the overlay viewBox is the source image's {W}x{H} pixel space: {attr(overlay, 'viewBox')}")
-        check(attr(overlay, "preserveAspectRatio") == ("xMidYMid slice" if instance == "hero" else "xMidYMid meet"),
-              f"{where}: hero overlays use xMidYMid slice (cover), gallery/viewer overlays xMidYMid meet: {attr(overlay, 'preserveAspectRatio')}")
+        check(attr(overlay, "preserveAspectRatio") == "xMidYMid slice",
+              f"{where}: hero and equal-size gallery previews use xMidYMid slice (cover): {attr(overlay, 'preserveAspectRatio')}")
         actors = [g for g in overlay.find_all("g", "scene-actor")]
         check(len(actors) == len(scene["actors"]), f"{where}: the overlay must hold exactly the manifest's {len(scene['actors'])} actors: {len(actors)}")
         clip_ids = {c.attrs.get("id") for c in overlay.find_all("clippath")}
@@ -945,7 +947,7 @@ def main() -> int:
     for token in ("motion-toggle", "floor-plan-link", "motion-paused", "floor-plan.html"):
         # Comments may mention floor-plan.html (the unlinked review page); rules and code may not.
         check(token not in HTML and token not in css_no_comments and token not in js_no_comments, f"Removed control remains: {token}")
-    for phrase in ("full floor plan", "pause motion", "resume motion", "pause", "aria-pressed"):
+    for phrase in ("full floor plan", "pause motion", "resume motion", "aria-pressed"):
         check(phrase not in lower_html, f"Removed control text/state remains in index.html: {phrase}")
     check("aria-pressed" not in JS, "No toggle state may remain in app.js.")
 
@@ -1002,7 +1004,9 @@ def main() -> int:
     check("animation:" not in before_optin and "@keyframes" not in before_optin, "Animations must live inside the motion opt-in.")
     check("motion-ready" in JS.lower(), "Reveal styling must be gated on a class the script adds, so content is never hidden when the script fails.")
     check("@import" not in lower_css, "External style imports are not allowed.")
-    check("infinite" not in lower_css and "animation-iteration-count" not in lower_css, "Latest brief: no looping animation; every animation is finite (the old sway is removed).")
+    check("animation-iteration-count" not in lower_css, "Looping motion is declared only in the two controlled pool animations.")
+    check('id="kc-water-toggle"' in HTML and 'id="kc-gallery-toggle"' in HTML, "Approved continuous motion has explicit pause controls.")
+    check("waterToggle.disabled=reduced.matches" in JS and "toggle.disabled=reduced.matches" in JS, "Both new motion controls honor reduced motion.")
     check("jasmine-sway" not in lower_css, "The continuous vine sway was removed; motion settles.")
 
     blocks = css_blocks()
@@ -1018,6 +1022,11 @@ def main() -> int:
     for ctx, head, decls in blocks:
         for shorthand in re.findall(r"(?:^|;)animation:([^;}]+)", decls):
             if shorthand.strip() == "none!important" or "calc(" in shorthand:
+                continue
+            if shorthand.startswith(("kc-ripples-a ", "kc-ripples-b ")):
+                check("prefers-reduced-motion:no-preference" in ctx.replace(" ", "") and ".motion-ready .kc-pool.is-visible" in head, "Only visible pool water may loop with motion enabled.")
+                check("infinite alternate" in shorthand and "ease-in-out" in shorthand, "Pool water uses gentle alternating motion.")
+                check(".kc-pool.is-paused .kc-water-ripples" in CSS and "animation-play-state:paused!important" in CSS, "Pool loops must be pausable.")
                 continue
             secs = [float(v) / (1000 if u == "ms" else 1) for v, u in re.findall(r"(\d*\.?\d+)(ms|s)\b", shorthand)]
             counts = [int(c) for c in re.findall(r"(?<![\w.%-])(\d+)(?![\w.%])", re.sub(r"\([^)]*\)", "", shorthand))]
@@ -1054,13 +1063,13 @@ def main() -> int:
     focus_rules = [d for ctx, head, d in blocks if ctx == "" and ".site-header :focus-visible" in [p.strip() for p in head.split(",")]]
     check(focus_rules and contrast(decl_color(focus_rules[0], "outline-color"), header_bg) >= 3, "Header focus outlines need 3:1 against the white header.")
     check(paper == "#fdfcf9", "Approved background is the lighter warm white #fdfcf9.")
-    for section_sel, bg_var in ((".process", "sage"), (".services", "olive")):
+    for section_sel, bg_var in ((".process", "sage"), (".services", "sage")):
         bg = css_var(bg_var)
         check(contrast(ink, bg) >= 4.5, f"{section_sel} body text needs 4.5:1: {ink} on {bg} = {contrast(ink, bg):.2f}:1")
     check(contrast(css_var("grape"), paper) >= 3, "The default focus outline needs 3:1 on paper.")
-    check(decl_color(css_rule(".kc-editorial-footer"), "background") == css_var("grape"), "Footer uses the supplied deep plum.")
-    check(contrast(paper, css_var("grape")) >= 4.5, "Footer white text needs 4.5:1 on plum.")
-    check(decl_color(css_rule(".solid-button"), "background") == css_var("grape"), "Primary actions use vintage grape.")
+    check(decl_color(css_rules_with(".kc-editorial-footer")[-1], "background") == css_var("green"), "Footer uses the approved primary green.")
+    check(contrast(paper, css_var("green")) >= 4.5, "Footer white text needs 4.5:1 on green.")
+    check(decl_color(css_rules_with(".solid-button")[-1], "background") == css_var("green"), "Primary actions use green.")
     check(contrast(css_var("grape"), paper) >= 4.5, "Primary action labels need 4.5:1.")
     check(contrast(css_var("green"), paper) >= 4.5, "Primary action hover labels need 4.5:1.")
 

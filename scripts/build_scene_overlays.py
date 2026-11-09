@@ -7,8 +7,8 @@
 Input (shared contract, owned by the render workflow): assets/people/scenes.json plus, per actor, a rendered RGBA
 strip under assets/people/scenes/<name>.png and its measured metadata <name>.json. This script owns the markup only:
 for every scene it emits one static, decorative inline <svg class="scene-overlay"> in the SOURCE IMAGE pixel space
-(viewBox 0 0 width height) and places it between its own markers inside the gallery link (xMidYMid meet, the image
-is shown at its natural aspect) and, for study-1, inside .hero-image-stage (xMidYMid slice, matching object-fit:cover).
+(viewBox 0 0 width height) and places it between its own markers inside the gallery link (xMidYMid slice, the image
+fills a uniform preview frame) and, for study-1, inside .hero-image-stage (xMidYMid slice, matching object-fit:cover).
 
 Per actor the overlay holds a nested <svg> frame viewport (one frame_width x frame_height frame of the strip, scaled
 so the measured visible_body_height equals body_height source pixels and anchored at position by its feet or seat),
@@ -308,11 +308,11 @@ def render_scene(instance: str, scene: dict, metas: dict[str, dict], duration: f
 
 
 def render_blocks(manifest: dict, metas: dict[str, dict[str, dict]]) -> list[tuple[str, str, str]]:
-    """[(instance, scene id, markup)] for the hero (study-1, slice) and the house-model gallery link (meet)."""
+    """[(instance, scene id, markup)] for the hero (study-1, slice) and the house-model gallery link (slice)."""
     duration = float(manifest["duration"])
     scenes = manifest["scenes"]
     blocks = [("hero", scenes[0]["id"], render_scene("hero", scenes[0], metas[scenes[0]["id"]], duration, "xMidYMid slice"))]
-    blocks += [("gallery", s["id"], render_scene("gallery", s, metas[s["id"]], duration, "xMidYMid meet")) for s in scenes if s["id"] == "study-1"]
+    blocks += [("gallery", s["id"], render_scene("gallery", s, metas[s["id"]], duration, "xMidYMid slice")) for s in scenes if s["id"] == "study-1"]
     return blocks
 
 

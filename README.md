@@ -4,19 +4,23 @@ A dependency-free HTML/CSS/JavaScript website, updated from Heather’s supplied
 and subsequent feedback. The visual direction is **Feedback 1** (`Feedback 1.pdf`, 3 October 2026),
 which supersedes Feedback 3 and Feedback 2 by explicit user confirmation. It is
 recorded, with the earlier rounds, in [`docs/approved-brief.md`](docs/approved-brief.md).
-The current design is the approved editorial layout of 8 November 2026, in
-`docs/design/editorial-layout.html`. The site opens directly with an uppercase photo-cutout
-name and a closer architectural model view. Sticky white navigation, Archivo Black headings,
-alternating image/text sections and a three-image horizontal gallery carry the approved layout.
-The gallery now holds twelve images: all nine previous studies plus three selections from the
-owner’s ZIP (rose dining room, retail reception and Chattanooga moodboard). Desktop shows
-three, tablet two, and phones one with a next-image preview. Arrows, swipe, keyboard and the
-uncropped full-image viewer remain. People appear only in the two model views.
+The current design is the owner-approved green and motion layout of 8 November 2026,
+in `docs/design/green-motion.html`, superseding the earlier editorial drawing. The shorter
+2:1 hero retains its uppercase photo-cutout name and adds subtle pool ripples. Sticky white
+navigation, Archivo Black headings, locally bundled Lato body text, and alternating image/text
+sections carry the layout. Green leads, with lavender/plum secondary in the supplied footer logo.
 
-The supplied palette replaces the earlier one: lavender grey, muted green, taupe and ashy plum,
-with accessible tints for text surfaces. The supplied KC logo is recolored for the dark plum
-footer; its original is preserved. The top logo placeholder is removed. Room Refresh remains
-the only service, and all supplied copy and local-only inquiry flows remain.
+The twelve-image gallery shows three equal cropped previews on desktop, two on tablet and
+one plus a next-image preview on phones. It advances every 4.5 seconds while visible, with an
+explicit pause/play control. Hover pauses; keyboard or direct interaction stops rotation until
+Play is selected. Hidden tabs and the viewer suspend rotation. Reduced motion disables automatic
+gallery movement and water ripples. The full-image viewer remains uncropped.
+
+About Heather has three shorter paragraphs. Working Together keeps a fixed image frame while
+its five accordions expand. Services are Room Refresh (from $350), Renovation Design, New Build
+Design, Commercial Interiors, Decor & Styling, and Hourly Consultation ($95/hour). The compact
+green footer retains the supplied recolored KC logo, contact details and full-width white name.
+Top location and hero captions are removed. All original assets and local inquiry flows remain.
 
 The design registry is `.git/design-current.json`; `docs/design/rulings.json` records the owner’s
 approval and later direct asset/color instructions. `python3 docs/design/check.py` verifies shared
@@ -25,11 +29,13 @@ website preference. Changes are local, not published.
 
 ## Current verification — 8 November 2026
 
-The focused actual-site layout run passed 412/412 checks across five widths, including gallery,
-viewer, sticky navigation, footer, asset loading and responsive geometry. Static assets, source
-provenance, generators and JavaScript syntax pass. The final full actual-site run passed **596/596** checks in 50.099 seconds, including
-keyboard/touch navigation, every viewer image, local inquiry error/review/edit/confirm/reset,
-reduced motion, no-JavaScript behavior and model animation. No browser or network errors. Earlier verification results below are historical, tied to their prior candidates.
+Final actual-site acceptance: **596/596** existing browser checks and **61/61** green/motion
+checks pass. Coverage includes five screen widths, all viewer images, local inquiry validation,
+keyboard/touch navigation, reduced motion, no JavaScript, actual timed carousel advance/pause/
+resume/wrap, rendered pool motion, stable accordion imagery and a compact phone footer.
+No browser errors or external requests. Static asset/generator and exact design-carry checks pass.
+The fixed-image negative control restores the old stretch behavior and proves the regression
+assertion rejects it. Earlier reported passes below belong to their prior candidates.
 
 Local serving: `python3 scripts/preview_server.py --port 4184` wraps the existing
 standard-library static server with the platform socket backlog. The older Python 3.9
@@ -208,7 +214,9 @@ python3 tests/test_site.py                 # static gate; requires Pillow
 # or: python3 -m pytest tests/test_site.py
 node --check app.js
 node --check tests/browser_probe.mjs
+node --check tests/green_motion_probe.mjs
 SITE_URL=http://127.0.0.1:4184 node tests/browser_probe.mjs
+SITE_URL=http://127.0.0.1:4184 node tests/green_motion_probe.mjs
 ```
 
 **Historical verification (before the November copy update): All 774/774 sandboxed Chrome checks passed across 1440, 1024, 768, 390 and 320 pixel widths. Strict static checks, both deterministic generators, 267 geometry checks, 10 program checks and 96 rendered-asset checks passed. All nine scene compositions and the desktop/mobile opening sequence were visually reviewed.**
