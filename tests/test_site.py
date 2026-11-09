@@ -38,6 +38,9 @@ ROOT = Path(__file__).resolve().parents[1]
 HTML = (ROOT / "index.html").read_text(encoding="utf-8")
 CSS = (ROOT / "styles.css").read_text(encoding="utf-8")
 JS = (ROOT / "app.js").read_text(encoding="utf-8")
+INQUIRY = (ROOT / "start-a-project.html").read_text()
+INQUIRY_JS = (ROOT / "inquiry.js").read_text()
+FILM = json.loads((ROOT / "assets/film/provenance.json").read_text())
 
 PLAN_GENERATOR = ROOT / "scripts" / "build_floor_plan.py"
 PLAN_MODEL = ROOT / "assets" / "brand" / "floor-plan-model.json"
@@ -131,18 +134,16 @@ LEGACY_GALLERY = [
 ]
 
 # Explicit owner approval replaces the old ordering and interior overlays.
-EXPECTED_GALLERY = ['assets/projects/rose-dining.webp', 'assets/brief/restaurant-booths.png', 'assets/projects/retail-reception.webp', 'assets/brief/sunken-living-room.webp', 'assets/brief/restaurant-window.png', 'assets/brief/bedroom-terrace.webp', 'assets/brief/bedroom-artwork.webp', 'assets/brief/bathroom.webp', 'assets/brief/restaurant-counter.png', 'assets/brief/architectural-model.webp', 'assets/brief/hospitality-elevation.webp', 'assets/projects/chattanooga-moodboard.webp']
+EXPECTED_GALLERY = ['assets/film/rose-dining.png', 'assets/film/restaurant-booths.png', 'assets/film/back-entry.png', 'assets/film/sunken-living-room.png', 'assets/film/restaurant-window.png', 'assets/film/bedroom-terrace.png', 'assets/film/bedroom-artwork.png', 'assets/film/bathroom.png', 'assets/film/restaurant-counter.png', 'assets/brief/architectural-model.webp']
 PROJECT_MANIFEST = json.loads((ROOT / "assets/projects/manifest.json").read_text())
 
 
 # User copy ruling, 8 November 2026: unnumbered headings, in page order.
 SECTION_TITLES = [
     ("philosophy", "Design Philosophy"),
-    ("projects", "Gallery"),
     ("about", "About Heather"),
     ("process", "Working Together"),
     ("services", "Services"),
-    ("inquiry", "Start a project"),
 ]
 # Copy the latest brief removed (philosophy taglines and the large poetic sub-headings).
 REMOVED_COPY = (
@@ -488,7 +489,7 @@ def main() -> int:
     duplicates = sorted({i for i in parser.id_list if parser.id_list.count(i) > 1})
     check(not duplicates, f"Duplicate ids (including any inline SVG ids): {duplicates}")
 
-    required_ids = {"main", "projects", "philosophy", "services", "about", "process", "inquiry", "inquiry-form", "site-footer", "kc-brand-title"}
+    required_ids = {"main", "projects", "philosophy", "services", "about", "process", "inquiry", "site-footer", "kc-brand-title"}
     check(required_ids <= parser.ids, f"Missing required landmarks: {sorted(required_ids - parser.ids)}")
     for href in parser.links:
         check(bool(href), "Every link needs a destination.")
@@ -505,13 +506,13 @@ def main() -> int:
     check(nav is not None and nav.attrs.get("aria-label") == "Primary navigation", "Primary navigation must remain labelled.")
     nav_links = nav.find_all("a")
     nav_hrefs = [a.attrs.get("href") for a in nav_links]
-    check(nav_hrefs == ["#philosophy", "#projects", "#about", "#process", "#services", "#inquiry"], f"Primary navigation changed: {nav_hrefs}")
+    check(nav_hrefs == ["#philosophy", "#projects", "#about", "#process", "#services", "start-a-project.html"], f"Primary navigation changed: {nav_hrefs}")
     nav_text = [" ".join(a.text().replace("↗", "").split()) for a in nav_links]
     check(nav_text == ["Philosophy", "Gallery", "About", "Working together", "Services", "Start a project"], f"Navigation labels changed (the work section is named Gallery): {nav_text}")
 
     sections = {n.attrs.get("id"): n for n in doc.find_all("section") if n.attrs.get("id")}
     service_titles = [s.text().strip() for s in sections["services"].find_all("span", "row-title")]
-    check(service_titles == ["Room Refresh", "Renovation Design", "New Build Design", "Commercial Interiors", "Decor & Styling", "Hourly Consultation"], f"Services changed: {service_titles}")
+    check(service_titles == ["Room Refresh", "Renovations", "New Builds", "Commercial Interiors", "Decor & Styling", "Hourly Consultation"], f"Services changed: {service_titles}")
     process_titles = [s.text().strip() for s in sections["process"].find_all("span", "row-title")]
     check(process_titles == ["Listen", "Imagine", "Refine", "Create", "Live"], f"Process steps changed: {process_titles}")
 
@@ -750,6 +751,9 @@ def main() -> int:
 
     for index, scene in enumerate(scenes, start=1):
         sid = scene["id"]
+        if sid != "study-1":
+            check(all(not a.find_all("svg", "scene-overlay") for a in gallery_links if a.attrs.get("href") != scenes[0]["source"]), "Film interiors have no people overlays")
+            continue
         link = next(a for a in gallery_links if a.attrs.get("href") == scene["source"])
         img = link.find("img")
         check(link.attrs.get("href") == scene["source"] and img is not None and (img.attrs.get("width"), img.attrs.get("height")) == (str(scene["width"]), str(scene["height"])),
@@ -760,8 +764,8 @@ def main() -> int:
             continue
         check(len(overlays) == 1, f"{sid}: exactly one scene overlay inside a.study-image: {len(overlays)}")
         order = list(link.iter())
-        check(order.index(img) < order.index(overlays[0]) and link.find("span", "image-open") is not None and order.index(overlays[0]) < order.index(link.find("span", "image-open")),
-              f"{sid}: the overlay follows the original image and precedes the open arrow inside the link")
+        check(order.index(img) < order.index(overlays[0]) and link.find("span", "image-open") is None,
+              f"{sid}: the overlay follows the original image without a removed arrow badge")
         check(HTML.count(scene_marker("gallery", sid, "START")) == 1 and HTML.count(scene_marker("gallery", sid, "END")) == 1, f"{sid}: exactly one managed SCENE:gallery block")
         actor_counts[sid] = len(check_overlay(overlays[0], scene, "gallery"))
         strips = {a["strip"] for a in scene["actors"]}
@@ -872,13 +876,8 @@ def main() -> int:
     check(viewer_stage is not None and any(n.attrs.get("id") == "viewer-image" for n in viewer_stage.iter()) and not viewer_stage.find_all("svg"),
           "#viewer-image sits in .viewer-stage, which holds no overlay until app.js clones one.")
 
-    # Gallery arrow affordance: see-through disc (alpha .30-.40), no blur, 44px target, thin glyph.
-    open_rule = css_rule(".image-open")
-    arrow_bg = re.search(r"(?:^|;)background:rgba\(248,245,238,(0?\.\d+)\)", open_rule)
-    check(arrow_bg is not None and 0.30 <= float(arrow_bg.group(1)) <= 0.40, f"Gallery arrow disc must be see-through (alpha .30-.40): {open_rule[:160]}")
-    check("backdrop-filter" not in CSS, "The heavy blur behind the gallery arrow is removed.")
-    check("width:44px" in open_rule and "height:44px" in open_rule and "font-weight:300" in open_rule, "Gallery arrow keeps its 44px target and thin glyph.")
-
+    # Approved film direction removes gallery captions and arrow badges.
+    check('class="image-open"' not in HTML, "No image arrow badges.")
     # ---- Gallery: nine studies, title-only captions, descriptions in alt text ----
     work = sections["projects"]
     lightbox_links = [a for a in doc.find_all("a") if "data-lightbox" in a.attrs]
@@ -916,22 +915,16 @@ def main() -> int:
         alt = " ".join(img.attrs.get("alt", "").split())
         check(len(alt) >= 30 and alt.lower() != title.lower() and len(alt.split()) >= 6, f"Gallery alt text must carry the description (meaningful, not the title): {href}: {alt!r}")
         check(title in link.attrs.get("aria-label", ""), f"Gallery link accessible name must include its title: {href}")
-        caption = figure.find("figcaption")
-        check(caption is not None, f"Gallery item needs a caption: {href}")
-        check(" ".join(caption.text().split()) == title, f"Latest brief: caption is the title only: {href}: {caption.text()!r}")
-        check(len([c for c in caption.iter()]) <= 1, f"Caption holds the title only, no kind/description element: {href}")
-        if href.endswith(".png") and "restaurant-" in href:
-            check("spatial visualization" in link.attrs.get("aria-label", "").lower(), f"Feedback 2 renders must be described as visualizations: {href}")
-            words = " ".join([title, link.attrs.get("aria-label", ""), alt, caption.text()]).lower()
-            for claim in invented_claims:
-                check(claim not in words, f"Invented claim '{claim}' in gallery text: {href}")
-        elif href.startswith("assets/projects/"):
-            record = PROJECT_MANIFEST["assets"][Path(href).name]
-            check(hashlib.sha256((ROOT / href).read_bytes()).hexdigest() == record["sha256"], f"Project image provenance mismatch: {href}")
-            check(size == (record["width"], record["height"]), f"Project image dimensions mismatch: {href}")
+        check(figure.find("figcaption") is None, f"Gallery must be image-only: {href}")
+        words = " ".join([title, link.attrs.get("aria-label", ""), alt]).lower()
+        for claim in invented_claims:
+            check(claim not in words, f"Invented claim in gallery: {href}")
+        if href.startswith("assets/film/"):
+            record = next(a for a in FILM["images"] if a["output"] == href)
+            check(sha256(ROOT / href).lower() == record["outputSha256"], f"Film asset provenance: {href}")
         else:
             record = brief_manifest["assets"][Path(href).name]
-            check(size == (record["width"], record["height"]), f"Gallery size differs from brief manifest: {href}")
+            check(size == (record["width"], record["height"]), f"Original model dimensions: {href}")
     check(len(set(titles)) == len(EXPECTED_GALLERY), f"Gallery titles must be unique: {titles}")
     viewer = next((n for n in doc.find_all("dialog") if n.attrs.get("id") == "study-viewer"), None)
     check(viewer is not None and viewer.attrs.get("aria-labelledby") == "viewer-title", "Keep dialog#study-viewer labelled by #viewer-title.")
@@ -947,48 +940,33 @@ def main() -> int:
     for token in ("motion-toggle", "floor-plan-link", "motion-paused", "floor-plan.html"):
         # Comments may mention floor-plan.html (the unlinked review page); rules and code may not.
         check(token not in HTML and token not in css_no_comments and token not in js_no_comments, f"Removed control remains: {token}")
-    for phrase in ("full floor plan", "pause motion", "resume motion", "aria-pressed"):
+    for phrase in ("full floor plan", "pause motion", "resume motion"):
         check(phrase not in lower_html, f"Removed control text/state remains in index.html: {phrase}")
-    check("aria-pressed" not in JS, "No toggle state may remain in app.js.")
+    check('id="kc-motion-setting"' in HTML and "aria-pressed" in JS, "Footer motion preference remains accessible.")
 
-    # ---- Inquiry: local preview only (unchanged) ----
-    for form in parser.forms:
-        check("action" not in form and "method" not in form, "The local inquiry must have no delivery target.")
-        check("novalidate" in form, "The inquiry expects the explicit accessible validation path.")
-    for control in parser.controls:
-        control_id = control.get("id")
-        if control_id:
-            check(control_id in parser.labels_for, f"Unlabelled form control: {control_id}")
-
-    check('name="budget"' not in HTML, "Do not add an unrequested budget question.")
-    check('data-placeholder="portrait"' not in HTML and 'data-placeholder="logo"' not in HTML, "Approved layout removes reserved portrait and logo spaces.")
-    check('class="kc-footer-logo"' in HTML and "king-chingaya-lavender-plum.png" in HTML, "Use the supplied recolored footer logo.")
-    check("heather@kingchingaya.com" in HTML, "Keep the exact user-supplied email.")
-    check(HTML.count('href="mailto:heather@kingchingaya.com"') >= 2, "Keep the direct mail links.")
-    check("Starting at $350" in HTML, "Preserve the supplied Room Refresh price.")
-    check("Every space tells a different story. Great design begins with curiosity," in HTML, "Keep the November philosophy opening.")
-    check("Together we'll explore ideas, materials, colors, and inspiration to create a vision that feels uniquely yours." in HTML, "Keep the collaborative Imagine copy.")
-    check('type="submit">Submit ' in HTML, "Use the requested Submit label while preserving preview isolation.")
-    check(HTML.count('class="price">Starting at $350') == 1, "Room Refresh pricing must appear once.")
-
-    check('id="form-fields" disabled' in HTML, "With no JS the form must not submit via a default GET.")
-    check("summary.replaceChildren()" in JS and "dd.textContent = value" in JS, "Inquiry content must remain plain text.")
-    for privacy in (
-        "This form is a preview. Nothing entered here is sent or stored. To get in touch now, email me directly.",
-        "Local preview only. No message will be sent.",
-        "This is a local preview. Confirming will not send or store your information.",
-        "No message was sent and no information was stored. You can email me directly when you’re ready to talk.",
-    ):
-        check(privacy in HTML, f"Privacy/preview copy changed: {privacy}")
-    for sent_claim in ("has been sent", "sent successfully", "successfully sent", "message sent", "we received", "submitted successfully", "thank you for your message"):
-        check(sent_claim not in lower_html and sent_claim not in JS.lower(), f"The prototype must never claim delivery: {sent_claim}")
-
-    unsafe_global = ("testimonial", "award-winning", "luxury interiors", "commissioned by", "photographed by")
-    for phrase in unsafe_global:
-        check(phrase not in lower_html, f"Unsafe portfolio claim found: {phrase}")
-
-    for transport in ("fetch(", "xmlhttprequest", "sendbeacon", "localstorage", "sessionstorage", "websocket", "eventsource", "navigator.serviceworker", "import("):
-        check(transport not in JS.lower(), f"The inquiry contains a disallowed data path: {transport}")
+    # Approved separate inquiry page, configured Formspree transport and truthful failure states.
+    inquiry_parser = SiteParser(); inquiry_parser.feed(INQUIRY)
+    check(not parser.forms and len(inquiry_parser.forms) == 1, "Inquiry is on its own page.")
+    for control in inquiry_parser.controls:
+        if control.get("id"):
+            check(control["id"] in inquiry_parser.labels_for, f"Unlabelled inquiry control: {control['id']}")
+    check('id="form-fields" disabled' in INQUIRY, "No-JS form must not leak data through GET.")
+    check('name="name"' in INQUIRY and 'name="email"' in INQUIRY and 'name="phone"' in INQUIRY, "Name and contact information retained.")
+    check('data-formspree-endpoint=' in INQUIRY and 'formspree' in INQUIRY_JS, "Formspree configuration available.")
+    check("response.ok" in INQUIRY_JS and "result.ok !== true" in INQUIRY_JS, "Success requires confirmed service response.")
+    check("Online inquiries are not active yet. Nothing was sent." in INQUIRY_JS, "Unconfigured delivery is truthful.")
+    check("summary.replaceChildren()" in INQUIRY_JS and "dd.textContent = value" in INQUIRY_JS, "Input is rendered as text.")
+    check('name="budget"' not in INQUIRY, "No unrequested budget question.")
+    check('class="kc-footer-logo"' in HTML and "assets/film/king-chingaya-original.png" in HTML, "Approved green logo.")
+    check("heather@kingchingaya.com" in HTML and "heather@kingchingaya.com" in INQUIRY, "Supplied contact preserved.")
+    check("Starting at $350" in HTML and "$95 / hour" in HTML, "Supplied prices retained.")
+    check("Every space tells a different story. Great design begins with curiosity," in HTML, "Philosophy retained.")
+    check("Together we'll explore ideas, materials, colors, and inspiration to create a vision that feels uniquely yours." in HTML, "Imagine copy retained.")
+    check("Client stories coming soon." in HTML, "Testimonial placeholder, no invented client quotes.")
+    for transport in ("localstorage", "sessionstorage", "sendbeacon", "websocket", "navigator.serviceworker"):
+        check(transport not in (JS + INQUIRY_JS).lower(), f"No unnecessary persistence/transport: {transport}")
+    for phrase in ("award-winning", "luxury interiors", "commissioned by", "photographed by"):
+        check(phrase not in lower_html, f"Unsafe portfolio claim: {phrase}")
 
     # ---- Motion guard: opt-in, gated on .motion-ready, finite, reduced-motion safe ----
     lower_css = CSS.lower().replace("@media(", "@media (")
@@ -1005,8 +983,8 @@ def main() -> int:
     check("motion-ready" in JS.lower(), "Reveal styling must be gated on a class the script adds, so content is never hidden when the script fails.")
     check("@import" not in lower_css, "External style imports are not allowed.")
     check("animation-iteration-count" not in lower_css, "Looping motion is declared only in the two controlled pool animations.")
-    check('id="kc-water-toggle"' in HTML and 'id="kc-gallery-toggle"' in HTML, "Approved continuous motion has explicit pause controls.")
-    check("waterToggle.disabled=reduced.matches" in JS and "toggle.disabled=reduced.matches" in JS, "Both new motion controls honor reduced motion.")
+    check('id="kc-water-toggle"' not in HTML and 'id="kc-gallery-toggle"' not in HTML and 'id="kc-motion-setting"' in HTML, "Approved footer motion control replaces separate controls.")
+    check("setting.disabled=reduced.matches" in JS and "!paused&&!reduced.matches" in JS, "All motion respects the shared preference.")
     check("jasmine-sway" not in lower_css, "The continuous vine sway was removed; motion settles.")
 
     blocks = css_blocks()
@@ -1328,7 +1306,8 @@ def main() -> int:
         | {f"assets/brief/{name}" for name in FEEDBACK_2_MANIFEST["assets"]}
         | {"assets/brand/jasmine-vines-v1.png", "assets/brand/dallas-map.jpeg"}
         | {f"assets/projects/{name}" for name in PROJECT_MANIFEST["assets"]}
-        | {"assets/brand/king-chingaya-original.png", "assets/brand/king-chingaya-lavender-plum.png"}
+        | {"assets/brand/king-chingaya-original.png", "assets/brand/king-chingaya-lavender-plum.png", "assets/projects/back-entry.png"}
+        | {a["output"] for a in FILM["images"]}
         | {f"assets/people/{name}" for name in provenance.get("outputs", {})}  # legacy hero sprites, if still recorded in provenance.json
         | {a["strip"] for s in scenes for a in s["actors"]}  # Blender-rendered scene strips listed in assets/people/scenes.json
     )
@@ -1367,9 +1346,9 @@ def main() -> int:
     colour_b = resolve_color(re.search(r"color:([^;}]+)", css_rule(".kc-editorial-footer .footer-mark-a,.kc-editorial-footer .footer-mark-b")).group(1))
     check(colour_a == paper and colour_b == paper, f"Footer name is white: {colour_a}, {colour_b}")
 
-    summary = (f"structure, approved unnumbered section headings, title-only gallery, removed controls, white header {nav_ratio:.2f}:1, "
+    summary = (f"structure, approved unnumbered section headings, image-only gallery, removed controls, white header {nav_ratio:.2f}:1, "
                f"photo-cutout heading, direct entry, finite scene motion, {sum(actor_counts.values())} Blender people in model + hero (generator --check), floor-plan.html, footer, "
-               f"inquiry isolation, asset integrity, {ratio:.2f}:1 core contrast")
+               f"separate inquiry with gated Formspree delivery, asset integrity, {ratio:.2f}:1 core contrast")
     if PENDING:
         print(f"PASS (current UI): {summary}")
         print("INTEGRATION PENDING (not verified, not failed):")

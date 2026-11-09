@@ -83,3 +83,41 @@ body{font-family:Lato,Arial,sans-serif;font-weight:400}.micro,.site-nav a,.wordm
 @media(max-width:650px){.process .kc-editorial-image,.services .kc-editorial-image{height:auto;aspect-ratio:1.15;width:100%}.process .kc-editorial-image img,.services .kc-editorial-image img{height:100%;aspect-ratio:auto}.kc-editorial-footer .footer-top{grid-template-columns:auto 1fr;gap:22px;align-items:start}.kc-editorial-footer .socials{grid-template-columns:1fr;justify-content:start;gap:12px}.kc-editorial-footer .footer-bottom{margin-top:20px}.kc-editorial-footer .footer-mark{margin-top:18px}.kc-editorial-footer .kc-footer-logo{width:68px;height:68px}.kc-water-toggle{right:8px;bottom:6px;padding:6px 10px;font-size:10px;min-height:44px}.home-intro{padding-top:40px}}
 @media(prefers-reduced-motion:no-preference){.motion-ready .kc-pool.is-visible .kc-water-ripples-a{animation:kc-ripples-a 8s ease-in-out infinite alternate}.motion-ready .kc-pool.is-visible .kc-water-ripples-b{animation:kc-ripples-b 11s ease-in-out infinite alternate}.kc-pool.is-paused .kc-water-ripples,.document-hidden .kc-pool .kc-water-ripples,.viewer-open .kc-pool .kc-water-ripples{animation-play-state:paused!important}@keyframes kc-ripples-a{from{transform:translate(-3px,-2px);opacity:.16}to{transform:translate(3px,3px);opacity:.28}}@keyframes kc-ripples-b{from{transform:translate(3px,1px);opacity:.10}to{transform:translate(-2px,-3px);opacity:.18}}}
 @media(prefers-reduced-motion:reduce){.kc-water-ripples{animation:none!important}}
+
+:root[data-theme="dark"]{--paper:#24212a;--sage-band:#24212a;--ink:#efedf4;--green:#e5e8df;--sage:#343a2d;--olive:#4b3b47;--lavender:#4b3b47;--header-ink:#efedf4;--line:#a9a4b4;--stone:#cac4ce;--mauve:#483d47;--grape:#cac4ce;--citron:#7b886b;--silver:#cac4ce}
+/* Film direction, 8 Nov 2026: scoped proposal using the shared green and paper tokens. */
+@font-face{font-family:Radlush;src:url('assets/fonts/radlush-bold.ttf') format('truetype');font-weight:700;font-style:normal;font-display:swap}
+body.kc-film{--ink:var(--green);--header-ink:var(--green);--grape:var(--green);--sage:#e8e2d9;color:var(--ink);background:var(--paper)}
+body.kc-film h1,body.kc-film h2,body.kc-film h3,body.kc-film .section-title,body.kc-film .row-title,body.kc-film .footer-mark-text{font-family:Radlush,Arial,sans-serif;font-weight:700;letter-spacing:0}
+.kc-film .kc-photo-cutout text{font-family:Radlush,Arial,sans-serif;font-weight:700}
+.kc-film .kc-editorial-copy h2{overflow-wrap:normal;font-size:clamp(32px,4.15vw,66px)}
+.kc-film .kc-editorial-image figcaption,.kc-film .work .section-heading,.kc-film .study figcaption,.kc-film .image-open{display:none}
+.kc-film .kc-gallery-track{scroll-snap-type:none;scroll-behavior:auto;align-items:stretch}
+.kc-film .study-image>img{transition:none;transform:none}
+.kc-film .study-4 .study-image>img,.kc-film .services .kc-editorial-image img{object-position:58% 60%}
+.kc-film .study-7 .study-image>img{object-position:0% 50%}
+.kc-film .study-10 .study-image>img{height:120%;max-width:none;position:absolute;bottom:0;left:0;object-position:50% 100%}
+.kc-film .study-10 .study-image{position:relative;overflow:hidden}
+.kc-film .kc-gallery-controls{display:none}
+.kc-film .kc-kind-words{padding:80px var(--gutter);display:grid;grid-template-columns:1fr 1fr;gap:7vw;background:var(--paper)}
+.kc-film .kc-kind-placeholder{align-self:center;border-block:1px solid var(--green);padding-block:30px;max-width:48ch}
+.kc-film .kc-kind-placeholder p{font-size:18px}
+.kc-film .kc-inquiry-cta{padding:60px var(--gutter);background:var(--sage);display:flex;align-items:center;justify-content:space-between;gap:35px}
+.kc-film .kc-inquiry-cta h2{font-size:clamp(32px,4.2vw,60px)}
+.kc-film .kc-motion-setting{background:transparent;color:inherit;border:1px solid currentColor;min-height:44px;padding:6px 10px;font-size:12px}
+.kc-film .kc-breeze{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.kc-film .kc-pool{display:none}
+.kc-film .kc-inquiry-page{padding-block:70px;align-items:start}
+.kc-film .kc-inquiry-page h1{font-size:clamp(42px,5vw,74px);margin-bottom:30px}
+.kc-film .kc-inquiry-page .preview-note{background:var(--sage)}
+.kc-film .choice-grid label:has(input:checked){background:var(--sage)}
+.kc-film .footer-bottom{flex-wrap:wrap}
+.kc-film .kc-review{padding:40px var(--gutter);background:var(--paper);color:var(--ink);border-top:1px solid var(--ink)}
+.kc-film .kc-review h2{font-size:28px;margin:20px 0}.kc-film .kc-review h3{font-size:22px;margin:20px 0 10px}.kc-film .kc-review p{max-width:90ch}.kc-film .kc-review table{border-collapse:collapse;font-size:14px;margin-block:20px}.kc-film .kc-review td,.kc-film .kc-review th{border:1px solid currentColor;padding:8px;text-align:left}.kc-film .kc-review summary{padding:14px 0;min-height:44px}.kc-film .kc-review button{min-height:44px;background:var(--green);color:var(--paper);border:1px solid var(--green);padding:10px 14px;margin:8px 12px 8px 0}
+:root[data-theme="dark"] body.kc-film{--green:#d4dcc7;--sage:#34382e;--ink:#d4dcc7;--header-ink:#d4dcc7;--paper:#20251d;--grape:#d4dcc7}
+:root[data-theme="dark"] .kc-film .site-header{background:var(--paper)}
+:root[data-theme="dark"] .kc-film .solid-button,:root[data-theme="dark"] .kc-film .kc-review button{background:#d4dcc7;color:#20251d}
+:root[data-theme="dark"] .kc-film .kc-editorial-footer{--ink:#fdfcf9;--paper:#fdfcf9;background:#353e29;color:#fdfcf9}
+@media(max-width:650px){.kc-film .kc-kind-words{display:block;padding-block:50px}.kc-film .kc-kind-placeholder{margin-top:28px}.kc-film .kc-inquiry-cta{align-items:start;flex-direction:column;padding-block:44px}.kc-film .kc-editorial-copy h2{font-size:36px}.kc-film .kc-inquiry-page{padding-block:45px}.kc-film .kc-review{overflow-wrap:anywhere}.kc-film .kc-review table{display:block;overflow:auto}}
+:root[data-theme="dark"] .kc-film .choice-grid label{color:#d4dcc7;background:#34382e;border-color:#d4dcc7}
+.kc-motion-off *{animation-play-state:paused!important}

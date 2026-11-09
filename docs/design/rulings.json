@@ -35,6 +35,15 @@
       "appliedAt": "2026-11-08T21:08:00-06:00",
       "scope": "User 20:56 update: automatic equal-size gallery, pool ripples, shorter hero, concise About, fixed process image, expanded services, green emphasis, compact footer and Lato.",
       "chosenOn": "2026-11-08"
+    },
+    {
+      "id": "film-direction-20261108",
+      "status": "APPROVED",
+      "askedIn": "film-direction.html",
+      "selected": "A",
+      "appliedAt": "2026-11-09T03:42:31.217309+00:00",
+      "scope": "Combined 9:05 and 9:27 user requests; film assets, Radlush, green copy, warm stone, image-only gliding gallery, new inquiry page, testimonial placeholder, crops, original-texture hero water and foliage.",
+      "chosenOn": "2026-11-08"
     }
   ],
   "rulings": [
@@ -68,6 +77,18 @@
       "source": "User: Use this layout (Recommended)",
       "decision": "Apply all eleven green-motion changes; replace conflicting service, caption, sizing and motion checks.",
       "appliedAt": "2026-11-08T21:08:00-06:00"
+    },
+    {
+      "date": "2026-11-08",
+      "source": "User: Use this layout; Use Formspree",
+      "decision": "Apply film direction A, separate inquiry page and Formspree integration; replace conflicting prior image, font, palette, caption, motion and inline local-form checks. Activation awaits verified endpoint.",
+      "appliedAt": "2026-11-09T03:42:31.217309+00:00"
+    },
+    {
+      "date": "2026-11-08",
+      "source": "Direct user refinement at 9:39\u20139:41 PM",
+      "decision": "Restore warmth to living/window dining assets; bedroom crop 58% to show terrace; fill the entire L-shaped pool with a single level plane; shorten Renovations/New Builds headings. Supersedes earlier 95% crop and service names.",
+      "appliedAt": "2026-11-09T03:51:08.057757+00:00"
     }
   ]
 }

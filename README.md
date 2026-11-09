@@ -4,30 +4,43 @@ A dependency-free HTML/CSS/JavaScript website, updated from Heather’s supplied
 and subsequent feedback. The visual direction is **Feedback 1** (`Feedback 1.pdf`, 3 October 2026),
 which supersedes Feedback 3 and Feedback 2 by explicit user confirmation. It is
 recorded, with the earlier rounds, in [`docs/approved-brief.md`](docs/approved-brief.md).
-The current design is the owner-approved green and motion layout of 8 November 2026,
-in `docs/design/green-motion.html`, superseding the earlier editorial drawing. The shorter
-2:1 hero retains its uppercase photo-cutout name and adds subtle pool ripples. Sticky white
-navigation, Archivo Black headings, locally bundled Lato body text, and alternating image/text
-sections carry the layout. Green leads, with lavender/plum secondary in the supplied footer logo.
+The current design is the owner-approved film direction of 8 November 2026 in
+`docs/design/film-direction.html` and `docs/design/film-inquiry.html`. Radlush Bold headings,
+Lato body text, green copy and logo, warm stone panels, a compact footer, and alternating
+image/text sections carry the site. The 2:1 hero preserves the original model and uses
+subtle tree distortion and original water texture across the full L-shaped pool.
 
-The twelve-image gallery shows three equal cropped previews on desktop, two on tablet and
-one plus a next-image preview on phones. It advances every 4.5 seconds while visible, with an
-explicit pause/play control. Hover pauses; keyboard or direct interaction stops rotation until
-Play is selected. Hidden tabs and the viewer suspend rotation. Reduced motion disables automatic
-gallery movement and water ripples. The full-image viewer remains uncropped.
+Ten image-only gallery frames glide continuously: three across on desktop, two on tablet,
+and a swipe preview on phones. Hover, keyboard focus, a modal, hidden/offscreen state,
+reduced motion, or the footer motion preference pauses animation. The full-image viewer
+retains keyboard navigation and uncropped images. Film-style images are AI-edited derivatives
+of supplied renders, not claims of completed-project photography; provenance is in
+`assets/film/provenance.json`. The later warmth and bedroom-crop refinements are recorded
+in the owning drawing. The testimonial section is explicitly a placeholder.
 
-About Heather has three shorter paragraphs. Working Together keeps a fixed image frame while
-its five accordions expand. Services are Room Refresh (from $350), Renovation Design, New Build
-Design, Commercial Interiors, Decor & Styling, and Hourly Consultation ($95/hour). The compact
-green footer retains the supplied recolored KC logo, contact details and full-width white name.
-Top location and hero captions are removed. All original assets and local inquiry flows remain.
+About Heather has three paragraphs. Working Together keeps its image fixed. Services are
+Room Refresh (from $350), Renovations, New Builds, Commercial Interiors, Decor & Styling,
+and Hourly Consultation ($95/hour). Start a project opens `start-a-project.html`.
 
 The design registry is `.git/design-current.json`; `docs/design/rulings.json` records the owner’s
 approval and later direct asset/color instructions. `python3 docs/design/check.py` verifies shared
 tokens and exact carried header/main/footer/CSS. Dark theme is a design-review aid, not a
 website preference. Changes are local, not published.
 
-## Current verification — 8 November 2026
+## Current local verification — film direction, 8 November 2026
+
+The real static-site browser gate passes **543/543** checks at five widths, including
+navigation, every viewer image, keyboard focus, no-JavaScript fallback, scene animation,
+form validation/review/edit and truthful unconfigured delivery. No page errors or external
+requests occurred. Eight whole-page light/dark text audits have zero contrast failures;
+water and tree rendered pixels move on the real clock. Exact design carry, original asset
+integrity, standalone plan and preview-server tests pass. Service-response injection checks
+cover offline, rejected, malformed, unconfirmed and successful responses (15 assertions);
+these are mechanism tests and do not establish actual email delivery. The real-clock
+green/motion suite passes 70 checks, including full-pool coverage and negative controls
+for the former square-only pool and blank repeated gallery frames.
+
+## Previous green-motion verification — superseded candidate
 
 Final actual-site acceptance: **596/596** existing browser checks and **61/61** green/motion
 checks pass. Coverage includes five screen widths, all viewer images, local inquiry validation,
@@ -171,9 +184,10 @@ from executing an incompatible cached entrance controller.
   bedroom in the former gallery, both guest rooms with closets, sharing a guest bath), and two hallway/sitting
   spaces. The kitchen island seats three stools; the plan workflow maintains the aisle and clearance measurements.
   Dimensional flexibility confirmed by the user resolves prior measurement blockers.
-- **Inquiry isolation.** The form is an interactive client-side preview only; no data is transmitted
-  or stored locally (cookies, local/session storage, analytics, and external trackers are strictly
-  excluded). A direct `mailto:heather@kingchingaya.com` link is provided.
+- **Inquiry delivery (supersedes local-preview-only behavior).** The separate page reviews
+  name, email, optional phone, project type and details. Formspree is approved but unconfigured.
+  Until activation, it refuses to claim delivery and retains a direct email fallback.
+
 
 Five process steps and the Room Refresh service remain. Logo and portrait spaces are reserved.
 Instrument Sans is a bundled stand-in for the reference face.
@@ -268,12 +282,21 @@ checks (`verification/feedback-2/`).
 
 ## Inquiry and content status
 
-The form previews information locally only. It never sends or stores an inquiry.
-The user-supplied email is available as a direct mail link. Choosing and
-verifying a delivery backend remains a separate decision.
+Formspree is the selected service. The account owner must create a form, verify
+`heather@kingchingaya.com` as recipient, and provide its public `https://formspree.io/f/…`
+endpoint. No API key belongs in the site. Set `data-formspree-endpoint` in the owning
+inquiry drawing and carry it to `start-a-project.html`; keep both identical. The current
+empty endpoint deliberately blocks sends with an honest message. Once configured, submission
+uses POST only after review, handles offline/error states, retains inputs on failure, prevents
+double clicks, and shows success only after a successful JSON response with `ok: true`.
+Before launch, verify a real inquiry arrives in Heather’s inbox and configure the production
+origin in Formspree. Account activation, real delivery, and public hosting remain unverified.
 
-Image captions describe supplied drawings, moodboards and visualizations;
-they are not asserted project names or construction outcomes. The floor plan is
+`tests/inquiry_delivery_probe.mjs` injects service responses to test transport/error handling;
+its success is mechanism evidence only, never evidence of an email received. The main browser
+gate uses the real local site without mocked network responses.
+
+Gallery descriptions are accessible alt text. The floor plan is
 a dimensioned architectural concept drawn from a feet-based model; no code compliance or
 permit-readiness claim is made. Asset provenance and integrity hashes are in
 `assets/brief/manifest.json`, `assets/brief/feedback-2-manifest.json` and
