@@ -1,5 +1,25 @@
 # Website direction — 3 October 2026
 
+## Approved photo heading and direct entry — 8 November 2026
+
+The user approved option A in `docs/design/photo-heading.html` (“Use this layout”).
+This later ruling supersedes the numbered-heading copy ruling and all earlier entrance,
+sage title-band and vine requirements. Remove section and process-step numbers. Use
+warm white #fdfcf9 instead of #f8f5ee for paper; keep the green accents. Move the existing
+architectural photograph to the first content in main. Cut the live brand lettering into
+its upper edge, continuously joining the exposed photograph, following the supplied
+Polaroid reference. Remove the floor-plan splash and its input interception entirely.
+The user explicitly authorized replacing the conflicting tests.
+
+Reuse verdict: EXTEND the existing hero-model/hero-image-stage and scene overlay;
+REPLACE-AND-RETIRE the entrance controller, old brand/vine band and corresponding tests.
+Navigation, keyboard focus, gallery/lightbox, all scene people, Room Refresh, footer and
+local inquiry review/edit/confirm/reset remain. The standalone floor-plan model/SVG/page
+and asset provenance remain; generators no longer require or write a homepage embed.
+Dark mode in the design reference is review-only. This ruling authorizes local changes,
+not publication, push, deployment or form delivery.
+
+
 ## Website copy — 8 November 2026 (America/Chicago)
 
 Direct user replacement copy and follow-up ruling supersede the older unnumbered headings

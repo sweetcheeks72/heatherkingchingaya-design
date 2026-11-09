@@ -16,7 +16,7 @@ the clipped strip <image>, a ground shadow under the foot anchor and, optionally
 source coordinates) applied OUTSIDE the animated group so foreground occluders stay fixed. All animation values are
 custom properties on the actor group (--frames, --rest, --tx, --ty, --scene-seconds, --move-seconds); styles.css plays
 the single 4.4 s sequence once when app.js adds .scene-active, and the base transforms (no JS, reduced motion) rest on
-the LAST frame at the END position. Nothing here is edited by hand; the FLOOR_PLAN block is never touched.
+the LAST frame at the END position. Nothing here is edited by hand; the standalone floor-plan assets are never touched.
 """
 from __future__ import annotations
 
@@ -410,9 +410,6 @@ def main() -> int:
         if not INDEX_PATH.is_file():
             fail("index.html is missing")
         current = INDEX_PATH.read_text(encoding="utf-8")
-        for needle in ("<!-- FLOOR_PLAN_START -->", "<!-- FLOOR_PLAN_END -->"):
-            if current.count(needle) != 1:
-                fail(f"index.html must keep exactly one {needle} (the floor plan block is owned by the plan generator)")
         updated = apply_all(current, blocks)
         if apply_all(updated, blocks) != updated:
             fail("generator is not idempotent (internal error)")

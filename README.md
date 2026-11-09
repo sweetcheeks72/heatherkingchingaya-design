@@ -4,10 +4,34 @@ A dependency-free HTML/CSS/JavaScript website, updated from Heather’s supplied
 and subsequent feedback. The visual direction is **Feedback 1** (`Feedback 1.pdf`, 3 October 2026),
 which supersedes Feedback 3 and Feedback 2 by explicit user confirmation. It is
 recorded, with the earlier rounds, in [`docs/approved-brief.md`](docs/approved-brief.md).
-Copy follows the direct user update and numbering/service ruling of 8 November 2026
-in that same brief; it supersedes the earlier heading and service-list requirements.
+The latest design is the approved photo heading of 8 November 2026, recorded in that
+brief and `docs/design/photo-heading.html`. Sections and process steps are unnumbered;
+the page opens immediately with the architectural photo and its attached photo-cutout
+name. Paper is #fdfcf9. Room Refresh is the sole service. The former floor-plan entrance
+and sage/vine title band are retired; the standalone plan review page remains.
 
-## Current design (Feedback 1)
+The design registry is `.git/design-current.json`; `docs/design/rulings.json` records
+option A as approved and applied. Run `python3 docs/design/check.py` to check the current
+reference, tokens, carried photo markup/styles and retained flows. The design-only dark
+toggle does not add a theme preference to the website. Local review; not published.
+
+## Verification — 8 November 2026
+
+Static structure/asset/generator gate, JavaScript syntax and design/flow check pass.
+The full browser run completed in 74.67 seconds: 561/567 passed. Its only six failures
+were the new heading test using getBoundingClientRect on SVG mask text (zero screen
+bounds despite correct rendering). Corrected to getBBox scaled by the SVG viewport;
+`PROBE_ONLY=photo-heading node tests/browser_probe.mjs` then passed 44/44 checks across
+all five widths plus reduced motion. Product code did not change between these runs.
+The original failed report is preserved in `verification/latest/browser-report.json`;
+focused recovery is `verification/latest/photo-heading-report.json`. This is combined
+full-run and focused-recovery evidence, not a second full-suite green run.
+
+Local browser smoke also exercised the inquiry validation/review/edit/confirm/reset at
+1440/390/320px with zero overflow or page/network errors. Screenshots in `docs/design/`
+match the approved photo-heading reference. The form remains local-only.
+
+## Historical design (Feedback 1; superseded where noted above)
 
 - **Opening screen: plan-only entrance & oval Enter cursor.** The first screen displays the conceptual Dallas
   residence floor plan. The former "Step inside" button has been completely removed. The floor-plan link

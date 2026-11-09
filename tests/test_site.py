@@ -5,20 +5,12 @@ Run with either:
     python3 -m pytest tests/test_site.py
 Requires Pillow.
 
-Floor-plan integration
-----------------------
-The entrance floor plan is produced by a separate plan workflow:
-  scripts/build_floor_plan.py          deterministic generator (supports --check)
-  assets/brand/floor-plan-model.json   editable plan model
-  assets/brand/entry-floor-plan.svg    static external SVG
-The generator replaces the block between <!-- FLOOR_PLAN_START --> and <!-- FLOOR_PLAN_END -->
-in index.html with an inline <svg class="floor-plan" aria-hidden="true" focusable="false">
-that has its own viewBox and the stage groups .plan-shell, .plan-fixtures, .plan-furniture.
-
-Until any of those artifacts exists the block still holds the placeholder <img>. In that state the
-inline-SVG, generator and model checks are reported as INTEGRATION PENDING (not passed, not
-failed). As soon as the generator, the model or an inline SVG appears, the full contract is
-enforced strictly. Set REQUIRE_PLAN_INTEGRATION=1 to make pending items fail.
+Floor-plan preservation
+-----------------------
+The 8 November approved layout removes the entrance. The plan model, deterministic
+standalone SVG, manifest and floor-plan.html remain checked as review artifacts.
+The photo-cutout heading replaces the sage/vine band. Existing gallery, scene,
+privacy, asset-integrity and accessibility checks remain in force.
 """
 from __future__ import annotations
 
@@ -138,13 +130,13 @@ EXPECTED_GALLERY = [
     "assets/brief/restaurant-counter.png",
 ]
 
-# User copy ruling, 8 November 2026: numbered headings, in page order.
+# User copy ruling, 8 November 2026: unnumbered headings, in page order.
 SECTION_TITLES = [
-    ("philosophy", "01 Design Philosophy"),
+    ("philosophy", "Design Philosophy"),
     ("projects", "Gallery"),
-    ("about", "02 About Heather"),
-    ("process", "03 Working Together"),
-    ("services", "04 Services"),
+    ("about", "About Heather"),
+    ("process", "Working Together"),
+    ("services", "Services"),
     ("inquiry", "Start a project"),
 ]
 # Copy the latest brief removed (philosophy taglines and the large poetic sub-headings).
@@ -480,13 +472,14 @@ def main() -> int:
     html_no_ns = re.sub(r"\sxmlns(?::\w+)?=\"http://www\.w3\.org/[^\"]*\"", "", HTML)
 
     # ---- Semantic structure and navigation ----
+    check('id="entrance"' not in HTML, "Approved 8 November layout opens directly, without the floor-plan entrance.")
     check(lower_html.count("<h1") == 1, "The page must have exactly one h1.")
     check(parser.headings and parser.headings[0] == 1, "The heading sequence must start at h1.")
     check(all(current - previous <= 1 for previous, current in zip(parser.headings, parser.headings[1:])), "Heading levels must not skip.")
     duplicates = sorted({i for i in parser.id_list if parser.id_list.count(i) > 1})
     check(not duplicates, f"Duplicate ids (including any inline SVG ids): {duplicates}")
 
-    required_ids = {"main", "projects", "philosophy", "services", "about", "process", "entrance", "inquiry", "inquiry-form", "site-footer", "entrance-title"}
+    required_ids = {"main", "projects", "philosophy", "services", "about", "process", "inquiry", "inquiry-form", "site-footer", "kc-brand-title"}
     check(required_ids <= parser.ids, f"Missing required landmarks: {sorted(required_ids - parser.ids)}")
     for href in parser.links:
         check(bool(href), "Every link needs a destination.")
@@ -511,9 +504,9 @@ def main() -> int:
     service_titles = [s.text().strip() for s in sections["services"].find_all("span", "row-title")]
     check(service_titles == ["Room Refresh"], f"Services changed: {service_titles}")
     process_titles = [s.text().strip() for s in sections["process"].find_all("span", "row-title")]
-    check(process_titles == ["01 | Listen", "02 | Imagine", "03 | Refine", "04 | Create", "05 | Live"], f"Process steps changed: {process_titles}")
+    check(process_titles == ["Listen", "Imagine", "Refine", "Create", "Live"], f"Process steps changed: {process_titles}")
 
-    # ---- November copy: numbered plain-text headings; old taglines remain removed ----
+    # ---- November copy: unnumbered plain-text headings; old taglines remain removed ----
     for section_id, expected in SECTION_TITLES:
         section = sections.get(section_id)
         check(section is not None, f"Missing section #{section_id}.")
@@ -996,7 +989,7 @@ def main() -> int:
     check("jasmine-sway" not in lower_css, "The continuous vine sway was removed; motion settles.")
 
     blocks = css_blocks()
-    for name in ("vine-grow", "cluster-bloom", "plan-layer", "scene-travel", "scene-frames"):
+    for name in ("scene-travel", "scene-frames"):
         frames = [ctx for ctx, _, _ in blocks if ctx.endswith(f"@keyframes {name}")]
         check(frames, f"Missing @keyframes {name}.")
         check(all(ctx.startswith(no_pref) for ctx in frames), f"@keyframes {name} must live inside the no-preference block.")
@@ -1004,16 +997,6 @@ def main() -> int:
         check(users, f"Keyframes {name} are defined but never used.")
         check(all(ctx == no_pref for ctx, _ in users), f"{name} may only be applied inside the no-preference block: {users}")
         check(all("motion-ready" in head for _, head in users), f"{name} must be gated on .motion-ready so nothing is hidden without JS: {users}")
-    grow = [decls for ctx, head, decls in blocks if ctx.startswith(no_pref) and "@keyframes vine-grow" in ctx]
-    check(any("clip-path:inset(0 100% 0 0)" in d for d in grow) and any(re.search(r"clip-path:inset\(0(?: 0){0,3}\)", d) for d in grow),
-          "vine-grow must reveal the strand left to right with clip-path and end fully visible.")
-    layer_frames = " ".join(d for ctx, _, d in blocks if "@keyframes plan-layer" in ctx)
-    check("opacity:0" in layer_frames and "opacity:1" in layer_frames, "plan-layer must fade a layer in and end fully visible.")
-    for ctx, head, decls in blocks:
-        if not ctx.startswith(no_pref):
-            check("clip-path:inset(0 100%" not in decls, f"A hidden vine clip outside the motion opt-in would hide the vine without motion: {head}")
-        if any(stage in head for stage in PLAN_STAGES) and not ctx.startswith(no_pref):
-            check(not re.search(r"opacity:0(?![.\d])|visibility:hidden|display:none", decls), f"Plan layers may only start hidden inside the motion opt-in: {head}")
     # Every literal animation shorthand ends within the reveal budget: duration x iteration count + delay.
     for ctx, head, decls in blocks:
         for shorthand in re.findall(r"(?:^|;)animation:([^;}]+)", decls):
@@ -1025,23 +1008,6 @@ def main() -> int:
             iterations = counts[0] if counts else 1
             check(secs and secs[0] * iterations + (secs[1] if len(secs) > 1 else 0) <= (8.8 if "scene-frames" in shorthand else MAX_REVEAL_SECONDS),
                   f"Animation must end within {MAX_REVEAL_SECONDS}s (duration x iterations + delay): {head} {{animation:{shorthand}}}")
-    # Staged plan reveal: walls/trees (.plan-shell) never animate; fixtures/flooring, then furniture.
-    stage_timing = {}
-    for ctx, head, decls in blocks:
-        m = re.search(r"(?:^|;)animation:([^;}]*\bplan-layer\b[^;}]*)", decls)
-        if not m:
-            continue
-        secs = [float(v) / (1000 if u == "ms" else 1) for v, u in re.findall(r"(\d*\.?\d+)(ms|s)\b", m.group(1))]
-        check(len(secs) >= 2, f"plan-layer rules need an explicit duration and delay: {head}")
-        check(".floor-plan" in head, f"plan-layer must be scoped to the .floor-plan root: {head}")
-        for stage in PLAN_STAGES:
-            if stage in head:
-                stage_timing[stage] = (secs[1], secs[0] + secs[1])
-    check("plan-shell" not in stage_timing, "Walls and trees (.plan-shell) must be visible at once, not animated.")
-    check({"plan-fixtures", "plan-furniture"} <= set(stage_timing), f"Both later plan stages must be staged: {stage_timing}")
-    check(0 < stage_timing["plan-fixtures"][0] < stage_timing["plan-furniture"][0], f"Fixtures/flooring follow the walls, furniture comes last: {stage_timing}")
-    check(max(end for _, end in stage_timing.values()) <= MAX_REVEAL_SECONDS, f"The plan reveal must end within {MAX_REVEAL_SECONDS}s: {stage_timing}")
-
     # ---- No external resources ----
     check(not re.search(r"https?://", html_no_ns), "HTML must not reference external URLs (mailto only).")
     check(not re.search(r"https?://", CSS), "CSS must not reference external URLs.")
@@ -1073,304 +1039,155 @@ def main() -> int:
     check(not re.search(r"(?:^|;)color:", css_rule(".site-nav a")), "Nav links inherit the dark header ink.")
     focus_rules = [d for ctx, head, d in blocks if ctx == "" and ".site-header :focus-visible" in [p.strip() for p in head.split(",")]]
     check(focus_rules and contrast(decl_color(focus_rules[0], "outline-color"), header_bg) >= 3, "Header focus outlines need 3:1 against the sage bar.")
-    band_title_ratio = contrast("#ffffff", sage_band)
-    check(band_title_ratio >= 3, f"The very large white name needs 3:1 (large text) on sage: {band_title_ratio:.2f}:1")
+    check(paper == "#fdfcf9", "Approved background is the lighter warm white #fdfcf9.")
     for section_sel, bg_var in ((".process", "sage"), (".services", "olive")):
         bg = css_var(bg_var)
         check(contrast(ink, bg) >= 4.5, f"{section_sel} body text needs 4.5:1: {ink} on {bg} = {contrast(ink, bg):.2f}:1")
     check(contrast("#6b4794", paper) >= 3, "The default focus outline needs 3:1 on paper.")
 
-    # ---- Entrance: plan only, with the Enter cursor (Step inside button removed) ----
-    entrance = sections["entrance"]
-    main_el = next(n for n in doc.find_all("main") if n.attrs.get("id") == "main")
-    check(main_el not in list(entrance.ancestors()) and entrance not in list(main_el.ancestors()), "The entrance must sit outside #main.")
-    check("dallas-map" not in lower_html, "The Dallas map must not appear in the page markup.")
-    for node in entrance.iter():
-        check(not any(c.endswith("map") or "-map" in c for c in node.classes), f"Obsolete map markup in entrance: {node.classes}")
-    check(entrance.attrs.get("aria-labelledby") == "entrance-label", "The entrance must be labelled by its screen-reader label p#entrance-label.")
-    entrance_labels = [n for n in entrance.iter() if n.attrs.get("id") == "entrance-label"]
-    check(len(entrance_labels) == 1 and entrance_labels[0].tag == "p" and "sr-only" in entrance_labels[0].classes
-          and entrance_labels[0].text().strip(), "The entrance label must be a non-empty p.sr-only#entrance-label.")
-    # Visible text excludes the plan drawing's own labels and the Enter cursor (display:none until shown by a mouse pointer).
-    shown = " ".join(visible_text(entrance, lambda n: n.tag == "svg" or bool(n.classes & {"floor-plan", "enter-cursor"})).split())
-    check(shown.replace("↗", "").strip() == "", f"No visible marketing copy on entrance: {shown!r}")
-    check("chingaya" not in visible_text(entrance).lower(), "The opening screen shows no company name (including plan labels).")
-    for removed in ("brand-band", "brand-lockup", "entrance-title", "jasmine-vines", "vine-strand", "entrance-caption", "entrance-footer", "plan-label", "motion-toggle", "floor-plan-link", "enter-button"):
-        check(entrance.find(None, removed) is None, f".{removed} must not be on the entrance.")
-    entrance_links = entrance.find_all("a")
-    check([sorted(a.classes) for a in entrance_links] == [["enter-plan"]], "The entrance holds only a.enter-plan (Step inside button removed).")
-    check(all(a.attrs.get("href") == "#main" for a in entrance_links), "The entrance link must point to #main so entry works without JavaScript.")
-    plan = entrance_links[0]
-    check(len(plan.attrs.get("aria-label", "").strip()) >= 10, "The floor-plan link needs a descriptive accessible name.")
-    check(any("height:100svh" in d for d in css_rules_with(".entrance")), "The entrance should fill the first screen (height:100svh).")
-    plan_rule = css_rule(".enter-plan")
-    check("overflow:hidden" in plan_rule and "background:var(--plan-paper)" in plan_rule, "The plan must sit on cream paper and be cropped.")
-    floor_rule = css_rule(".floor-plan")
-    check(re.search(r"rotate\(-?\d", floor_rule) is not None and "pointer-events:none" in floor_rule, "The floor plan is turned diagonally and never intercepts the link's pointer input.")
-    check("height:auto" in floor_rule and "aspect-ratio" not in floor_rule and "1040" not in floor_rule, "The plan's aspect ratio comes from its own viewBox, not a fixed 1600x1040.")
-    check(not hex_rgb(css_var("plan-paper"))[2] > hex_rgb(css_var("plan-paper"))[0], "Plan paper must be a warm cream.")
-    check(".enter-plan:focus-visible" in CSS, "The plan link needs a visible focus style.")
-    check("document.querySelector('.enter-plan')" in JS, "app.js must wire the .enter-plan link.")
-    check("enter-map" not in JS and "dallas" not in JS.lower(), "app.js must not reference the removed map.")
-
-    # Custom Enter cursor: decorative, outside the link, hidden by default; native cursor hidden only while it is live.
-    cursors = entrance.find_all("span", "enter-cursor")
-    check(len(cursors) == 1, "The entrance needs exactly one span.enter-cursor.")
-    cursor = cursors[0]
-    check(cursor.attrs.get("aria-hidden") == "true" and cursor.text().strip().startswith("Enter"), "The Enter cursor is aria-hidden decoration reading 'Enter'.")
-    check(not any(a.tag in {"a", "button"} for a in cursor.ancestors()), "The Enter cursor must not sit inside the link or button.")
-    cursor_rule = css_rule(".enter-cursor")
-    check("display:none" in cursor_rule and "pointer-events:none" in cursor_rule, "The Enter cursor is hidden by default and never intercepts input.")
-    for ctx, head, decls in blocks:
-        if re.search(r"(?:^|;)cursor:none", decls):
-            check(ctx == "" and all(".cursor-live" in part for part in head.split(",")), f"The native cursor may be hidden only while the custom cursor is live: {head}")
-        if ctx.startswith(reduce_q) and ".enter-cursor" in head:
-            check("display:none" in decls, "Reduced motion must hide the custom cursor.")
-    check(any(".enter-cursor" in head and "display:none" in d for ctx, head, d in blocks if ctx.startswith(reduce_q)), "Reduced motion must hide the custom cursor.")
-    check(any(re.search(r"\.cursor-live \.enter-cursor", head) and "display:flex" in d for _, head, d in blocks), "The cursor is shown only under .cursor-live.")
-    check("(pointer: fine)" in JS and "pointerType" in JS and "pointerleave" in JS, "The custom cursor is limited to a fine mouse pointer and hides on leave.")
-
-    # Header: hidden only while app.js marks the entry state; never in markup, so it is visible without JS.
-    header_hides = []
-    for ctx, head, decls in blocks:
-        if re.search(r"(?:^|;)display:none", decls):
-            header_hides += [part.strip() for part in head.split(",") if part.strip().endswith(".site-header")]
-    check(".entry-active .site-header" in header_hides, "The header must be hidden during the entry state (.entry-active .site-header{display:none}).")
-    check(all(sel.startswith(".entry-active ") for sel in header_hides), f"The header may only be hidden under .entry-active: {header_hides}")
-    check("entry-active" not in HTML and "is-entrance" not in HTML, "The entry state must be set only by app.js, so the header and site stay visible without JS.")
-    check("'entry-active'" in JS and "'is-entrance'" in JS, "app.js must set html.entry-active and body.is-entrance.")
-    check("hashchange" in JS and "location.hash" in JS, "app.js must honour deep links and hash changes (skip the entrance).")
-
-    # ---- Brand band: first section of main, more green, taller name low in the band ----
-    brand = sections.get("brand")
-    check(brand is not None and "brand-section" in brand.classes, "Missing section.brand-section#brand.")
-    check(main_el in list(brand.ancestors()), "#brand must sit inside #main (seen after entering).")
+    # ---- Approved 8 November photo-cutout heading and direct entry ----
+    main_el = doc.find("main")
+    check(main_el is not None and "hidden" not in main_el.attrs, "Main content is immediately available.")
     first_child = next(c for c in main_el.children if isinstance(c, Node))
-    check(first_child is brand, "#brand must be the first section of main.")
-    check(brand.attrs.get("aria-labelledby") == "entrance-title", "#brand must be labelled by the live name.")
-    band = brand.find("div", "brand-band")
-    check(band is not None, "#brand needs the sage .brand-band.")
-    lockup = band.find("div", "brand-lockup")
-    check(lockup is not None, "The band needs .brand-lockup.")
-    check(sum(1 for n in doc.iter() if n.attrs.get("id") == "entrance-title") == 1, "There must be exactly one #entrance-title.")
-    title = lockup.find("p", "entrance-title")
-    check(title is not None and title.attrs.get("id") == "entrance-title", "The live title p#entrance-title must sit in .brand-lockup.")
-    check(title.text().strip() == "King Chingaya Design", "The brand name must be live text: King Chingaya Design.")
-    check(not any(a.attrs.get("aria-hidden") == "true" or "hidden" in a.attrs for a in [title, *title.ancestors()]), "The brand name must not be hidden.")
-    check(not title.find_all("img") and not title.find_all("svg"), "The brand name must be text, not an image.")
-    band_rule = css_rule(".brand-band")
-    check("background:var(--sage-band)" in band_rule, "The brand band must use the solid sage colour.")
-    title_css = css_rule(".entrance-title")
-    check("color:#fff" in title_css and "font-weight:700" in title_css and "white-space:nowrap" in title_css, "The brand name must be bold white on one line.")
-    check("font-family:var(--sans)" in title_css and "Instrument" in css_var_text("sans"), "The brand name must use the bundled Instrument face.")
-    scale = re.search(r"transform:scaleY\(([\d.]+)\)", title_css)
-    check(scale is not None and float(scale.group(1)) >= 1.15, "The letters must stay taller (transform:scaleY >= 1.15).")
-    check(re.search(r"transform-origin:(?:50% 100%|center bottom|bottom)", title_css) is not None, "The taller letters grow upward from the bottom.")
-    check("place-items:end" in css_rule(".brand-lockup"), "The name sits toward the bottom of the band (place-items:end).")
-    pad = re.search(r"padding:max\((\d+)px,([\d.]+)vw\) 0 max\((\d+)px,([\d.]+)vw\)", band_rule)
-    check(pad is not None and int(pad.group(1)) > int(pad.group(3)) and float(pad.group(2)) > float(pad.group(4)),
-          "The band needs more space above the name than below it.")
-    check(int(pad.group(1)) > F3_BAND_TOP_PADDING[0] and float(pad.group(2)) > F3_BAND_TOP_PADDING[1],
-          f"Latest brief: the green band is larger than in Feedback 3 (padding-top max({F3_BAND_TOP_PADDING[0]}px,{F3_BAND_TOP_PADDING[1]}vw)): {pad.group(0)}")
+    check(first_child is hero_fig, "The photo heading is the first content in main.")
+    check(hero_fig.attrs.get("aria-labelledby") == "kc-brand-title", "The photo heading has a live accessible name.")
+    title = next(n for n in hero_fig.iter() if n.attrs.get("id") == "kc-brand-title")
+    check(title.text() == "King Chingaya Design" and title.attrs.get("aria-hidden") != "true", "Preserve the full live brand name.")
+    mask_svg = hero_fig.find("svg", "kc-photo-cutout")
+    check(mask_svg is not None and mask_svg.attrs.get("aria-hidden") == "true", "The photo-cutout mask is decorative.")
+    letters = mask_svg.find("text")
+    check(letters is not None and letters.text() == title.text() and letters.attrs.get("fill") == "black", "The name cuts through the paper mask into the original photo.")
+    paper_rect = next(n for n in mask_svg.find_all("rect") if n.attrs.get("mask"))
+    check(paper_rect.attrs.get("fill") == "var(--paper)" and paper_rect.attrs.get("mask") == "url(#kc-letter-cutout)", "Negative space matches the page and uses the lettering mask.")
+    check(float(paper_rect.attrs["height"]) < float(letters.attrs["y"]), "Letter bottoms join the exposed photo below the mask.")
+    check("position:absolute" in css_rule(".kc-photo-cutout") and "pointer-events:none" in css_rule(".kc-photo-cutout"), "Mask shares the photo stage and does not intercept interaction.")
+    for retired in ("enter-plan", "enter-cursor", "entry-active", "brand-band", "vine-strand"):
+        check(retired not in HTML and retired not in JS and retired not in CSS, f"Retired entrance/title-band machinery returned: {retired}")
 
-    # Vine: one finer strand (back and front layers) plus clusters, all from the unmodified jasmine PNG.
-    band_imgs = band.find_all("img")
-    check(len(band_imgs) >= 3, f"The brand band must hold the 2 vine strand layers plus at least one cluster, found {len(band_imgs)} images.")
-    for img in band_imgs:
-        check(img.attrs.get("src") == "assets/brand/jasmine-vines-v1.png", "The vine must use only the existing jasmine PNG.")
-    if Image is not None:
-        with Image.open(ROOT / "assets/brand/jasmine-vines-v1.png") as jasmine:
-            raster_w, raster_h = jasmine.size
-    else:
-        raster_w, raster_h = png_ihdr_size(ROOT / "assets/brand/jasmine-vines-v1.png")
-    check(all((img.attrs.get("width"), img.attrs.get("height")) == (str(raster_w), str(raster_h)) for img in band_imgs), "Vine images must declare the PNG's real size.")
-    vine_imgs = [img for img in band_imgs if "jasmine-vines" in img.classes]
-    check(len(vine_imgs) == 2, "The vine strand must have exactly two layers (back and front).")
-    layer_classes = []
-    for img in vine_imgs:
-        wrapper = img.parent
-        check(wrapper is not None and "vine-strand" in wrapper.classes and wrapper.attrs.get("aria-hidden") == "true", "Each vine strand image sits in an aria-hidden .vine-strand.")
-        layer_classes.append(wrapper.classes & {"vine-back", "vine-front"})
-    check(layer_classes == [{"vine-back"}, {"vine-front"}], "Vine layers must be back then front, around the name.")
-    strand_decls = " ".join(css_rules_with(".vine-strand"))
-    strand_width = re.search(r"(?:^|;)width:([\d.]+)%", strand_decls)
-    strand_aspect = re.search(r"aspect-ratio:([\d.]+)/([\d.]+)", strand_decls)
-    check(strand_width is not None and float(strand_width.group(1)) < 100, f"Latest brief: the vine is finer, drawn narrower than the full band: {strand_decls[:120]}")
-    check(strand_aspect is not None and float(strand_aspect.group(2)) / float(strand_aspect.group(1)) < F3_STRAND_ASPECT,
-          "Latest brief: the strand slice is thinner than the Feedback 3 strand.")
-    cluster_wrap = lockup.find("div", "vine-clusters")
-    check(cluster_wrap is not None and cluster_wrap.attrs.get("aria-hidden") == "true", "Clusters need an aria-hidden div.vine-clusters.")
-    clusters = cluster_wrap.find_all("span", "vine-cluster")
-    check(len(clusters) >= 1, "The vine needs at least one hanging flower cluster (span.vine-cluster); the count is a design choice.")
-    check(len(band_imgs) == 2 + len(clusters), f"Every band image must be a strand layer or a cluster crop: {len(band_imgs)} images, {len(clusters)} clusters.")
-    cluster_names = []
-    for c in clusters:
-        imgs = c.find_all("img")
-        check(len(imgs) == 1 and "jasmine-cluster" in imgs[0].classes, "Each cluster wraps exactly one img.jasmine-cluster.")
-        names = sorted(cls for cls in c.classes if re.fullmatch(r"cluster-\d+", cls))
-        check(len(names) == 1, f"Each cluster needs exactly one cluster-N modifier class for its crop: {sorted(c.classes)}")
-        cluster_names.append(names[0])
-    check(len(set(cluster_names)) == len(cluster_names), f"Cluster modifier classes must be unique: {cluster_names}")
-    for name in cluster_names:
-        decls = " ".join(css_rules_with(f".{name}"))
-        crop = {k: float(v) for k, v in re.findall(r"--(cx|cy|cw|ch):([\d.]+)", decls)}
-        check(set(crop) == {"cx", "cy", "cw", "ch"}, f".{name} needs its crop rectangle (--cx/--cy/--cw/--ch).")
-        check(crop["cw"] > 0 and crop["ch"] > 0 and crop["cx"] + crop["cw"] <= raster_w and crop["cy"] + crop["ch"] <= raster_h,
-              f".{name} crop must lie inside the {raster_w}x{raster_h} PNG: {crop}")
-        check(crop["cw"] <= raster_w / 2, f".{name} must be a small crop of the raster, not the whole vine: {crop}")
-    check(any("overflow:hidden" in d for d in css_rules_with(".vine-cluster")), "Each cluster must crop the raster (.vine-cluster overflow:hidden).")
-    check(any("pointer-events:none" in d for d in css_rules_with(".vine-strand")), "The vine must not intercept pointer input.")
-    check(any("pointer-events:none" in d for d in css_rules_with(".vine-cluster")), "Vine clusters must not intercept pointer input.")
-    check(any("mask-image" in d for d in css_rules_with(".vine-front")), "The front vine layer must be masked so the strand weaves through the letters.")
-    for img in parser.images:
-        src = img.get("src", "")
-        if src.startswith("assets/brand/"):
-            check(src in {"assets/brand/jasmine-vines-v1.png", "assets/brand/entry-floor-plan.svg"}, f"Unexpected brand image: {src}")
+    # ---- Standalone floor plan: same generator/model/SVG contract, no marketing-page embed ----
+    check("FLOOR_PLAN_START" not in HTML and "FLOOR_PLAN_END" not in HTML, "The plan is no longer embedded in the website.")
+    check(PLAN_SVG.is_file(), "Retain the standalone conceptual plan.")
+    block = PLAN_SVG.read_text(encoding="utf-8")
+    try:
+        svg_root = ET.fromstring(block)
+    except ET.ParseError as exc:
+        raise AssertionError(f"Standalone plan SVG must be well-formed generator output: {exc}")
+    check(local(svg_root.tag) == "svg", "Standalone plan root must be <svg>.")
+    check("floor-plan" in (svg_root.get("class") or "").split(), "Standalone plan root needs class floor-plan.")
+    check(svg_root.get("aria-hidden") == "true" and svg_root.get("focusable") == "false", "Standalone plan root must be aria-hidden=\"true\" focusable=\"false\".")
+    _, _, vb_w, vb_h = parse_viewbox(svg_root.get("viewBox"))
+    check((svg_root.get("preserveAspectRatio") or "").strip() != "none", "The plan must not be distorted (preserveAspectRatio none).")
+    if svg_root.get("width") and svg_root.get("height"):
+        w, h = float(svg_root.get("width")), float(svg_root.get("height"))
+        check(abs(w / h - vb_w / vb_h) <= 0.01 * vb_w / vb_h, f"Standalone plan width/height must match its own viewBox ratio: {w}x{h} vs {vb_w}x{vb_h}")
+    svg_safety(block, svg_root, "standalone plan")
+    all_elements = list(svg_root.iter())
+    position = {e: i for i, e in enumerate(all_elements)}
+    parent_of = {child: node for node in svg_root.iter() for child in node}
+    stages = {}
+    for stage in PLAN_STAGES:
+        found = [e for e in all_elements if stage in (e.get("class") or "").split()]
+        check(len(found) == 1 and local(found[0].tag) == "g", f"Standalone plan needs exactly one <g class=\"{stage}\">: {len(found)}")
+        check(len(list(found[0])) >= 1, f".{stage} must contain drawing elements.")
+        g = found[0]
+        style = (g.get("style") or "").replace(" ", "").lower()
+        check(g.get("opacity") not in ("0", "0.0") and g.get("display") != "none" and g.get("visibility") != "hidden"
+              and not re.search(r"opacity:0(?![.\d])|display:none|visibility:hidden", style),
+              f".{stage} must be visible in markup; only the motion opt-in may stage it.")
+        stages[stage] = g
+    for a in PLAN_STAGES:
+        node = stages[a]
+        while node in parent_of:
+            node = parent_of[node]
+            check(node not in [stages[b] for b in PLAN_STAGES if b != a], f".{a} must not be nested inside another stage group.")
+    check(position[stages["plan-shell"]] < position[stages["plan-fixtures"]] < position[stages["plan-furniture"]],
+          "Stage groups are painted walls/trees, then fixtures/flooring, then furniture on top.")
+    for style_el in [e for e in all_elements if local(e.tag) == "style"]:
+        text = (style_el.text or "").lower()
+        check(not re.search(r"animation|transition|@keyframes", text), "Standalone plan <style> must not add motion; staging lives in styles.css under the opt-in.")
+    check("chingaya" not in "".join(svg_root.itertext()).lower(), "The plan drawing shows no company name on the opening screen.")
+    colours = [c.lower() for c in re.findall(r"(?:stroke|fill)\s*[:=]\s*\"?(#[0-9a-fA-F]{6})\b", block)]
+    check(any(is_green(c) for c in colours), "The plan keeps green linework/planting colours.")
+    check(not COMPLIANCE_CLAIM.search(" ".join("".join(svg_root.itertext()).lower().split())), "The plan must not claim code compliance or construction readiness.")
 
-    # ---- Entrance floor plan: inline SVG contract (generator-owned marker block) ----
-    check(HTML.count("<!-- FLOOR_PLAN_START -->") == 1 and HTML.count("<!-- FLOOR_PLAN_END -->") == 1, "index.html needs exactly one FLOOR_PLAN_START/END marker pair.")
-    plan_open = re.search(r"<a\b[^>]*\bclass=\"enter-plan\"[^>]*>", HTML)
-    check(plan_open is not None, "Missing <a class=\"enter-plan\">.")
-    start = HTML.index("<!-- FLOOR_PLAN_START -->")
-    end = HTML.index("<!-- FLOOR_PLAN_END -->")
-    close_a = HTML.find("</a>", plan_open.end())
-    check(plan_open.end() <= start < end <= close_a, "The FLOOR_PLAN markers must sit inside a.enter-plan.")
-    block = HTML[start + len("<!-- FLOOR_PLAN_START -->"):end].strip()
-    check("<a " not in block and "<a>" not in block, "The plan block must not contain links (it already sits inside one).")
-    inline_svg = block.startswith("<svg")
-    integration_started = inline_svg or PLAN_GENERATOR.exists() or PLAN_MODEL.exists()
-    plan_in_link = plan.find(None, "floor-plan")
-    check(plan_in_link is not None and plan_in_link.attrs.get("aria-hidden") == "true", "The plan root (.floor-plan) is decorative inside the named link.")
+    check(PLAN_GENERATOR.is_file(), f"Plan integration: missing generator {PLAN_GENERATOR.relative_to(ROOT)}.")
+    result = subprocess.run([sys.executable, str(PLAN_GENERATOR), "--check"], cwd=ROOT, capture_output=True, text=True, timeout=180)
+    check(result.returncode == 0, f"Plan generator --check failed (standalone SVG out of date with the model?): {(result.stdout + result.stderr).strip()[-600:]}")
 
-    if integration_started or STRICT_PLAN:
-        check(inline_svg and block.endswith("</svg>"), "Plan integration: the marker block must hold exactly one inline <svg> root (no <img> placeholder).")
-        check("<img" not in block and "entry-floor-plan.svg" not in block, "Plan integration: the entrance plan is inline SVG, not an external image.")
-        try:
-            svg_root = ET.fromstring(block)
-        except ET.ParseError as exc:
-            raise AssertionError(f"Inline plan SVG must be well-formed generator output: {exc}")
-        check(local(svg_root.tag) == "svg", "Inline plan root must be <svg>.")
-        check("floor-plan" in (svg_root.get("class") or "").split(), "Inline plan root needs class floor-plan.")
-        check(svg_root.get("aria-hidden") == "true" and svg_root.get("focusable") == "false", "Inline plan root must be aria-hidden=\"true\" focusable=\"false\".")
-        _, _, vb_w, vb_h = parse_viewbox(svg_root.get("viewBox"))
-        check((svg_root.get("preserveAspectRatio") or "").strip() != "none", "The plan must not be distorted (preserveAspectRatio none).")
-        if svg_root.get("width") and svg_root.get("height"):
-            w, h = float(svg_root.get("width")), float(svg_root.get("height"))
-            check(abs(w / h - vb_w / vb_h) <= 0.01 * vb_w / vb_h, f"Inline plan width/height must match its own viewBox ratio: {w}x{h} vs {vb_w}x{vb_h}")
-        svg_safety(block, svg_root, "inline plan")
-        all_elements = list(svg_root.iter())
-        position = {e: i for i, e in enumerate(all_elements)}
-        parent_of = {child: node for node in svg_root.iter() for child in node}
-        stages = {}
-        for stage in PLAN_STAGES:
-            found = [e for e in all_elements if stage in (e.get("class") or "").split()]
-            check(len(found) == 1 and local(found[0].tag) == "g", f"Inline plan needs exactly one <g class=\"{stage}\">: {len(found)}")
-            check(len(list(found[0])) >= 1, f".{stage} must contain drawing elements.")
-            g = found[0]
-            style = (g.get("style") or "").replace(" ", "").lower()
-            check(g.get("opacity") not in ("0", "0.0") and g.get("display") != "none" and g.get("visibility") != "hidden"
-                  and not re.search(r"opacity:0(?![.\d])|display:none|visibility:hidden", style),
-                  f".{stage} must be visible in markup; only the motion opt-in may stage it.")
-            stages[stage] = g
-        for a in PLAN_STAGES:
-            node = stages[a]
-            while node in parent_of:
-                node = parent_of[node]
-                check(node not in [stages[b] for b in PLAN_STAGES if b != a], f".{a} must not be nested inside another stage group.")
-        check(position[stages["plan-shell"]] < position[stages["plan-fixtures"]] < position[stages["plan-furniture"]],
-              "Stage groups are painted walls/trees, then fixtures/flooring, then furniture on top.")
-        for style_el in [e for e in all_elements if local(e.tag) == "style"]:
-            text = (style_el.text or "").lower()
-            check(not re.search(r"animation|transition|@keyframes", text), "Inline plan <style> must not add motion; staging lives in styles.css under the opt-in.")
-        check("chingaya" not in "".join(svg_root.itertext()).lower(), "The plan drawing shows no company name on the opening screen.")
-        colours = [c.lower() for c in re.findall(r"(?:stroke|fill)\s*[:=]\s*\"?(#[0-9a-fA-F]{6})\b", block)]
-        check(any(is_green(c) for c in colours), "The plan keeps green linework/planting colours.")
-        check(not COMPLIANCE_CLAIM.search(" ".join("".join(svg_root.itertext()).lower().split())), "The plan must not claim code compliance or construction readiness.")
+    check(PLAN_MODEL.is_file(), f"Plan integration: missing model {PLAN_MODEL.relative_to(ROOT)}.")
+    model = json.loads(PLAN_MODEL.read_text(encoding="utf-8"))
+    check(isinstance(model, dict) and model, "The plan model must be a non-empty JSON object.")
+    words: list[str] = []
 
-        check(PLAN_GENERATOR.is_file(), f"Plan integration: missing generator {PLAN_GENERATOR.relative_to(ROOT)}.")
-        result = subprocess.run([sys.executable, str(PLAN_GENERATOR), "--check"], cwd=ROOT, capture_output=True, text=True, timeout=180)
-        check(result.returncode == 0, f"Plan generator --check failed (index.html/SVG out of date with the model?): {(result.stdout + result.stderr).strip()[-600:]}")
+    def collect(value) -> None:
+        if isinstance(value, dict):
+            for k, v in value.items():
+                words.append(str(k))
+                collect(v)
+        elif isinstance(value, list):
+            for v in value:
+                collect(v)
+        elif isinstance(value, str):
+            words.append(value)
 
-        check(PLAN_MODEL.is_file(), f"Plan integration: missing model {PLAN_MODEL.relative_to(ROOT)}.")
-        model = json.loads(PLAN_MODEL.read_text(encoding="utf-8"))
-        check(isinstance(model, dict) and model, "The plan model must be a non-empty JSON object.")
-        words: list[str] = []
+    collect(model)
+    model_text = " " + " ".join(re.sub(r"[_\-/]+", " ", w.lower()) for w in words) + " "
+    missing = [room for room, keys in REQUIRED_MODEL_ROOMS.items() if not any(k in model_text for k in keys)]
+    check(not missing, f"The plan model must name the required spaces: missing {missing}")
+    check(not COMPLIANCE_CLAIM.search(" ".join(model_text.split())), "The plan model must not claim code compliance or construction readiness.")
 
-        def collect(value) -> None:
-            if isinstance(value, dict):
-                for k, v in value.items():
-                    words.append(str(k))
-                    collect(v)
-            elif isinstance(value, list):
-                for v in value:
-                    collect(v)
-            elif isinstance(value, str):
-                words.append(value)
+    # Independent floor plan geometry validation (areas, non-overlap, containment, openings, routes)
+    # Note: Independent model geometry check. Does not certify CAD tolerances, swept door clearances, or full building code compliance.
+    def rect(b):
+        return (b["x"], b["y"], b["x"] + b["width"], b["y"] + b["height"])
 
-        collect(model)
-        model_text = " " + " ".join(re.sub(r"[_\-/]+", " ", w.lower()) for w in words) + " "
-        missing = [room for room, keys in REQUIRED_MODEL_ROOMS.items() if not any(k in model_text for k in keys)]
-        check(not missing, f"The plan model must name the required spaces: missing {missing}")
-        check(not COMPLIANCE_CLAIM.search(" ".join(model_text.split())), "The plan model must not claim code compliance or construction readiness.")
+    def overlap(a, b):
+        return min(a[2], b[2]) - max(a[0], b[0]) > 0.001 and min(a[3], b[3]) - max(a[1], b[1]) > 0.001
 
-        # Independent floor plan geometry validation (areas, non-overlap, containment, openings, routes)
-        # Note: Independent model geometry check. Does not certify CAD tolerances, swept door clearances, or full building code compliance.
-        def rect(b):
-            return (b["x"], b["y"], b["x"] + b["width"], b["y"] + b["height"])
+    spaces = {x["id"]: x for x in model.get("spaces", [])}
+    walls = {x["id"]: x for x in model.get("walls", [])}
 
-        def overlap(a, b):
-            return min(a[2], b[2]) - max(a[0], b[0]) > 0.001 and min(a[3], b[3]) - max(a[1], b[1]) > 0.001
+    for i, a in enumerate(model.get("spaces", [])):
+        b = a["bounds"]
+        check(b["width"] > 0 and b["height"] > 0, f"Positive room dimensions: {a['id']}")
+        check(abs(a["area_sqft"] - b["width"] * b["height"]) < 0.11, f"Room area calculation: {a['id']}")
+        for c in model["spaces"][i + 1:]:
+            check(not overlap(rect(b), rect(c["bounds"])), f"Rooms do not overlap: {a['id']} / {c['id']}")
 
-        spaces = {x["id"]: x for x in model.get("spaces", [])}
-        walls = {x["id"]: x for x in model.get("walls", [])}
+    for group in ["fixtures", "furniture"]:
+        for item in model.get(group, []):
+            b = rect(item["bounds"])
+            rb = rect(spaces[item["room_id"]]["bounds"])
+            check(b[0] >= rb[0] - 0.01 and b[1] >= rb[1] - 0.01 and b[2] <= rb[2] + 0.01 and b[3] <= rb[3] + 0.01,
+                  f"Item {item['id']} contained in room {item['room_id']}")
 
-        for i, a in enumerate(model.get("spaces", [])):
-            b = a["bounds"]
-            check(b["width"] > 0 and b["height"] > 0, f"Positive room dimensions: {a['id']}")
-            check(abs(a["area_sqft"] - b["width"] * b["height"]) < 0.11, f"Room area calculation: {a['id']}")
-            for c in model["spaces"][i + 1:]:
-                check(not overlap(rect(b), rect(c["bounds"])), f"Rooms do not overlap: {a['id']} / {c['id']}")
+    for op in model.get("openings", []):
+        w = walls[op["wall_id"]]
+        length = ((w["end"][0] - w["start"][0]) ** 2 + (w["end"][1] - w["start"][1]) ** 2) ** 0.5
+        check(op["offset_ft"] >= 0 and op["width_ft"] > 0 and op["offset_ft"] + op["width_ft"] <= length + 0.001,
+              f"Opening inside wall: {op['id']}")
 
-        for group in ["fixtures", "furniture"]:
-            for item in model.get(group, []):
-                b = rect(item["bounds"])
-                rb = rect(spaces[item["room_id"]]["bounds"])
-                check(b[0] >= rb[0] - 0.01 and b[1] >= rb[1] - 0.01 and b[2] <= rb[2] + 0.01 and b[3] <= rb[3] + 0.01,
-                      f"Item {item['id']} contained in room {item['room_id']}")
-
-        for op in model.get("openings", []):
-            w = walls[op["wall_id"]]
-            length = ((w["end"][0] - w["start"][0]) ** 2 + (w["end"][1] - w["start"][1]) ** 2) ** 0.5
-            check(op["offset_ft"] >= 0 and op["width_ft"] > 0 and op["offset_ft"] + op["width_ft"] <= length + 0.001,
-                  f"Opening inside wall: {op['id']}")
-
-        # Route centerline must pass through an opening whenever it crosses a wall centerline.
-        # Disclosed limitation: Does not certify swept-width clearance, door swing, or building code compliance.
-        for route in model.get("circulation", []):
-            for pt_a, pt_b in zip(route["points"], route["points"][1:]):
-                for w in walls.values():
-                    s, e = w["start"], w["end"]
-                    vertical = abs(s[0] - e[0]) < 0.001
-                    axis = 0 if vertical else 1
-                    other = 1 - axis
-                    if abs(pt_b[axis] - pt_a[axis]) < 1e-8:
-                        continue
-                    t = (s[axis] - pt_a[axis]) / (pt_b[axis] - pt_a[axis])
-                    if not -0.0001 <= t <= 1.0001:
-                        continue
-                    cross = pt_a[other] + t * (pt_b[other] - pt_a[other])
-                    lo, hi = sorted([s[other], e[other]])
-                    if not lo + 0.001 < cross < hi - 0.001:
-                        continue
-                    offset = abs(cross - s[other])
-                    openings = [op for op in model.get("openings", []) if op["wall_id"] == w["id"] and op["offset_ft"] - 0.001 <= offset <= op["offset_ft"] + op["width_ft"] + 0.001]
-                    check(bool(openings), f"Circulation route {route['id']} crosses opening in {w['id']}")
-    else:
-        imgs = [n for n in plan.iter() if n.tag == "img"]
-        check(len(imgs) == 1 and "floor-plan" in imgs[0].classes and imgs[0].attrs.get("alt") == "", "Until integration the marker block holds the single decorative .floor-plan placeholder.")
-        pending("inline <svg class=\"floor-plan\"> between FLOOR_PLAN markers (placeholder <img> still present)")
-        pending(f"{PLAN_GENERATOR.relative_to(ROOT)} --check (generator not present yet)")
-        pending(f"{PLAN_MODEL.relative_to(ROOT)} required rooms (model not present yet)")
+    # Route centerline must pass through an opening whenever it crosses a wall centerline.
+    # Disclosed limitation: Does not certify swept-width clearance, door swing, or building code compliance.
+    for route in model.get("circulation", []):
+        for pt_a, pt_b in zip(route["points"], route["points"][1:]):
+            for w in walls.values():
+                s, e = w["start"], w["end"]
+                vertical = abs(s[0] - e[0]) < 0.001
+                axis = 0 if vertical else 1
+                other = 1 - axis
+                if abs(pt_b[axis] - pt_a[axis]) < 1e-8:
+                    continue
+                t = (s[axis] - pt_a[axis]) / (pt_b[axis] - pt_a[axis])
+                if not -0.0001 <= t <= 1.0001:
+                    continue
+                cross = pt_a[other] + t * (pt_b[other] - pt_a[other])
+                lo, hi = sorted([s[other], e[other]])
+                if not lo + 0.001 < cross < hi - 0.001:
+                    continue
+                offset = abs(cross - s[other])
+                openings = [op for op in model.get("openings", []) if op["wall_id"] == w["id"] and op["offset_ft"] - 0.001 <= offset <= op["offset_ft"] + op["width_ft"] + 0.001]
+                check(bool(openings), f"Circulation route {route['id']} crosses opening in {w['id']}")
 
     # ---- External plan SVG (static review artifact) ----
     check(PLAN_SVG.is_file(), "Missing assets/brand/entry-floor-plan.svg.")
@@ -1515,8 +1332,8 @@ def main() -> int:
     colour_b = resolve_color(re.search(r"color:([^;}]+)", css_rule(".footer-mark-b")).group(1))
     check(colour_a != colour_b and is_green(colour_a) and is_green(colour_b), f"Footer name must use two different greens: {colour_a}, {colour_b}")
 
-    summary = (f"structure, approved numbered section headings, title-only gallery, removed controls, sage header {nav_ratio:.2f}:1, "
-               f"band name {band_title_ratio:.2f}:1, finer vine, Enter cursor, staged/finite motion, {sum(actor_counts.values())} Blender people over 9 scenes + hero (generator --check), floor-plan.html, footer, "
+    summary = (f"structure, approved unnumbered section headings, title-only gallery, removed controls, sage header {nav_ratio:.2f}:1, "
+               f"photo-cutout heading, direct entry, finite scene motion, {sum(actor_counts.values())} Blender people over 9 scenes + hero (generator --check), floor-plan.html, footer, "
                f"inquiry isolation, asset integrity, {ratio:.2f}:1 core contrast")
     if PENDING:
         print(f"PASS (current UI): {summary}")
@@ -1524,7 +1341,7 @@ def main() -> int:
         for item in PENDING:
             print(f"  - {item}")
     else:
-        print(f"PASS: {summary}; inline SVG plan contract, generator --check and model rooms")
+        print(f"PASS: {summary}; standalone SVG plan contract, generator --check and model rooms")
     return 0
 
 

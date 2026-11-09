@@ -2,110 +2,22 @@
   'use strict';
   const root = document.documentElement;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
-  const entrance = document.querySelector('#entrance');
-  const main = document.querySelector('#main');
-  const footer = document.querySelector('#site-footer');
-  const plan = document.querySelector('.enter-plan');
-  const entryLinks = [plan].filter(Boolean);
-  const cursor = document.querySelector('.enter-cursor');
-  let entering = false;
-  let entryTimer;
   root.classList.add('js-ready');
-
-  // Discreet oval "Enter" cursor over the plan. It is aria-hidden decoration with no pointer
-  // events; the plan is the entrance link. It is used only with a fine, hovering pointer
-  // and when motion is allowed, and the native cursor is hidden only while this one is
-  // actually shown (.cursor-live on the entrance).
-  const cursorAllowed = () => !!cursor && finePointer.matches && !reduced.matches && !entering && !entrance.hidden;
-  function hideCursor() {
-    entrance.classList.remove('cursor-live');
-  }
-  function moveCursor(event) {
-    if (event.pointerType !== 'mouse' || !cursorAllowed()) { hideCursor(); return; }
-    const box = entrance.getBoundingClientRect();
-    cursor.style.transform = `translate3d(${Math.round(event.clientX - box.left)}px, ${Math.round(event.clientY - box.top)}px, 0)`;
-    entrance.classList.add('cursor-live');
-  }
-  plan.addEventListener('pointerenter', moveCursor);
-  plan.addEventListener('pointermove', moveCursor);
-  plan.addEventListener('pointerleave', hideCursor);
-  plan.addEventListener('pointercancel', hideCursor);
-  window.addEventListener('blur', hideCursor);
-  finePointer.addEventListener('change', () => { if (!finePointer.matches) hideCursor(); });
-
-  function syncMotion() {
-    root.classList.toggle('motion-ready', !reduced.matches);
-    if (reduced.matches) hideCursor();
-  }
-  syncMotion();
-  reduced.addEventListener('change', syncMotion);
-  // Hidden page: CSS pauses every running animation (.document-hidden), resuming in place when the page returns.
+  const syncMotion = () => root.classList.toggle('motion-ready', !reduced.matches);
+  syncMotion(); reduced.addEventListener('change', syncMotion);
   const syncHidden = () => root.classList.toggle('document-hidden', document.hidden);
-  syncHidden();
-  document.addEventListener('visibilitychange', syncHidden);
+  syncHidden(); document.addEventListener('visibilitychange', syncHidden);
 
-  // Install entry handlers before hiding content. Without JS the plan is a normal
-  // anchor and the header and complete website remain readable below the entrance.
-  // Entrance state (.entry-active on <html>, .is-entrance on <body>): only the floor
-  // plan is shown and the header is hidden. It is only ever set by this script.
-  const setEntryState = (on) => {
-    root.classList.toggle('entry-active', on);
-    document.body.classList.toggle('is-entrance', on);
+  // Native fragment navigation stays available without JavaScript; enhance its keyboard focus.
+  const focusHashTarget = () => {
+    const target = document.getElementById(location.hash.slice(1));
+    if (target && target.matches('main, main section')) {
+      target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    }
   };
-  const inEntry = () => root.classList.contains('entry-active') && !entering;
-  const isEntryHash = (hash) => !hash || hash === '#top' || hash === '#entrance';
-  function showSite(target = '#main', animated = false) {
-    hideCursor();
-    const finish = () => {
-      clearTimeout(entryTimer);
-      main.hidden = false; footer.hidden = false; entrance.hidden = true;
-      setEntryState(false); root.classList.remove('entering'); entering = false;
-      const destination = document.getElementById(target.slice(1)) || main;
-      destination.setAttribute('tabindex', '-1');
-      destination.focus({ preventScroll: true });
-      destination.scrollIntoView({ behavior: 'instant', block: 'start' });
-    };
-    // The short zoom/fade runs only when motion is allowed (CSS gates it on .motion-ready).
-    if (animated && root.classList.contains('motion-ready') && !reduced.matches) {
-      entering = true; root.classList.add('entering'); entryTimer = setTimeout(finish, 550);
-    } else finish();
-  }
-  entryLinks.forEach((link) => link.addEventListener('click', (event) => {
-    event.preventDefault(); if (!entering) showSite('#main', true);
-  }));
-  document.querySelectorAll('a[href^="#"]').forEach((link) => {
-    if (entryLinks.includes(link)) return;
-    link.addEventListener('click', (event) => {
-      const target = link.getAttribute('href');
-      if (main.hidden && target !== '#top') { event.preventDefault(); showSite(target); }
-    });
-  });
-  window.addEventListener('hashchange', () => {
-    if (main.hidden && !isEntryHash(location.hash)) showSite(location.hash);
-  });
-  // Leaving the entrance by intent: tabbing past the plan, scrolling down with a
-  // wheel or touch swipe, or the usual scroll keys all enter the site.
-  document.addEventListener('keydown', (event) => {
-    if (!inEntry() || event.altKey || event.ctrlKey || event.metaKey) return;
-    if (event.key === 'Tab') {
-      if (!event.shiftKey && document.activeElement === plan) { event.preventDefault(); showSite('#main', true); }
-      return;
-    }
-    if (['PageDown', 'ArrowDown', 'End', ' '].includes(event.key) && !event.target.closest?.('button, input, textarea, select')) {
-      event.preventDefault(); showSite('#main', true);
-    }
-  });
-  window.addEventListener('wheel', (event) => { if (inEntry() && event.deltaY > 0) showSite('#main', true); }, { passive: true });
-  let touchStartY = null;
-  window.addEventListener('touchstart', (event) => { touchStartY = event.touches[0] ? event.touches[0].clientY : null; }, { passive: true });
-  window.addEventListener('touchmove', (event) => {
-    if (!inEntry() || touchStartY === null || !event.touches[0]) return;
-    if (touchStartY - event.touches[0].clientY > 40) { touchStartY = null; showSite('#main', true); }
-  }, { passive: true });
-  if (isEntryHash(location.hash)) {
-    setEntryState(true); main.hidden = true; footer.hidden = true;
-  } else showSite(location.hash);
+  focusHashTarget();
+  window.addEventListener('hashchange', focusHashTarget);
 
   const menu = document.querySelector('.menu-button');
   const nav = document.querySelector('#site-nav');

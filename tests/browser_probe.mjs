@@ -12,33 +12,10 @@
 // verification/feedback-2/ and verification/feedback-3/ are preserved and never touched.
 // Exits non-zero if any check fails.
 //
-// Feedback 1 (latest) behaviour under test:
-//   - opening screen shows the diagonal floor plan only (header hidden, no visible name or caption,
-//     no "Step inside" button); entry by clicking the plan, keyboard, wheel, swipe or deep link;
-//   - scene people in EVERY scene (user request, 3 October 2026): the hero and all nine gallery studies carry a generated
-//     decorative overlay (scripts/build_scene_overlays.py from assets/people/scenes.json) placing Blender renders of the
-//     licensed Renderpeople scans Nathan and Carla in the raster's own pixel space; each actor is a one-frame viewport
-//     of its own strip measured with its own metadata; every overlay plays its single 4.4 s sequence once when it
-//     intersects (IntersectionObserver), pauses while the page is hidden, and rests on the last frame at the end
-//     position, which is also the static no-JS / reduced-motion pose; the hero people walk INTO the backyard during
-//     the first half, then stand still and chat (frames keep changing, position does not); the lightbox shows the same
-//     people on a letterboxed clone that replays on open/change and is removed on close; people are verified as
-//     painted pixels (screenshot diffs with the overlay hidden), captured at three time points for review;
-//   - floor plan is inline SVG root .floor-plan, aria-hidden=true focusable=false, with stage groups
-//     .plan-shell, .plan-fixtures, .plan-furniture; staged reveal finishes <= 4.5s;
-//   - custom Enter cursor on fine pointer: .enter-cursor only visible over plan, native cursor hidden
-//     only while replacement is visible, pointerleave restores; clicking enters, hover does not;
-//   - white live name inside main in the expanded sage band: one line, unclipped, taller (scaleY >= 1.15),
-//     contrast >= 3:1;
-//   - green header & navigation bar in sage green (#78926d), small text contrast >= 4.5:1;
-//   - thinner vine strand and hanging flower clusters; finite growth/bloom, no infinite sway;
-//   - full-plan and pause-motion controls removed from marketing DOM;
-//   - standalone floor-plan.html tested directly as an unlinked review artifact, external SVG aspect
-//     derives from viewBox;
-//   - November copy: numbered philosophy/about/process/services headings and five numbered process steps;
-//     Gallery and Start a project remain unnumbered; removed philosophy taglines stay absent;
-//   - nine title-only gallery studies with descriptive alt text, uncropped aspect, airy layout, overlap <= 15%,
-//     no caption overlap.
+// Approved 8 November behaviour: direct website entry; photo-filled name joined to the
+// architectural image; warm white paper; unnumbered sections and process steps.
+// Preserve all scene geometry/motion, gallery, keyboard, local inquiry/privacy,
+// asset loading and standalone floor-plan review checks. No entry/vine UI remains.
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -92,14 +69,10 @@ const PRIVACY_COPY = [
   'No message was sent and no information was stored. You can email me directly when you’re ready to talk.',
 ];
 const SENT_CLAIM = /\b(has been sent|sent successfully|successfully sent|message sent|submitted successfully|we received your)\b/i;
-const JASMINE = '/assets/brand/jasmine-vines-v1.png';
-const JASMINE_SIZE = { width: 2172, height: 724 }; // the unmodified raster
 const PLAN_SVG = '/assets/brand/entry-floor-plan.svg';
-const PLAN_ASPECT = 1600 / 1040;
-const BRAND_ANIMATIONS = ['vine-grow', 'cluster-bloom'];
 
 const report = {
-  status: 'RUNNING', revision: 'Feedback 1 (latest)', url: SITE_URL, startedAt: new Date().toISOString(), sandbox: 'chromiumSandbox: true',
+  status: 'RUNNING', scope: process.env.PROBE_ONLY || 'full', revision: 'Approved photo heading — 8 November 2026', url: SITE_URL, startedAt: new Date().toISOString(), sandbox: 'chromiumSandbox: true',
   browser: null, checks: [], failures: [], requests: [], errors: [], screenshots: [], viewports: {},
 };
 
@@ -182,9 +155,9 @@ async function shot(page, name, locator, options = {}) {
   else await page.screenshot({ path: file, ...options });
   report.screenshots.push(path.relative(root, file));
 }
-const isEntered = () => !document.querySelector('#main').hidden && document.querySelector('#entrance').hidden && !document.querySelector('#site-footer').hidden;
-async function waitEntered(page) {
-  await page.waitForFunction(isEntered, null, { timeout: 4000 });
+const isSiteReady = () => !document.querySelector('#main').hidden && !document.querySelector('#entrance') && !document.querySelector('#site-footer').hidden;
+async function waitSiteReady(page) {
+  await page.waitForFunction(isSiteReady, null, { timeout: 4000 });
   await page.waitForTimeout(100);
 }
 async function eagerImages(page) {
@@ -200,17 +173,6 @@ async function revealStudies(page) {
   await page.evaluate(() => document.querySelectorAll('.study').forEach((s) => s.classList.add('is-visible')));
   await page.waitForTimeout(1000);
 }
-// Wait for the brand images and for the entry growth/bloom animations to finish (bounded).
-async function settleBrand(page) {
-  await page.waitForFunction(() => [...document.querySelectorAll('.brand-band img')].every((i) => i.complete), null, { timeout: 8000 }).catch(() => {});
-  await page.evaluate((names) => Promise.race([
-    Promise.all(document.getAnimations().filter((a) => names.includes(a.animationName)).map((a) => a.finished.catch(() => null))),
-    new Promise((resolve) => setTimeout(resolve, 8000)),
-  ]).then(() => true), BRAND_ANIMATIONS);
-  await page.waitForTimeout(50);
-}
-const fullyRevealedClip = (clip) => clip === 'none' || /^inset\(0(?:px|%)?(?:\s+0(?:px|%)?){0,3}\)$/.test(clip);
-
 const geometry = (page) => page.evaluate(() => ({
   scrollWidth: document.documentElement.scrollWidth,
   clientWidth: document.documentElement.clientWidth,
@@ -223,329 +185,43 @@ const geometry = (page) => page.evaluate(() => ({
   fonts: document.fonts.check('700 16px Instrument'),
 }));
 
-// The live name inside the sage band: real glyph bounds, line count, scale, colour and hit-testing.
-const wordmarkMetrics = (page) => page.evaluate(() => {
-  const el = document.querySelector('#entrance-title');
-  const band = document.querySelector('.brand-band');
-  const range = document.createRange();
-  range.selectNodeContents(el);
-  const rects = [...range.getClientRects()].filter((r) => r.width > 0);
-  const glyph = range.getBoundingClientRect();
-  const box = el.getBoundingClientRect();
-  const b = band.getBoundingClientRect();
-  const style = getComputedStyle(el);
-  const matrix = style.transform.match(/^matrix\(([^)]+)\)$/);
-  const vw = document.documentElement.clientWidth, vh = window.innerHeight;
-  const cx = Math.min(Math.max(glyph.left + glyph.width / 2, 0), vw - 1), cy = glyph.top + glyph.height * 0.55;
-  const hit = cy >= 0 && cy < vh ? document.elementFromPoint(cx, cy) : null;
-  return {
-    text: el.textContent.trim(), tag: el.tagName, inMain: !!el.closest('#main'), lines: new Set(rects.map((r) => Math.round(r.top))).size,
-    layoutHeight: el.offsetHeight, lineHeight: parseFloat(style.lineHeight), boxHeight: box.height,
-    scaleY: matrix ? Number(matrix[1].split(',')[3]) : 1, transform: style.transform, transformOrigin: style.transformOrigin,
-    glyph: { left: glyph.left, right: glyph.right, top: glyph.top, bottom: glyph.bottom, width: glyph.width, height: glyph.height },
-    band: { left: b.left, right: b.right, top: b.top, bottom: b.bottom, height: b.height },
-    spaceAbove: glyph.top - b.top, spaceBelow: b.bottom - glyph.bottom,
-    fontSize: parseFloat(style.fontSize), fontWeight: style.fontWeight, color: style.color, fontFamily: style.fontFamily,
-    bandColor: getComputedStyle(band).backgroundColor, bandOverflow: getComputedStyle(band).overflow,
-    visible: style.visibility !== 'hidden' && Number(style.opacity) > 0, hitIsTitle: !!hit && (hit === el || el.contains(hit)), hit: hit ? hit.className || hit.tagName : null,
-    clientWidth: vw,
-  };
-});
-const vineMetrics = (page) => page.evaluate((jasmine) => {
-  const range = document.createRange();
-  range.selectNodeContents(document.querySelector('#entrance-title'));
-  const title = range.getBoundingClientRect();
-  const band = document.querySelector('.brand-band').getBoundingClientRect();
-  const vw = document.documentElement.clientWidth;
-  const layers = ['.vine-strand.vine-back', '.vine-strand.vine-front'].map((sel) => {
-    const layer = document.querySelector(sel);
-    if (!layer) return { sel, present: false };
-    const r = layer.getBoundingClientRect();
-    const imgs = [...layer.querySelectorAll('img')];
-    return {
-      sel, present: true, inBand: !!layer.closest('.brand-band'), ariaHidden: layer.getAttribute('aria-hidden'), pointerEvents: getComputedStyle(layer).pointerEvents,
-      clipPath: getComputedStyle(layer).clipPath,
-      overlapsTitle: r.top < title.bottom && r.bottom > title.top && r.left < title.right && r.right > title.left,
-      images: imgs.map((img) => ({ src: new URL(img.currentSrc || img.src).pathname, complete: img.complete, naturalWidth: img.naturalWidth, alt: img.getAttribute('alt'), ariaHidden: img.getAttribute('aria-hidden') })),
-    };
+// Approved 8 November: direct first visit and one photograph with a letter-shaped upper edge.
+async function directSiteChecks(page, label) {
+  await waitSiteReady(page);
+  check(await page.locator('.site-header').isVisible(), `${label}: header is immediately visible`);
+  check(await page.locator('#entrance, .enter-plan, .enter-cursor, .brand-band').count() === 0, `${label}: entrance and old title band are retired`);
+  check(await page.evaluate(() => !document.documentElement.classList.contains('entry-active') && !document.querySelector('#main').hidden), `${label}: main is available without entry interaction`);
+}
+async function photoHeadingChecks(page, label) {
+  await page.evaluate(() => document.fonts.ready);
+  await page.locator('[data-testid="photo-heading"]').scrollIntoViewIfNeeded();
+  const m = await page.evaluate(() => {
+    const hero = document.querySelector('.kc-photo-hero'), stage = hero.querySelector('.hero-image-stage');
+    const img = stage.querySelector('img'), cutout = stage.querySelector('.kc-photo-cutout'), text = cutout.querySelector('text');
+    const ir = img.getBoundingClientRect(), cr = cutout.getBoundingClientRect();
+    return { name:text.textContent, accessibleName:document.getElementById(hero.getAttribute('aria-labelledby'))?.textContent,
+      first:document.querySelector('#main').firstElementChild===hero, imageLoaded:img.complete&&img.naturalWidth===1800,
+      paper:getComputedStyle(document.documentElement).getPropertyValue('--paper').trim(),
+      left:cr.left, right:cr.right, width:cr.width, imageLeft:ir.left, imageWidth:ir.width, top:cr.top,imageTop:ir.top,
+      textWidth:text.getBBox().width*cr.width/cutout.viewBox.baseVal.width, mask:cutout.querySelector('rect[mask]').getAttribute('mask'),
+      maskHeight:Number(cutout.querySelector('rect[mask]').getAttribute('height')), baseline:Number(text.getAttribute('y')),
+      pointerEvents:getComputedStyle(cutout).pointerEvents, ariaHidden:cutout.getAttribute('aria-hidden'), viewport:innerWidth };
   });
-  const wrap = document.querySelector('.brand-band .vine-clusters');
-  const clusters = [...document.querySelectorAll('.brand-band .vine-cluster')].map((c) => {
-    const r = c.getBoundingClientRect(), s = getComputedStyle(c);
-    const imgs = [...c.querySelectorAll('img')];
-    const img = imgs[0];
-    const ir = img?.getBoundingClientRect();
-    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    return {
-      cls: c.className, imgCount: imgs.length, width: r.width, height: r.height, left: r.left, right: r.right,
-      centreInBand: cx >= band.left && cx <= band.right && cy >= band.top && cy <= band.bottom,
-      inViewportX: r.left >= -1 && r.right <= vw + 1,
-      overflow: s.overflow, opacity: Number(s.opacity), pointerEvents: s.pointerEvents, decorative: !!c.closest('[aria-hidden="true"]'),
-      img: img ? {
-        cls: img.className, src: new URL(img.currentSrc || img.src).pathname, loaded: img.complete && img.naturalWidth > 0,
-        naturalWidth: img.naturalWidth, naturalHeight: img.naturalHeight, alt: img.getAttribute('alt'), ariaHidden: img.getAttribute('aria-hidden'),
-        renderedWidth: ir.width, renderedHeight: ir.height,
-      } : null,
-    };
-  });
-  const lockupImgs = [...document.querySelectorAll('.brand-band img')].map((img) => new URL(img.currentSrc || img.src).pathname);
-  const backgrounds = [...document.querySelectorAll('.brand-band, .brand-band *')].map((el) => getComputedStyle(el).backgroundImage).filter((bg) => bg && bg !== 'none');
-  return { layers, clusters, wrapAriaHidden: wrap?.getAttribute('aria-hidden') ?? null, lockupImgs, backgrounds, jasmine, bandWidth: band.width };
-}, JASMINE);
-const planMetrics = (page) => page.evaluate(() => {
-  const link = document.querySelector('.enter-plan');
-  const planEl = link?.querySelector('.floor-plan');
-  const cta = document.querySelector('.enter-button');
-  const lr = link?.getBoundingClientRect();
-  const pr = planEl?.getBoundingClientRect();
-  const cr = cta?.getBoundingClientRect();
-  if (!link || !planEl) return null;
-  const isSvg = planEl.tagName.toLowerCase() === 'svg';
-  const vb = planEl.getAttribute('viewBox');
-  const vbParts = vb ? vb.trim().split(/[\s,]+/).map(Number) : null;
-  const imgSrc = !isSvg && (planEl.currentSrc || planEl.src) ? new URL(planEl.currentSrc || planEl.src).pathname : null;
-  return {
-    isSvg,
-    tagName: planEl.tagName.toLowerCase(),
-    ariaHidden: planEl.getAttribute('aria-hidden'),
-    focusable: planEl.getAttribute('focusable'),
-    viewBox: vb,
-    viewBoxAspect: vbParts && vbParts.length === 4 && vbParts[3] > 0 ? vbParts[2] / vbParts[3] : null,
-    hasShell: !!planEl.querySelector('.plan-shell'),
-    hasFixtures: !!planEl.querySelector('.plan-fixtures'),
-    hasFurniture: !!planEl.querySelector('.plan-furniture'),
-    loaded: isSvg ? (pr.width > 0 && pr.height > 0) : (planEl.complete && planEl.naturalWidth > 0),
-    imgSrc,
-    href: link.getAttribute('href'),
-    label: link.getAttribute('aria-label'),
-    linkWidth: lr.width,
-    linkHeight: lr.height,
-    planWidth: pr.width,
-    planHeight: pr.height,
-    clientWidth: document.documentElement.clientWidth,
-    overflow: getComputedStyle(link).overflow,
-    transform: getComputedStyle(planEl).transform,
-    ctaOverPlan: !!cr && cr.left >= lr.left - 1 && cr.right <= lr.right + 1 && cr.top >= lr.top - 1 && cr.bottom <= lr.bottom + 1,
-    ctaHref: cta?.getAttribute('href') ?? null,
-    mapElements: document.querySelectorAll('.enter-map, .map-frame, .dallas-map, img[src*="dallas-map"]').length,
-  };
-});
-
-// Plan-only opening screen: no header, no visible name/caption, just the plan and "Step inside".
-async function entryChecks(page, label) {
-  const g = await geometry(page);
-  check(g.scrollWidth <= g.clientWidth, `${label}: entry has no horizontal overflow`, { scrollWidth: g.scrollWidth, clientWidth: g.clientWidth });
-  check(!g.smallTargets.length, `${label}: entry controls are at least 44px`, g.smallTargets);
-  check(await page.evaluate(() => document.querySelector('#main').hidden && document.querySelector('#site-footer').hidden && document.documentElement.classList.contains('entry-active') && document.body.classList.contains('is-entrance')), `${label}: entrance precedes main content`);
-
-  const e = await page.evaluate(() => {
-    const vw = document.documentElement.clientWidth, vh = window.innerHeight;
-    const rendered = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
-    const texts = [];
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const parent = node.parentElement;
-      if (!node.textContent.trim() || !parent || parent.closest('.sr-only, script, style, noscript, svg, [aria-hidden="true"]')) continue;
-      if (parent.checkVisibility && !parent.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
-      const range = document.createRange(); range.selectNodeContents(node);
-      const onScreen = [...range.getClientRects()].some((r) => r.width > 1 && r.height > 1 && r.right > 0 && r.left < vw && r.bottom > 0 && r.top < vh);
-      if (onScreen) texts.push(node.textContent.trim());
-    }
-    const entrance = document.querySelector('#entrance').getBoundingClientRect();
-    const label = document.querySelector('#entrance-label');
-    return {
-      visibleText: texts.join(' ').replace(/\s+/g, ' '),
-      headerShown: rendered(document.querySelector('.site-header')),
-      navShown: rendered(document.querySelector('#site-nav')),
-      titleShown: rendered(document.querySelector('#entrance-title')),
-      srLabel: label ? { text: label.textContent.trim(), srOnly: label.classList.contains('sr-only'), labels: document.querySelector('#entrance').getAttribute('aria-labelledby') === 'entrance-label' } : null,
-      entranceTop: entrance.top, entranceHeight: entrance.height, vh,
-    };
-  });
-  note(label, { entry: e });
-  check(!e.headerShown && !e.navShown, `${label}: header and navigation are hidden before entry`, { header: e.headerShown, nav: e.navShown });
-  check(!/king|chingaya|design/i.test(e.visibleText), `${label}: no company name, caption or slogan is visible on the opening screen`, e.visibleText);
-  check(!e.visibleText || e.visibleText.trim() === '', `${label}: opening screen has no visible marketing copy`, e.visibleText);
-  check(!e.titleShown, `${label}: brand name waits inside main`, { title: e.titleShown });
-  check(e.srLabel && e.srLabel.text.length > 0 && e.srLabel.srOnly && e.srLabel.labels, `${label}: entrance keeps a screen-reader-only label`, e.srLabel);
-  check(Math.abs(e.entranceTop) <= 1 && e.entranceHeight >= e.vh - 1, `${label}: the plan fills the first screen`, { top: e.entranceTop, height: e.entranceHeight, vh: e.vh });
-
-  const p = await planMetrics(page);
-  check(p && p.href === '#main' && (p.label || '').length >= 10, `${label}: .enter-plan links to #main with an accessible name`, p && { href: p.href, label: p.label });
-  if (p?.isSvg) {
-    check(p.ariaHidden === 'true' && p.focusable === 'false', `${label}: inline SVG plan has aria-hidden=true and focusable=false`, { ariaHidden: p.ariaHidden, focusable: p.focusable });
-    check(p.hasShell && p.hasFixtures && p.hasFurniture, `${label}: inline SVG plan contains stage groups .plan-shell, .plan-fixtures, .plan-furniture`, { shell: p.hasShell, fixtures: p.hasFixtures, furniture: p.hasFurniture });
-    check(p.loaded, `${label}: inline floor-plan SVG rendered with non-zero bounds`, { width: p.planWidth, height: p.planHeight });
-  } else {
-    check(p && p.loaded, `${label}: floor-plan placeholder loaded`, p && p.imgSrc);
-  }
-  check(p && p.linkWidth >= 0.95 * p.clientWidth, `${label}: floor plan spans the page`, p && { linkWidth: p.linkWidth, clientWidth: p.clientWidth });
-  check(p && p.overflow === 'hidden' && p.planWidth > p.linkWidth && p.transform !== 'none', `${label}: floor plan is rotated and cropped`, p && { overflow: p.overflow, planWidth: p.planWidth, linkWidth: p.linkWidth, transform: p.transform });
-  check(await page.evaluate(() => !document.querySelector('.enter-button')), `${label}: Step inside button removed from entrance`);
-  check(p && p.mapElements === 0, `${label}: no Dallas map elements remain`);
+  check(m.first && m.name==='King Chingaya Design' && m.accessibleName===m.name, `${label}: first content is the photo heading with a live accessible name`,m);
+  check(m.imageLoaded && Math.abs(m.left-m.imageLeft)<1 && Math.abs(m.top-m.imageTop)<1 && Math.abs(m.width-m.imageWidth)<1, `${label}: lettering mask and photograph share one aligned image stage`,m);
+  check(m.left>=0 && m.right<=m.viewport+1 && m.textWidth<=m.width+2 && m.textWidth>m.width*.95, `${label}: complete single-line name fits the photograph`,m);
+  check(m.mask==='url(#kc-letter-cutout)' && m.maskHeight<m.baseline && m.pointerEvents==='none' && m.ariaHidden==='true', `${label}: letter cutouts join the image and remain decorative`,m);
+  check(m.paper==='#fdfcf9', `${label}: background is the approved lighter warm white`,m.paper);
+  const headingNumbers=await page.locator('.section-title, summary .row-title').allTextContents();
+  check(headingNumbers.every(t=>!/^\s*\d/.test(t)),`${label}: section and process headings have no numeric prefixes`,headingNumbers);
+  // Pixel proof: removing the mask must change the painted heading pixels.
+  const before=await page.locator('.kc-photo-cutout').screenshot();
+  await page.locator('.kc-photo-cutout').evaluate(el=>el.style.opacity='0');
+  const without=await page.locator('.kc-photo-cutout').screenshot();
+  await page.locator('.kc-photo-cutout').evaluate(el=>el.style.removeProperty('opacity'));
+  check(!before.equals(without),`${label}: cutout mask changes rendered pixels (negative control)`);
 }
 
-// Custom Enter cursor finepointer check
-async function enterCursorChecks(page, label) {
-  const cursorInfo = await page.evaluate(() => {
-    const cursor = document.querySelector('.enter-cursor');
-    const entrance = document.querySelector('#entrance');
-    const plan = document.querySelector('.enter-plan');
-    const cStyle = cursor ? getComputedStyle(cursor) : null;
-    const pStyle = plan ? getComputedStyle(plan) : null;
-    return {
-      exists: !!cursor,
-      ariaHidden: cursor?.getAttribute('aria-hidden'),
-      text: cursor?.textContent.trim(),
-      cursorDisplay: cStyle?.display,
-      entranceHasLive: entrance?.classList.contains('cursor-live'),
-      planCursor: pStyle?.cursor,
-      pointerEvents: cStyle?.pointerEvents,
-      width: cStyle ? parseFloat(cStyle.width) : 0,
-      height: cStyle ? parseFloat(cStyle.height) : 0,
-    };
-  });
-  check(cursorInfo.exists && cursorInfo.ariaHidden === 'true' && cursorInfo.text.startsWith('Enter'), `${label}: Enter cursor is aria-hidden decoration reading 'Enter'`, cursorInfo);
-  check(!cursorInfo.entranceHasLive && cursorInfo.cursorDisplay === 'none', `${label}: Enter cursor initially hidden`);
-  check(cursorInfo.pointerEvents === 'none', `${label}: Enter cursor ignores pointer events`);
-  check(cursorInfo.width >= cursorInfo.height * 1.5, `${label}: Enter cursor is oval (noticeably width > height)`, { width: cursorInfo.width, height: cursorInfo.height });
-
-  const planBox = await page.locator('.enter-plan').boundingBox();
-  if (planBox) {
-    await page.mouse.move(planBox.x + planBox.width / 2, planBox.y + planBox.height / 3);
-    await page.waitForTimeout(50);
-    const hovered = await page.evaluate(() => {
-      const cursor = document.querySelector('.enter-cursor');
-      const entrance = document.querySelector('#entrance');
-      const plan = document.querySelector('.enter-plan');
-      return {
-        cursorDisplay: cursor ? getComputedStyle(cursor).display : null,
-        entranceHasLive: entrance?.classList.contains('cursor-live'),
-        planCursor: plan ? getComputedStyle(plan).cursor : null,
-        stillHidden: document.querySelector('#main').hidden,
-      };
-    });
-    check(hovered.entranceHasLive && hovered.cursorDisplay === 'flex', `${label}: Enter cursor visible when hovering over plan`, hovered);
-    check(hovered.planCursor === 'none', `${label}: native cursor hidden while replacement cursor is visible`, hovered);
-    check(hovered.stillHidden, `${label}: hovering over plan does not enter site`);
-
-    await page.mouse.move(-50, -50).catch(() => {});
-    await page.evaluate(() => {
-      const plan = document.querySelector('.enter-plan');
-      plan?.dispatchEvent(new PointerEvent('pointerleave', { bubbles: false, cancelable: true, pointerType: 'mouse' }));
-    });
-    await page.waitForTimeout(50);
-    const left = await page.evaluate(() => {
-      const cursor = document.querySelector('.enter-cursor');
-      const entrance = document.querySelector('#entrance');
-      const plan = document.querySelector('.enter-plan');
-      return {
-        cursorDisplay: cursor ? getComputedStyle(cursor).display : null,
-        entranceHasLive: entrance?.classList.contains('cursor-live'),
-        planCursor: plan ? getComputedStyle(plan).cursor : null,
-      };
-    });
-    check(!left.entranceHasLive && left.cursorDisplay === 'none', `${label}: Enter cursor hides when pointer leaves plan`, left);
-    check(left.planCursor !== 'none', `${label}: native cursor restored when pointer leaves`, left);
-  }
-}
-
-// Fresh load, before any scrolling or screenshots: entrance plan visible, no Step inside button.
-async function ctaFirstScreenCheck(page, label) {
-  const hasButton = await page.evaluate(() => !!document.querySelector('.enter-button'));
-  check(!hasButton, `${label}: Step inside button removed from entrance`);
-}
-
-// Immediately after entering: header back, name visible without scrolling.
-async function afterEntryChecks(page, label) {
-  const a = await page.evaluate(() => {
-    const rendered = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
-    const header = document.querySelector('.site-header');
-    const band = document.querySelector('.brand-band').getBoundingClientRect();
-    const range = document.createRange(); range.selectNodeContents(document.querySelector('#entrance-title'));
-    const glyph = range.getBoundingClientRect();
-    return {
-      focus: document.activeElement?.id, entryActive: document.documentElement.classList.contains('entry-active'), isEntrance: document.body.classList.contains('is-entrance'),
-      headerShown: rendered(header), wordmarkShown: rendered(header?.querySelector('.wordmark')),
-      firstInMain: document.querySelector('#main').firstElementChild?.id, bandTop: band.top, titleTop: glyph.top, titleBottom: glyph.bottom, vh: window.innerHeight,
-      reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
-    };
-  });
-  note(label, { afterEntry: a });
-  check(a.focus === 'main', `${label}: focus moves to main on entry`, a.focus);
-  check(!a.entryActive && !a.isEntrance && a.headerShown && a.wordmarkShown, `${label}: header is revealed after entry`, { entryActive: a.entryActive, header: a.headerShown, wordmark: a.wordmarkShown });
-  check(a.firstInMain === 'brand', `${label}: the sage brand band is the first section of main`, a.firstInMain);
-  check(a.bandTop >= -2 && a.titleTop >= 0 && a.titleBottom <= a.vh + 1, `${label}: the name is in view right after entering`, { bandTop: a.bandTop, titleTop: a.titleTop, titleBottom: a.titleBottom, vh: a.vh });
-}
-
-// Brand band after the entry growth has settled.
-async function brandChecks(page, label) {
-  await page.evaluate(() => document.querySelector('#brand').scrollIntoView({ block: 'start', behavior: 'instant' }));
-  await page.waitForTimeout(100);
-  const w = await wordmarkMetrics(page);
-  note(label, { wordmark: w });
-  check(w.text === 'King Chingaya Design' && w.tag === 'P' && w.inMain, `${label}: brand name is live text inside main`, w.text);
-  check(w.lines === 1 && w.layoutHeight <= w.lineHeight * 1.5, `${label}: brand name stays on one line`, { lines: w.lines, layoutHeight: w.layoutHeight, lineHeight: w.lineHeight });
-  check(w.glyph.left >= -1 && w.glyph.right <= w.clientWidth + 1, `${label}: brand name fits within the viewport`, { left: w.glyph.left, right: w.glyph.right, clientWidth: w.clientWidth });
-  check(w.glyph.top >= w.band.top - 1 && w.glyph.bottom <= w.band.bottom + 1 && w.glyph.left >= w.band.left - 1 && w.glyph.right <= w.band.right + 1,
-    `${label}: brand name is not clipped by the band`, { glyph: w.glyph, band: w.band, overflow: w.bandOverflow });
-  if (label.startsWith('1440')) check(w.glyph.width >= 0.8 * w.clientWidth, `${label}: brand name spans at least ~80% of the viewport`, { width: w.glyph.width, clientWidth: w.clientWidth });
-  check(w.scaleY >= 1.15 && w.boxHeight / w.layoutHeight >= 1.15, `${label}: letters are drawn taller (vertical scale >= 1.15)`, { scaleY: w.scaleY, rendered: w.boxHeight, layout: w.layoutHeight });
-  check(w.spaceAbove > w.spaceBelow && (w.glyph.top + w.glyph.bottom) / 2 > (w.band.top + w.band.bottom) / 2,
-    `${label}: brand name sits toward the bottom of the band`, { above: w.spaceAbove, below: w.spaceBelow });
-  check(Number(w.fontWeight) >= 700 && w.color === 'rgb(255, 255, 255)' && /Instrument/.test(w.fontFamily), `${label}: brand name is bold white Instrument`, { weight: w.fontWeight, color: w.color, family: w.fontFamily });
-  check(w.bandColor === 'rgb(120, 146, 109)', `${label}: brand name sits on the solid sage band (#78926d)`, w.bandColor);
-  check(w.visible && w.hitIsTitle, `${label}: brand name is visible and not covered`, { hit: w.hit });
-
-  // Contrast checks: sage header nav text >= 4.5:1, brand name on sage >= 3:1
-  const headerNav = await page.evaluate(() => {
-    const header = document.querySelector('.site-header');
-    const navLink = document.querySelector('.site-nav a');
-    return {
-      headerBg: header ? getComputedStyle(header).backgroundColor : null,
-      navColor: navLink ? getComputedStyle(navLink).color : null,
-    };
-  });
-  if (headerNav.headerBg && headerNav.navColor) {
-    const navContrast = contrastRatio(headerNav.navColor, headerNav.headerBg);
-    check(navContrast >= 4.5, `${label}: green header/nav text contrast >= 4.5:1`, { contrast: navContrast.toFixed(2), ...headerNav });
-  }
-  const nameContrast = contrastRatio(w.color, w.bandColor);
-  check(nameContrast >= 3.0, `${label}: large white brand name contrast on sage >= 3:1`, { contrast: nameContrast.toFixed(2) });
-
-  const v = await vineMetrics(page);
-  note(label, { vine: { layers: v.layers.map((l) => ({ sel: l.sel, clipPath: l.clipPath })), clusters: v.clusters.map((c) => ({ cls: c.cls, width: c.width, height: c.height, left: c.left })) } });
-  check(v.layers.every((l) => l.present && l.inBand), `${label}: back and front vine layers present in the band`, v.layers.map((l) => l.sel));
-  check(v.layers.every((l) => l.ariaHidden === 'true' && l.pointerEvents === 'none'), `${label}: vine layers are decorative and ignore pointer input`);
-  check(v.layers.every((l) => l.images?.length === 1 && l.images.every((i) => i.complete && i.naturalWidth > 0 && i.src.endsWith(JASMINE) && i.alt === '' && i.ariaHidden === 'true')), `${label}: vine layer images loaded`, v.layers.map((l) => l.images));
-  check(v.layers.every((l) => l.overlapsTitle), `${label}: vine strand runs through the name`);
-  check(v.layers.every((l) => fullyRevealedClip(l.clipPath)), `${label}: vine strand is fully revealed after growth`, v.layers.map((l) => l.clipPath));
-
-  // Thinner vine strand check (aspect-ratio narrower than full band)
-  const strandStyle = await page.evaluate(() => {
-    const s = document.querySelector('.vine-strand');
-    return s ? { width: getComputedStyle(s).width, aspectRatio: getComputedStyle(s).aspectRatio } : null;
-  });
-  check(strandStyle && strandStyle.aspectRatio !== 'none', `${label}: thinner vine strand geometry defined`, strandStyle);
-
-  // Clusters: count and positions are design choices; verified dynamically without hardcoding 5 clusters
-  check(v.clusters.length >= 1 && v.wrapAriaHidden === 'true', `${label}: hanging flower clusters present and decorative (dynamic count)`, { count: v.clusters.length, wrapAriaHidden: v.wrapAriaHidden });
-  const badCrop = v.clusters.filter((c) => !(c.imgCount === 1 && c.img && /\bjasmine-cluster\b/.test(c.img.cls) && c.img.src.endsWith(JASMINE) && c.img.loaded
-    && c.img.naturalWidth === JASMINE_SIZE.width && c.img.naturalHeight === JASMINE_SIZE.height && c.img.alt === '' && c.img.ariaHidden === 'true'));
-  check(!badCrop.length, `${label}: every cluster is the unchanged jasmine raster, loaded`, badCrop);
-  const notCropped = v.clusters.filter((c) => !(['hidden', 'clip'].includes(c.overflow) && c.img && c.img.renderedWidth > c.width * 1.5 && c.width < v.bandWidth * 0.5));
-  check(!notCropped.length, `${label}: clusters show cropped portions of the raster, not the whole image`, notCropped);
-  const badBounds = v.clusters.filter((c) => !(c.width >= 4 && c.height >= 4 && c.centreInBand && c.inViewportX));
-  check(!badBounds.length, `${label}: clusters have real size, sit in the band and stay within the viewport`, badBounds);
-  check(v.clusters.every((c) => c.decorative && c.pointerEvents === 'none'), `${label}: clusters ignore pointer input`);
-  check(v.clusters.every((c) => c.opacity > 0.99), `${label}: clusters are fully open after the bloom`, v.clusters.map((c) => c.opacity));
-  check(v.lockupImgs.length === 2 + v.clusters.length && v.lockupImgs.every((p) => p.endsWith(JASMINE)), `${label}: brand band uses only jasmine-vines-v1.png`, v.lockupImgs);
-  check(!v.backgrounds.length, `${label}: no extra background imagery in the brand band`, v.backgrounds);
-}
-
-// Scene people in EVERY scene (user request, 3 October 2026): the hero and all nine gallery studies carry a generated
-// decorative overlay (scripts/build_scene_overlays.py from assets/people/scenes.json) placing Blender renders of
-// licensed Renderpeople scans Nathan and Carla in the raster's own pixel space.
 async function sceneChecks(page, label) {
   const sceneData = await page.evaluate(async ({ SCENES_DEF, METAS_MAP }) => {
     const near = (a, b, tol = 2) => Math.abs(a - b) <= tol;
@@ -740,7 +416,7 @@ async function siteChecks(page, label, width) {
   check(logoCheck.hasPlaceholder && logoCheck.href === '#top', `${label}: header has logo placeholder linking to #top`, logoCheck);
   check(logoCheck.label && /King Chingaya Design/i.test(logoCheck.label), `${label}: logo placeholder has accessible home brand label`, logoCheck);
 
-  // Section headings check: approved November numbered titles; removed philosophy taglines absent
+  // Section headings check: approved November unnumbered titles; removed philosophy taglines absent
   const headings = await page.evaluate(() => {
     const titles = [...document.querySelectorAll('.section-title')].map((el) => el.textContent.trim());
     const removedCopy = ['grounded in people', 'considered in every detail', 'made to become your own', 'a love of people', 'a lifelong love of design'];
@@ -749,10 +425,10 @@ async function siteChecks(page, label, width) {
     const numbersInSummaries = [...document.querySelectorAll('summary .row-title')].filter((el) => /\d/.test(el.textContent));
     return { titles, foundRemoved, numbersInSummaries: numbersInSummaries.length };
   });
-  check(headings.titles.length === 6 && headings.titles[0] === '01 Design Philosophy' && headings.titles[1] === 'Gallery' && headings.titles[2] === '02 About Heather' && headings.titles[3] === '03 Working Together' && headings.titles[4] === '04 Services' && headings.titles[5] === 'Start a project',
+  check(headings.titles.length === 6 && headings.titles[0] === 'Design Philosophy' && headings.titles[1] === 'Gallery' && headings.titles[2] === 'About Heather' && headings.titles[3] === 'Working Together' && headings.titles[4] === 'Services' && headings.titles[5] === 'Start a project',
     `${label}: approved November section titles in page order`, headings.titles);
   check(!headings.foundRemoved.length, `${label}: removed philosophy taglines absent`, headings.foundRemoved);
-  check(headings.numbersInSummaries === 5, `${label}: all five process titles carry the approved numbers`);
+  check(headings.numbersInSummaries === 0, `${label}: process titles have no numbering`);
 
   await checkGalleryLayout(page, label, width);
 
@@ -995,7 +671,7 @@ async function footerChecks(page, label) {
       };
     });
     window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
-    const wr = wrap.getBoundingClientRect(), tr = text.getBoundingClientRect(), ir = inner.getBoundingClientRect();
+    const wr = wrap.getBoundingClientRect(), ir = inner.getBoundingClientRect();
     const range = document.createRange(); range.selectNodeContents(text);
     const glyphs = range.getBoundingClientRect();
     const lines = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size;
@@ -1021,36 +697,18 @@ async function footerChecks(page, label) {
   await shot(page, `footer-${label}`, page.locator('#site-footer'));
 }
 
-async function keyboardEntry(context, label) {
-  const page = await openPage(context);
-  let found = false;
-  for (let i = 0; i < 30 && !found; i++) {
-    await page.keyboard.press('Tab');
-    found = await page.evaluate(() => document.activeElement?.classList.contains('enter-plan'));
+async function keyboardNavigation(context, label) {
+  const page=await openPage(context);
+  await page.keyboard.press('Tab');
+  check(await page.getByRole('link',{name:'Skip to main content'}).evaluate(el=>el===document.activeElement),`${label}: skip link is first keyboard target`);
+  await page.keyboard.press('Enter');
+  check(await page.evaluate(()=>document.activeElement.id==='main'),`${label}: skip link focuses main`);
+  if(await page.getByRole('button',{name:'Menu'}).isVisible()) {
+    await page.getByRole('button',{name:'Menu'}).click();
+    check(await page.locator('.menu-button').getAttribute('aria-expanded')==='true',`${label}: mobile menu opens`);
+    await page.keyboard.press('Escape');
+    check(await page.locator('.menu-button').getAttribute('aria-expanded')==='false',`${label}: Escape closes menu and restores focus`);
   }
-  check(found, `${label}: .enter-plan reachable with Tab`);
-  if (found) {
-    const focus = await page.evaluate(() => { const el = document.activeElement; const s = getComputedStyle(el); return { focusVisible: el.matches(':focus-visible'), style: s.outlineStyle, width: parseFloat(s.outlineWidth) }; });
-    check(focus.focusVisible && focus.style !== 'none' && focus.width >= 2, `${label}: .enter-plan has a visible focus indicator`, focus);
-    check(await page.evaluate(() => document.querySelector('.site-header').getClientRects().length === 0), `${label}: header stays hidden while the plan has focus`);
-    await shot(page, `entry-plan-focus-${label}`);
-    await page.keyboard.press('Enter');
-    await section(`${label}: keyboard entry`, async () => {
-      await waitEntered(page);
-      const s = await page.evaluate(() => ({ focus: document.activeElement.id, header: document.querySelector('.site-header').getClientRects().length > 0, title: document.querySelector('#entrance-title').getClientRects().length > 0 }));
-      check(s.focus === 'main' && s.header && s.title, `${label}: Enter on .enter-plan enters, reveals header and name, and focuses #main`, s);
-    });
-  }
-  await page.close();
-}
-
-// Step inside button is removed from entrance; entrance link is .enter-plan.
-async function stepInsideChecks(context, label) {
-  const page = await openPage(context);
-  check(await page.evaluate(() => !document.querySelector('.enter-button')), `${label}: .enter-button removed from entrance`);
-  await page.click('.enter-plan');
-  await waitEntered(page);
-  check(await page.evaluate(() => document.activeElement.id === 'main'), `${label}: clicking plan enters and focuses #main`);
   await page.close();
 }
 
@@ -1138,8 +796,8 @@ async function fullPlanChecks(context, label, probeDownload) {
   await Promise.all([page.waitForURL(/\/index\.html#main$/, { timeout: 8000 }), page.locator('.plan-return').first().click()]);
   await page.waitForLoadState('load');
   await section(`${label}: return from full plan`, async () => {
-    await waitEntered(page);
-    check(await page.evaluate(() => document.activeElement.id === 'main' && document.querySelector('.site-header').getClientRects().length > 0), `${label}: Return to site lands in main, past the entrance`);
+    await waitSiteReady(page);
+    check(await page.evaluate(() => document.activeElement.id === 'main' && document.querySelector('.site-header').getClientRects().length > 0), `${label}: Return to site lands in main, with direct entry`);
   });
   await page.close();
 }
@@ -1225,7 +883,7 @@ async function lightboxChecks(page, label, exhaustiveKeyboard) {
 async function inquiryChecks(context) {
   const page = await openPage(context, '#inquiry');
   const before = report.requests.length;
-  check(await page.evaluate(() => document.querySelector('#entrance').hidden), 'inquiry: deep link bypasses the entrance');
+  check(await page.evaluate(() => !document.querySelector('#entrance')), 'inquiry: deep link bypasses the entrance');
   const text = await page.evaluate(() => document.body.innerText + document.body.textContent);
   for (const copy of PRIVACY_COPY) check(text.includes(copy), `inquiry: privacy copy unchanged — ${copy.slice(0, 40)}…`);
 
@@ -1280,17 +938,6 @@ async function inquiryChecks(context) {
   await page.close();
 }
 
-// Snapshot of the brand animations (growth and bloom) on the entered page.
-const brandAnimations = (page) => page.evaluate(() => document.getAnimations()
-  .filter((a) => ['vine-grow', 'cluster-bloom'].includes(a.animationName))
-  .map((a) => {
-    const el = a.effect.target, timing = a.effect.getTiming(), r = el.getBoundingClientRect(), s = getComputedStyle(el);
-    return {
-      name: a.animationName, cls: String(el.className), state: a.playState, delay: Number(timing.delay) || 0, duration: Number(timing.duration) || 0,
-      current: a.currentTime == null ? null : Number(a.currentTime), clip: s.clipPath, opacity: Number(s.opacity), centerX: r.left + r.width / 2,
-    };
-  }));
-
 try {
   await mkdir(output, { recursive: true });
   const chromium = await loadPlaywright();
@@ -1298,245 +945,62 @@ try {
   report.browser = `${browser.browserType().name()} ${browser.version()}`;
   console.log(`Probing ${SITE_URL} with ${report.browser} (sandboxed)`);
 
+  if (process.env.PROBE_ONLY === 'photo-heading') {
+    // Explicit focused recovery for the SVG-mask measurement; not a full-suite pass.
+    for (const vp of [...VIEWPORTS, {width:390,height:844,reduced:true}]) {
+      const context=await newContext({viewport:{width:vp.width,height:vp.height},reducedMotion:vp.reduced?'reduce':'no-preference'});
+      const page=await openPage(context);
+      await section(`photo-heading ${vp.width}${vp.reduced?' reduced':''}`,()=>photoHeadingChecks(page,`${vp.width}${vp.reduced?' reduced':''}`));
+      await context.close();
+    }
+  } else {
+    if (process.env.PROBE_ONLY) throw new Error('Unknown focused probe: '+process.env.PROBE_ONLY);
   for (const vp of VIEWPORTS) {
     const label = `${vp.width}x${vp.height}`;
     const context = await newContext({ viewport: vp });
     await section(label, async () => {
       const page = await openPage(context);
-      await page.waitForFunction(() => {
-        const el = document.querySelector('.enter-plan .floor-plan');
-        return el ? (el.tagName.toLowerCase() === 'svg' || el.complete) : true;
-      }, null, { timeout: 8000 }).catch(() => {});
-      await ctaFirstScreenCheck(page, label);
-      await entryChecks(page, label);
-      if (vp.width >= 1024) await enterCursorChecks(page, label);
-      await shot(page, `entry-${label}`);
-      await page.click('.enter-plan');
-      await waitEntered(page);
-      check(await page.evaluate(() => document.activeElement.id === 'main' && !document.documentElement.classList.contains('entry-active')), `${label}: mouse click on floor plan enters the site`);
-      await afterEntryChecks(page, label);
-      await settleBrand(page);
-      await brandChecks(page, label);
-      await shot(page, `brand-${label}`, page.locator('#brand'));
+      await directSiteChecks(page, label);
+      await photoHeadingChecks(page, label);
+      await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+      await shot(page, `heading-${label}`);
       if (vp.width === 320) await narrowSiteChecks(page, label);
       else await siteChecks(page, label, vp.width);
       if ([1440, 390, 320].includes(vp.width)) await footerChecks(page, label);
       if (vp.width === 1440 || vp.width === 390) await lightboxChecks(page, label, vp.width === 1440);
       await page.close();
     });
-    await section(`${label} keyboard`, () => keyboardEntry(context, label));
-    if (vp.width === 1024 || vp.width === 390) await section(`${label} Step inside`, () => stepInsideChecks(context, label));
+    await section(`${label} keyboard`, () => keyboardNavigation(context, label));
     await section(`${label} full plan`, () => fullPlanChecks(context, label, vp.width === 1440));
     await context.close();
   }
 
-  await section('hash navigation', async () => {
-    const context = await newContext({ viewport: { width: 1024, height: 768 } });
-    const deep = await openPage(context, '#projects');
-    const d = await deep.evaluate(() => ({ entered: !document.querySelector('#main').hidden && document.querySelector('#entrance').hidden, focus: document.activeElement.id, header: document.querySelector('.site-header').getClientRects().length > 0 }));
-    check(d.entered && d.focus === 'projects' && d.header, 'hash: deep link to #projects skips the entrance and focuses the section', d);
-    await deep.close();
-    const top = await openPage(context, '#top');
-    check(await top.evaluate(() => document.documentElement.classList.contains('entry-active') && document.querySelector('#main').hidden), 'hash: #top shows the plan-only entrance');
-    await top.evaluate(() => { location.hash = '#about'; });
-    await waitEntered(top);
-    check(await top.evaluate(() => document.activeElement.id === 'about'), 'hash: a hash change on the entrance enters the site at that section');
-    await top.close();
-    await context.close();
-  });
-
-  await section('touch context: no custom cursor', async () => {
-    const context = await newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-    const page = await openPage(context);
-    const planBox = await page.locator('.enter-plan').boundingBox();
-    if (planBox) {
-      await page.mouse.move(planBox.x + planBox.width / 2, planBox.y + planBox.height / 2);
-      await page.waitForTimeout(50);
+  await section('direct hash and touch navigation', async () => {
+    const context=await newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+    for(const hash of ['#projects','#top','#about','#main']) {
+      const page=await openPage(context,hash);
+      await directSiteChecks(page,`hash ${hash}`);
+      check(await page.locator(hash).isVisible(),`hash ${hash}: destination is available`);
+      if(hash!=='#top') check(await page.evaluate(()=>document.activeElement.id)===hash.slice(1),`hash ${hash}: destination receives focus`);
+      await page.close();
     }
-    const touchState = await page.evaluate(() => {
-      const cursor = document.querySelector('.enter-cursor');
-      const entrance = document.querySelector('#entrance');
-      const plan = document.querySelector('.enter-plan');
-      return {
-        entranceHasLive: entrance?.classList.contains('cursor-live'),
-        cursorDisplay: cursor ? getComputedStyle(cursor).display : null,
-        planCursor: plan ? getComputedStyle(plan).cursor : null,
-      };
-    });
-    check(!touchState.entranceHasLive && touchState.cursorDisplay === 'none', 'touch context: no replacement cursor shown on touch devices', touchState);
-    check(touchState.planCursor !== 'none', 'touch context: native cursor retained on touch devices', touchState);
+    const page=await openPage(context);
+    await page.getByRole('button',{name:'Menu'}).click();
+    await page.getByRole('link',{name:'About',exact:true}).click();
+    check(page.url().endsWith('#about') && await page.locator('.menu-button').getAttribute('aria-expanded')==='false','touch: navigation goes directly to About and closes menu');
+    await page.locator('#site-footer').scrollIntoViewIfNeeded();
+    await page.getByRole('link',{name:'Back to top',exact:true}).click();
+    check(!await page.locator('#main').getAttribute('hidden'),'back to top retains visible website');
     await context.close();
   });
 
-  await section('alternative entry: keys, wheel, swipe', async () => {
-    const context = await newContext({ viewport: { width: 1024, height: 768 } });
-
-    // ArrowDown entry
-    const keyPage = await openPage(context);
-    await keyPage.keyboard.press('ArrowDown');
-    await waitEntered(keyPage);
-    check(await keyPage.evaluate(() => document.activeElement.id === 'main'), 'entry: ArrowDown enters and focuses #main');
-    await keyPage.close();
-
-    // Wheel entry
-    const wheelPage = await openPage(context);
-    await wheelPage.mouse.wheel(0, 100);
-    await waitEntered(wheelPage);
-    check(await wheelPage.evaluate(() => document.activeElement.id === 'main'), 'entry: wheel scroll enters and focuses #main');
-    await wheelPage.close();
-
-    // Touch swipe entry in dedicated touch context with valid Touch objects
-    const touchContext = await newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true });
-    const swipePage = await openPage(touchContext);
-    await swipePage.evaluate(() => {
-      const target = document.body;
-      const t1 = new Touch({ identifier: 1, target, clientX: 100, clientY: 200, pageX: 100, pageY: 200, screenX: 100, screenY: 200 });
-      const t2 = new Touch({ identifier: 1, target, clientX: 100, clientY: 100, pageX: 100, pageY: 100, screenX: 100, screenY: 100 });
-      window.dispatchEvent(new TouchEvent('touchstart', { touches: [t1], targetTouches: [t1], changedTouches: [t1], bubbles: true, cancelable: true }));
-      window.dispatchEvent(new TouchEvent('touchmove', { touches: [t2], targetTouches: [t2], changedTouches: [t2], bubbles: true, cancelable: true }));
-    });
-    await waitEntered(swipePage);
-    check(await swipePage.evaluate(() => document.activeElement.id === 'main'), 'entry: touch swipe enters and focuses #main');
-    await swipePage.close();
-    await touchContext.close();
-
-    await context.close();
-  });
-
-  await section('motion: staged plan reveal and finite vine growth', async () => {
-    const context = await newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
-    const page = await openPage(context);
-
-    // Staged floor plan animation checks on the entrance screen
-    const stagedCheck = await page.evaluate(async () => {
-      const plan = document.querySelector('.floor-plan');
-      const shell = plan?.querySelector('.plan-shell');
-      const fixtures = plan?.querySelector('.plan-fixtures');
-      const furniture = plan?.querySelector('.plan-furniture');
-      if (!shell || !fixtures || !furniture) {
-        return { hasStages: false };
-      }
-      // Sample 1: immediate / ~100ms
-      const s1Shell = parseFloat(getComputedStyle(shell).opacity);
-      const s1Fixtures = parseFloat(getComputedStyle(fixtures).opacity);
-      const s1Furniture = parseFloat(getComputedStyle(furniture).opacity);
-
-      // Sample 2: at ~1000ms (after .55s fixtures delay, before 1.65s furniture delay)
-      await new Promise((r) => setTimeout(r, 900));
-      const s2Shell = parseFloat(getComputedStyle(shell).opacity);
-      const s2Fixtures = parseFloat(getComputedStyle(fixtures).opacity);
-      const s2Furniture = parseFloat(getComputedStyle(furniture).opacity);
-
-      // Sample 3: at ~2600ms (after all stages finish, within 4.5s)
-      await new Promise((r) => setTimeout(r, 1600));
-      const s3Shell = parseFloat(getComputedStyle(shell).opacity);
-      const s3Fixtures = parseFloat(getComputedStyle(fixtures).opacity);
-      const s3Furniture = parseFloat(getComputedStyle(furniture).opacity);
-
-      return {
-        hasStages: true,
-        s1: { shell: s1Shell, fixtures: s1Fixtures, furniture: s1Furniture },
-        s2: { shell: s2Shell, fixtures: s2Fixtures, furniture: s2Furniture },
-        s3: { shell: s3Shell, fixtures: s3Fixtures, furniture: s3Furniture },
-      };
-    });
-
-    if (stagedCheck.hasStages) {
-      check(stagedCheck.s1.shell >= 0.9 && stagedCheck.s1.fixtures <= 0.1 && stagedCheck.s1.furniture <= 0.1,
-        'staged plan: walls/trees visible at start, fixtures and furniture wait', stagedCheck.s1);
-      check(stagedCheck.s2.shell >= 0.9 && stagedCheck.s2.fixtures >= 0.5 && stagedCheck.s2.furniture <= 0.1,
-        'staged plan: fixtures revealed after .55s, furniture still waits', stagedCheck.s2);
-      check(stagedCheck.s3.shell >= 0.9 && stagedCheck.s3.fixtures >= 0.9 && stagedCheck.s3.furniture >= 0.9,
-        'staged plan: all stages fully visible and settled within 4.5s', stagedCheck.s3);
-    } else {
-      // Inline SVG with stages pending generator; verify CSS rules match stage group names
-      const cssRules = await page.evaluate(() => {
-        const text = [...document.styleSheets].flatMap((s) => {
-          try { return [...s.cssRules].map((r) => r.cssText); } catch { return []; }
-        }).join('\n');
-        return {
-          fixtures: text.includes('.plan-fixtures') && text.includes('0.55s'),
-          furniture: text.includes('.plan-furniture') && text.includes('1.65s'),
-        };
-      });
-      check(cssRules.fixtures && cssRules.furniture, 'staged plan: CSS defines staged delays for .plan-fixtures (.55s) and .plan-furniture (1.65s)', cssRules);
-    }
-
-    // Now enter the site to test vine growth
-    await page.click('.enter-plan');
-    await waitEntered(page);
-    const s0 = await brandAnimations(page);
-    const clusterCount = await page.locator('.brand-band .vine-cluster').count();
-    const grow = s0.filter((a) => a.name === 'vine-grow');
-    const bloom = s0.filter((a) => a.name === 'cluster-bloom');
-    report.motion = { initial: s0, clusterCount };
-    check(grow.length >= 1 && grow.every((a) => a.cls.includes('vine-strand') && ['running', 'pending'].includes(a.state)), 'motion: vine growth runs on the strand after entry', grow);
-    check(grow.every((a) => a.duration >= 1000), 'motion: growth is gradual (>= 1s)', grow.map((a) => a.duration));
-    check(clusterCount >= 1 && bloom.length === clusterCount, 'motion: every flower cluster has a bloom animation', { clusters: clusterCount, blooms: bloom.length });
-
-    // Wait for brand animations to settle (bounded, <= 4.5s)
-    await settleBrand(page);
-    const settled = await page.evaluate(() => {
-      const anims = document.getAnimations();
-      const infinite = anims.filter((a) => a.effect?.getTiming()?.iterations === Infinity);
-      const running = anims.filter((a) => a.playState === 'running');
-      const strands = [...document.querySelectorAll('.brand-band .vine-strand')].map((el) => getComputedStyle(el).clipPath);
-      const opacities = [...document.querySelectorAll('.brand-band .vine-cluster')].map((el) => Number(getComputedStyle(el).opacity));
-      return {
-        infiniteCount: infinite.length,
-        runningCount: running.length,
-        strandsFullyRevealed: strands.every((c) => c === 'none' || /^inset\(0(?:px|%)?(?:\s+0(?:px|%)?){0,3}\)$/.test(c)),
-        clustersVisible: opacities.every((o) => o > 0.99),
-      };
-    });
-    check(settled.infiniteCount === 0, 'motion: no infinite animations once settled');
-    check(settled.strandsFullyRevealed && settled.clustersVisible, 'motion: growth ends with whole vine and all clusters visible', settled);
-    await shot(page, 'brand-grown-1440x900', page.locator('#brand'));
-    await context.close();
-  });
-
-  // Scene people: hero walk and chat sequence (Feedback 1 revision, 3 October 2026).
-  // Nathan and Carla walk INTO the backyard during the first half (move_until: 0.5, first half of each finite take),
-  // then complete turning steps and a foot-planted sit inside the sprite while CSS travel holds.
-  // Verified with observer trigger, first-half travel, second-half stationary chat, hidden-page pause/resume,
-  // finite finish <= 8.8s, 3 hero timepoint screenshots, and the 9 gallery scene screenshots.
   await section('motion: hero walk and chat sequence', async () => {
     const context = await newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
     const page = await openPage(context);
-    await page.click('.enter-plan');
-    await waitEntered(page);
-    await settleBrand(page);
+    await waitSiteReady(page);
 
-    const before = await page.evaluate(async () => {
-      window.scrollTo({ top: 0, behavior: 'instant' });
-      await new Promise((r) => setTimeout(r, 300));
-      const stage = document.querySelector('.hero-image-stage');
-      const overlay = stage?.querySelector('svg.scene-overlay');
-      const r = stage.getBoundingClientRect();
-      const vh = window.innerHeight;
-      const visible = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));
-      const actors = overlay ? [...overlay.querySelectorAll('g.scene-actor')] : [];
-      return {
-        active: overlay?.classList.contains('scene-active') || false,
-        visibleRatio: r.height ? visible / r.height : 0,
-        stageTop: r.top,
-        vh,
-        transforms: actors.map((a) => ({
-          move: getComputedStyle(a.querySelector('.actor-move')).transform,
-          frames: getComputedStyle(a.querySelector('.actor-frames')).transform,
-        })),
-        sceneAnimations: document.querySelector('.hero-image-stage .scene-overlay').getAnimations({subtree:true}).filter((a) => /^scene-/.test(a.animationName)).length,
-      };
-    });
-    check(before.visibleRatio < 0.15, 'hero motion: at the top of the entered page the stage is below the observer threshold (precondition)', before);
-    check(!before.active && before.transforms.every((t) => t.move === 'none' && t.frames === 'none') && before.sceneAnimations === 0,
-      'hero motion: scene actors wait static on first frame at start position until stage intersects (no entry-time or timer trigger)', before);
-
-    // Scroll stage into view to trigger observer
-    await page.evaluate(() => {
-      const stage = document.querySelector('.hero-image-stage');
-      stage.scrollIntoView({ block: 'center', behavior: 'instant' });
-    });
+    check(await page.locator('.hero-image-stage').isVisible(), 'hero motion: heading photograph is visible on the initial page');
+    await page.locator('.hero-image-stage').scrollIntoViewIfNeeded();
 
     // Wait until .scene-active is added
     const started = await page.evaluate(async () => {
@@ -1568,7 +1032,7 @@ try {
         })),
       };
     });
-    check(started.active && started.waited < 2000, 'hero motion: IntersectionObserver adds scene-active when hero scrolls into view', started);
+    check(started.active && started.waited < 2000, 'hero motion: IntersectionObserver adds scene-active when the initial hero intersects', started);
     check(started.travelCount === 2 && started.framesCount === 2 && started.travelStates.every((s) => s === 'running') && started.framesStates.every((s) => s === 'running'),
       'hero motion: scene-travel and scene-frames animations running on both actors', started);
     check(started.travelTimings.every((t,i) => Math.abs(t.duration-SCENES.scenes[0].actors[i].duration*500)<1 && t.iterations === 1) && started.framesTimings.every((t,i) => Math.abs(t.duration-SCENES.scenes[0].actors[i].duration*1000)<1 && t.iterations === 1),
@@ -1727,8 +1191,7 @@ try {
 
   await section('scene pacing and visibility', async () => {
     const context = await newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
-    const page = await openPage(context);
-    await page.click('.enter-plan'); await waitEntered(page);
+    const page = await openPage(context); await waitSiteReady(page);
     const study = page.locator('.study-7 .study-image');
     await study.scrollIntoViewIfNeeded(); await page.waitForTimeout(850);
     const sample = () => page.evaluate(() => {
@@ -1771,35 +1234,9 @@ try {
       header: document.querySelector('.site-header').getClientRects().length > 0,
     }));
     check(entry.running === 0 && !entry.motionReady, 'motion: reduced-motion entrance has no animation and no motion class', entry);
-    check(!entry.header, 'motion: reduced-motion entrance still hides the header', entry);
-
-    // Verify custom cursor is hidden under reduced motion
-    const cursorReduced = await page.evaluate(() => {
-      const cursor = document.querySelector('.enter-cursor');
-      const plan = document.querySelector('.enter-plan');
-      return {
-        cursorDisplay: cursor ? getComputedStyle(cursor).display : null,
-        planCursor: plan ? getComputedStyle(plan).cursor : null,
-      };
-    });
-    check(cursorReduced.cursorDisplay === 'none', 'motion: reduced motion hides custom cursor');
-    check(cursorReduced.planCursor !== 'none', 'motion: reduced motion retains native cursor on plan');
-
-    await shot(page, 'entry-reduced-motion-390x844');
-    await page.click('.enter-plan');
-    check(await page.evaluate(() => !document.querySelector('#main').hidden && document.querySelector('#entrance').hidden && document.activeElement.id === 'main'), 'motion: reduced-motion entry is immediate and focuses main');
-    await page.waitForTimeout(200);
-    const state = await page.evaluate(() => ({
-      running: document.getAnimations().filter((a) => a.playState === 'running').length,
-      names: [...document.querySelectorAll('.jasmine-vines, .vine-strand, .vine-cluster, .scene-overlay .actor-move, .scene-overlay .actor-frames')].map((el) => getComputedStyle(el).animationName),
-      strands: [...document.querySelectorAll('.brand-band .vine-strand')].map((el) => getComputedStyle(el).clipPath),
-      clusters: [...document.querySelectorAll('.brand-band .vine-cluster')].map((el) => Number(getComputedStyle(el).opacity)),
-      title: document.querySelector('#entrance-title').getClientRects().length > 0,
-      heroOverlayVisible: document.querySelector('.hero-image-stage .scene-overlay')?.getClientRects().length > 0,
-    }));
-    check(state.running === 0 && state.names.every((n) => n === 'none'), 'motion: no running animations under reduced motion', state);
-    check(state.strands.every(fullyRevealedClip) && state.clusters.length >= 1 && state.clusters.every((o) => o > 0.99) && state.title, 'motion: reduced motion shows the whole vine, all clusters and the name at once', state);
-    check(state.heroOverlayVisible, 'motion: hero scene overlay visible under reduced motion');
+    check(entry.header, 'motion: reduced-motion page exposes the header immediately',entry);
+    await photoHeadingChecks(page,'reduced motion');
+    check(await page.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running').length)===0,'motion: no running animations under reduced motion');
 
     const heroReduced = await page.evaluate(async ({ SCENE_SPECS, METAS }) => {
       const stage = document.querySelector('.hero-image-stage');
@@ -1842,7 +1279,7 @@ try {
     check(heroReduced.actorData.every((a) => a.actualRestX !== null && Math.abs(a.actualRestX - a.expectedRestX) < 1),
       'motion: reduced motion shows actors resting on LAST frame (seated rest pose)', heroReduced.actorData);
 
-    await shot(page, 'brand-reduced-motion-390x844', page.locator('#brand'));
+    await shot(page, 'heading-reduced-motion-390x844');
     await context.close();
   });
 
@@ -1855,7 +1292,7 @@ try {
       check(await page.locator('#main').isVisible(), `${label}: main content visible`);
       check(await page.locator('.site-header').isVisible(), `${label}: header and navigation remain available without JS`);
       check(await page.locator('#site-footer').isVisible() && await page.locator('.footer-mark-text').isVisible(), `${label}: footer visible`);
-      check(await page.locator('#entrance-title').isVisible(), `${label}: brand name visible`);
+      check(await page.locator('.kc-photo-cutout').isVisible(), `${label}: brand name visible`);
       check(await page.locator('.hero-image-stage .scene-overlay').isVisible(), `${label}: hero scene overlay visible without JS`);
       const nojsHero = await page.evaluate(({ SCENE_SPECS, METAS }) => {
         const stage = document.querySelector('.hero-image-stage');
@@ -1894,20 +1331,16 @@ try {
         `${label}: hero actors rest at END position without JS`, nojsHero.actorData);
       check(nojsHero.actorData.every((a) => a.actualRestX !== null && Math.abs(a.actualRestX - a.expectedRestX) < 1),
         `${label}: hero actors rest on LAST frame (seated rest pose) without JS`, nojsHero.actorData);
-      const vine = await page.evaluate(() => ({
-        strands: [...document.querySelectorAll('.brand-band .vine-strand')].map((el) => getComputedStyle(el).clipPath),
-        clusters: [...document.querySelectorAll('.brand-band .vine-cluster')].map((el) => Number(getComputedStyle(el).opacity)),
-      }));
-      check(vine.strands.length === 2 && vine.strands.every(fullyRevealedClip) && vine.clusters.length >= 1 && vine.clusters.every((o) => o > 0.99), `${label}: vine and clusters fully visible without JS`, vine);
       check(await page.locator('[data-lightbox][href]').count() === 9, `${label}: nine gallery links remain plain links`);
       check(await page.locator('#form-fields').getAttribute('disabled') !== null && await page.locator('#form-fields button[type=submit]').isDisabled(), `${label}: form is disabled without JS`);
       check(await page.locator('#inquiry-form .preview-note').first().isVisible(), `${label}: no-JS form note visible`);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth).catch(() => null);
       check(overflow === false, `${label}: no horizontal overflow`, overflow);
       await shot(page, `entry-${label}`);
-      await shot(page, `brand-${label}`, page.locator('#brand'));
-      await page.click('.enter-plan');
-      check(page.url().endsWith('#main'), `${label}: floor-plan link navigates to #main natively`, page.url());
+      await shot(page, `heading-${label}`);
+      await page.getByRole('link',{name:'Skip to main content'}).focus();
+      await page.keyboard.press('Enter');
+      check(page.url().endsWith('#main'), `${label}: skip link navigates to #main natively`, page.url());
       if (vp.width === 1440) {
         // Native CSS smooth scrolling to #main is still in progress right after the click; wait (bounded)
         // until scrollY is stable for consecutive samples and #main is in the viewport.
@@ -1939,6 +1372,8 @@ try {
     await context.close();
   });
 
+  }
+
   const nonLocal = report.requests.filter((r) => !(r.method === 'GET' && (r.url.startsWith(ORIGIN + '/') || r.url.startsWith('data:'))));
   check(!nonLocal.length, 'network: only same-origin GET requests across the whole run', nonLocal);
   check(!report.errors.length, 'browser: no page errors or console errors', report.errors);
@@ -1958,8 +1393,8 @@ async function finalizeReport() {
     report.summary = { total: report.checks.length, failed: report.failures.length };
     report.requests = report.requests.map((r) => ({ ...r, url: r.url.startsWith('data:') ? 'data:…' : r.url }));
     await mkdir(output, { recursive: true });
-    await writeFile(path.join(output, 'browser-report.json'), JSON.stringify(report, null, 2));
-    console.log(`${report.status}: ${report.checks.length - report.failures.length}/${report.checks.length} checks passed. Report: ${path.relative(root, path.join(output, 'browser-report.json'))}`);
+    await writeFile(path.join(output, process.env.PROBE_ONLY ? 'photo-heading-report.json' : 'browser-report.json'), JSON.stringify(report, null, 2));
+    console.log(`${report.status}: ${report.checks.length - report.failures.length}/${report.checks.length} checks passed. Report: ${path.relative(root, path.join(output, process.env.PROBE_ONLY ? 'photo-heading-report.json' : 'browser-report.json'))}`);
   } catch (err) {
     console.error('Failed to write report:', err);
   }

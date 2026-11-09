@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "questions": [
+    {
+      "id": "photo-heading-20261108",
+      "status": "APPROVED",
+      "askedIn": "photo-heading.html",
+      "selected": "A",
+      "appliedAt": "2026-11-08T19:57:00-06:00",
+      "chosenOn": "2026-11-08"
+    }
+  ],
+  "rulings": [
+    {
+      "date": "2026-11-08",
+      "source": "Direct user request",
+      "decision": "Remove section numbers, lighten background, photo-cutout heading, remove floor-plan entrance",
+      "appliedAt": "2026-11-08T19:57:00-06:00",
+      "scope": "Design reference prepared; product implementation pending layout approval"
+    },
+    {
+      "date": "2026-11-08",
+      "source": "User: Use this layout (Recommended)",
+      "decision": "Approve option A and replace conflicting entrance/numbering checks",
+      "appliedAt": "2026-11-08T19:57:00-06:00"
+    }
+  ]
+}

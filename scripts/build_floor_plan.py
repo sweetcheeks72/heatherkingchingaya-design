@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """build_floor_plan.py - Deterministic floor plan SVG generator and model validator.
 
-Generates polished architectural 1600x1200 SVG and manages inline block in index.html.
+Generates the standalone architectural SVG review artifact and its provenance hash.
 Driven entirely by assets/brand/floor-plan-model.json with Python stdlib (no external dependencies).
 
 Validation scope and exact limits:
@@ -23,10 +23,7 @@ from typing import Any, Dict, List, Set, Tuple
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODEL_PATH = os.path.join(BASE_DIR, "assets", "brand", "floor-plan-model.json")
 SVG_PATH = os.path.join(BASE_DIR, "assets", "brand", "entry-floor-plan.svg")
-INDEX_PATH = os.path.join(BASE_DIR, "index.html")
 MANIFEST_PATH = os.path.join(BASE_DIR, "assets", "brand", "manifest.json")
-START_MARKER = "<!-- FLOOR_PLAN_START -->"
-END_MARKER = "<!-- FLOOR_PLAN_END -->"
 
 
 # ==============================================================================
@@ -681,7 +678,7 @@ def generate_svg(m: Dict[str, Any]) -> str:
 # ==============================================================================
 
 def execute_write() -> int:
-    """Generate SVG, update managed block in index.html and record hash in manifest."""
+    """Generate standalone SVG and record its hash in the manifest."""
     with open(MODEL_PATH, "r", encoding="utf-8") as f: model = json.load(f)
 
     is_valid, errors = validate_model(model)
@@ -693,16 +690,6 @@ def execute_write() -> int:
     svg_content = generate_svg(model)
     with open(SVG_PATH, "w", encoding="utf-8") as f: f.write(svg_content)
     print(f"Successfully wrote standalone SVG: {SVG_PATH}")
-
-    if os.path.exists(INDEX_PATH):
-        with open(INDEX_PATH, "r", encoding="utf-8") as f: index_text = f.read()
-        pattern = re.compile(re.escape(START_MARKER) + r".*?" + re.escape(END_MARKER), re.DOTALL)
-        if not pattern.search(index_text):
-            print("ERROR: Could not locate FLOOR_PLAN markers in index.html")
-            return 1
-        replacement = f"{START_MARKER}\n{svg_content.strip()}\n    {END_MARKER}"
-        with open(INDEX_PATH, "w", encoding="utf-8") as f: f.write(pattern.sub(replacement, index_text, count=1))
-        print("Successfully updated inline SVG managed block in index.html")
 
     if os.path.exists(MANIFEST_PATH):
         with open(MANIFEST_PATH, "r", encoding="utf-8") as f: manifest = json.load(f)
@@ -730,7 +717,7 @@ def execute_write() -> int:
 
 
 def execute_check() -> int:
-    """Validate model, regenerated SVG, managed block and manifest hash exactly."""
+    """Validate model, regenerated SVG, standalone consumer and manifest hash exactly."""
     with open(MODEL_PATH, "r", encoding="utf-8") as f: model = json.load(f)
 
     is_valid, errors = validate_model(model)
@@ -749,18 +736,13 @@ def execute_check() -> int:
         print("FAIL: Standalone SVG in assets/brand/entry-floor-plan.svg differs from model")
         return 1
 
-    if not os.path.exists(INDEX_PATH):
-        print(f"FAIL: index.html does not exist: {INDEX_PATH}")
+    review_path = os.path.join(BASE_DIR, "floor-plan.html")
+    if not os.path.exists(review_path):
+        print("FAIL: standalone review page floor-plan.html is missing")
         return 1
-    with open(INDEX_PATH, "r", encoding="utf-8") as f: index_text = f.read()
-
-    match = re.search(re.escape(START_MARKER) + r"(.*?)" + re.escape(END_MARKER), index_text, re.DOTALL)
-    if not match:
-        print("FAIL: Managed block markers not found in index.html")
-        return 1
-
-    if match.group(1).strip() != expected_svg.strip():
-        print("FAIL: Inline SVG managed block in index.html differs from model output")
+    with open(review_path, "r", encoding="utf-8") as f: review_text = f.read()
+    if 'src="assets/brand/entry-floor-plan.svg"' not in review_text:
+        print("FAIL: standalone review page does not display the generated SVG")
         return 1
 
     if not os.path.exists(MANIFEST_PATH):
@@ -774,7 +756,7 @@ def execute_check() -> int:
         print(f"FAIL: Manifest hash mismatch: recorded {recorded_hash} != computed {actual_hash}")
         return 1
 
-    print("PASS: Model validation passed. Standalone SVG, inline managed block, and manifest hash match exactly.")
+    print("PASS: Model validation passed. Standalone SVG, review page reference, and manifest hash match exactly.")
     return 0
 
 
@@ -792,7 +774,7 @@ def execute_validate_only() -> int:
 
 def main():
     parser = argparse.ArgumentParser(description="Deterministic Floor Plan Generator & Validator")
-    parser.add_argument("--write", action="store_true", help="Generate SVG, update index.html managed block and manifest")
+    parser.add_argument("--write", action="store_true", help="Generate standalone SVG and update manifest")
     parser.add_argument("--check", action="store_true", help="Validate model, check SVG and managed block for staleness")
     parser.add_argument("--validate-only", action="store_true", help="Validate model geometry without requiring synced outputs")
     args = parser.parse_args()
