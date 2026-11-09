@@ -472,6 +472,10 @@ def main() -> int:
     html_no_ns = re.sub(r"\sxmlns(?::\w+)?=\"http://www\.w3\.org/[^\"]*\"", "", HTML)
 
     # ---- Semantic structure and navigation ----
+    for asset in ("app.js", "styles.css"):
+        expected = asset + "?v=" + sha256(ROOT / asset).lower()[:12]
+        check('"' + expected + '"' in HTML, f"Cache version must match current {asset}: {expected}")
+
     check('id="entrance"' not in HTML, "Approved 8 November layout opens directly, without the floor-plan entrance.")
     check(lower_html.count("<h1") == 1, "The page must have exactly one h1.")
     check(parser.headings and parser.headings[0] == 1, "The heading sequence must start at h1.")

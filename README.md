@@ -31,6 +31,12 @@ Local browser smoke also exercised the inquiry validation/review/edit/confirm/re
 1440/390/320px with zero overflow or page/network errors. Screenshots in `docs/design/`
 match the approved photo-heading reference. The form remains local-only.
 
+Returning-visitor verification also caught stale cached app.js in the existing review
+tab. The HTML now pins app.js and styles.css with content hashes in their URLs. The
+static gate enforces those hashes; after editing either asset, update its `?v=` value
+to the first 12 hexadecimal characters of its SHA-256. This prevents a new document
+from executing an incompatible cached entrance controller.
+
 ## Historical design (Feedback 1; superseded where noted above)
 
 - **Opening screen: plan-only entrance & oval Enter cursor.** The first screen displays the conceptual Dallas
