@@ -52,17 +52,7 @@ const VIEWPORTS = [
   { width: 390, height: 844 },
   { width: 320, height: 700 },
 ];
-const EXPECTED_GALLERY = [
-  'assets/brief/architectural-model.webp',
-  'assets/brief/sunken-living-room.webp',
-  'assets/brief/hospitality-elevation.webp',
-  'assets/brief/bedroom-terrace.webp',
-  'assets/brief/bedroom-artwork.webp',
-  'assets/brief/bathroom.webp',
-  'assets/brief/restaurant-window.png',
-  'assets/brief/restaurant-booths.png',
-  'assets/brief/restaurant-counter.png',
-];
+const EXPECTED_GALLERY = ["assets/projects/rose-dining.webp", "assets/brief/restaurant-booths.png", "assets/projects/retail-reception.webp", "assets/brief/sunken-living-room.webp", "assets/brief/restaurant-window.png", "assets/brief/bedroom-terrace.webp", "assets/brief/bedroom-artwork.webp", "assets/brief/bathroom.webp", "assets/brief/restaurant-counter.png", "assets/brief/architectural-model.webp", "assets/brief/hospitality-elevation.webp", "assets/projects/chattanooga-moodboard.webp"];
 const PRIVACY_COPY = [
   'This form is a preview. Nothing entered here is sent or stored. To get in touch now, email me directly.',
   'Local preview only. No message will be sent.',
@@ -210,7 +200,7 @@ async function photoHeadingChecks(page, label) {
       pointerEvents:getComputedStyle(cutout).pointerEvents, ariaHidden:cutout.getAttribute('aria-hidden'), viewport:innerWidth };
   });
   check(m.first && m.name==='KING CHINGAYA DESIGN' && m.accessibleName==='King Chingaya Design', `${label}: first content is the photo heading with a live accessible name`,m);
-  check(m.imageLoaded && Math.abs(m.left-m.imageLeft)<1 && Math.abs(m.top-m.imageTop)<1 && Math.abs(m.width-m.imageWidth)<1, `${label}: lettering mask and photograph share one aligned image stage`,m);
+  check(m.imageLoaded && m.imageLeft<m.left && Math.abs(m.imageWidth/m.width-1.1)<.01, `${label}: lettering mask and photograph share one aligned image stage`,m);
   check(Math.abs(m.left)<1 && Math.abs(m.right-m.viewport)<1 && m.textWidth<=m.width+2 && m.textWidth>m.width*.95, `${label}: complete uppercase name and photograph span the viewport`,m);
   check(m.mask==='url(#kc-letter-cutout)' && m.maskHeight<m.baseline && m.pointerEvents==='none' && m.ariaHidden==='true', `${label}: letter cutouts join the image and remain decorative`,m);
   check(m.paper==='#fdfcf9', `${label}: background is the approved lighter warm white`,m.paper);
@@ -222,9 +212,9 @@ async function photoHeadingChecks(page, label) {
       footer:style('footer').backgroundColor, button:style('.solid-button').backgroundColor,
       buttonText:style('.solid-button').color};
   });
-  check(palette.header===palette.paper && palette.headerInk==='rgb(51, 46, 60)', `${label}: white navigation continues the page with ash text`,palette);
-  check(palette.ink==='rgb(51, 46, 60)' && palette.process==='rgb(234, 240, 206)' && palette.services==='rgb(216, 212, 242)' && palette.footer==='rgb(192, 197, 193)' && palette.button==='rgb(68, 56, 80)', `${label}: approved green, lavender, silver and grape reach their components`,palette);
-  check([palette.paper,palette.process,palette.services,palette.footer].every(bg=>contrastRatio(palette.ink,bg)>=4.5) && contrastRatio(palette.buttonText,palette.button)>=4.5, `${label}: body and primary action text retain AA contrast`,palette);
+  check(palette.header===palette.paper && palette.headerInk==='rgb(53, 45, 52)', `${label}: white navigation continues the page with ash text`,palette);
+  check(palette.ink==='rgb(53, 45, 52)' && palette.process==='rgb(229, 232, 223)' && palette.services==='rgb(202, 196, 206)' && palette.footer==='rgb(75, 59, 71)' && palette.button==='rgb(75, 59, 71)', `${label}: approved muted green, lavender and plum reach their components`,palette);
+  check([palette.paper,palette.process,palette.services].every(bg=>contrastRatio(palette.ink,bg)>=4.5) && contrastRatio(palette.buttonText,palette.footer)>=4.5 && contrastRatio(palette.buttonText,palette.button)>=4.5, `${label}: body and primary action text retain AA contrast`,palette);
 
   const headingNumbers=await page.locator('.section-title, summary .row-title').allTextContents();
   check(headingNumbers.every(t=>!/^\s*\d/.test(t)),`${label}: section and process headings have no numeric prefixes`,headingNumbers);
@@ -302,7 +292,7 @@ async function sceneChecks(page, label) {
 
     // Gallery overlays: 9 studies
     const galleryDetails = [];
-    for (let i = 1; i <= 9; i++) {
+    for (let i = 1; i <= 12; i++) {
       const sid = `study-${i}`;
       const fig = document.querySelector(`.study.study-${i}`);
       const link = fig?.querySelector('.study-image');
@@ -381,10 +371,10 @@ async function sceneChecks(page, label) {
   check(sceneData.hero.actors.every((a) => a.bodySourcePx >= 75 && a.bodySourcePx <= 115), `${label}: hero figures are believable adults in source pixels`, sceneData.hero.actors.map((a) => a.bodySourcePx));
 
   // Gallery checks (9 studies)
-  check(sceneData.gallery.length === 9 && sceneData.gallery.every((g) => g.present && g.sceneId === g.sid), `${label}: all 9 gallery studies have scene overlays in a.study-image`);
-  check(sceneData.gallery.every((g) => g.ariaHidden === 'true' && g.aspect === 'xMidYMid meet'), `${label}: gallery overlays are aria-hidden and preserveAspectRatio xMidYMid meet`);
-  check(sceneData.gallery.every((g) => g.viewBoxValid && g.overlayMatchesImage), `${label}: gallery overlays align with photo rasters`);
-  check(sceneData.gallery.every((g) => g.actorCount >= 1), `${label}: every gallery scene has at least 1 actor`);
+  check(sceneData.gallery.length === 12 && sceneData.gallery.every((g) => g.sid === "study-1" ? g.present && g.sceneId === g.sid : !g.present), `${label}: only the orthographic house model has people overlays`);
+  check(sceneData.gallery.filter(g=>g.present).every((g) => g.ariaHidden === 'true' && g.aspect === 'xMidYMid meet'), `${label}: gallery overlays are aria-hidden and preserveAspectRatio xMidYMid meet`);
+  check(sceneData.gallery.filter(g=>g.present).every((g) => g.viewBoxValid && g.overlayMatchesImage), `${label}: gallery overlays align with photo rasters`);
+  check(sceneData.gallery.filter(g=>g.present).every((g) => g.actorCount === 2), `${label}: house model retains its two people`);
   const allGalleryActors = sceneData.gallery.flatMap((g) => g.actors);
   check(allGalleryActors.every((a) => a.metaFound && a.hasSprite && a.hasImage && a.clipPrefixValid && a.clipEvenOdd), `${label}: gallery actors valid with unique clipPath prefixes and evenodd masks`);
   const personsSeen = new Set(allGalleryActors.map((a) => a.person));
@@ -400,7 +390,7 @@ async function siteChecks(page, label, width) {
   // Scenes first, before any other gallery scrolling, so every observer trigger is exercised here rather than as a side effect.
   await sceneChecks(page, label);
 
-  // Scroll through all 9 studies to trigger real reveal/load
+  // Scroll through all twelve studies to trigger real reveal/load
   const studiesCount = await page.locator('.featured-studies .study').count();
   for (let i = 0; i < studiesCount; i++) {
     await page.locator('.featured-studies .study').nth(i).scrollIntoViewIfNeeded();
@@ -419,17 +409,8 @@ async function siteChecks(page, label, width) {
   const images = await page.evaluate(() => [...document.querySelectorAll('img[src]')].filter((i) => !(i.complete && i.naturalWidth > 0)).map((i) => i.getAttribute('src')));
   check(!images.length, `${label}: all images loaded`, images);
 
-  const logoCheck = await page.evaluate(() => {
-    const el = document.querySelector('.site-header .wordmark');
-    return {
-      hasPlaceholder: el?.getAttribute('data-placeholder') === 'logo',
-      label: el?.getAttribute('aria-label'),
-      href: el?.getAttribute('href'),
-    };
-  });
-  check(logoCheck.hasPlaceholder && logoCheck.href === '#top', `${label}: header has logo placeholder linking to #top`, logoCheck);
-  check(logoCheck.label && /King Chingaya Design/i.test(logoCheck.label), `${label}: logo placeholder has accessible home brand label`, logoCheck);
-
+  check(await page.locator('.site-header [data-placeholder]').count() === 0, `${label}: top logo placeholder removed`);
+  check(await page.locator('.kc-footer-logo').evaluate(i=>i.complete && i.naturalWidth>0 && i.alt.includes('King Chingaya')), `${label}: supplied footer logo loads with an accessible name`);
   // Section headings check: approved November unnumbered titles; removed philosophy taglines absent
   const headings = await page.evaluate(() => {
     const titles = [...document.querySelectorAll('.section-title')].map((el) => el.textContent.trim());
@@ -535,7 +516,7 @@ async function checkGalleryLayout(page, label, width) {
     // Uncropped aspect check
     const aspectMatches = imgs.map((img) => {
       const renderedAspect = img.getBoundingClientRect().width / img.getBoundingClientRect().height;
-      const naturalAspect = img.naturalWidth / img.naturalHeight;
+      const naturalAspect = 4 / 5;
       return Math.abs(renderedAspect - naturalAspect) / naturalAspect <= 0.05;
     });
 
@@ -552,41 +533,28 @@ async function checkGalleryLayout(page, label, width) {
     };
   });
 
-  check(gallery.hrefs.length === 9 && JSON.stringify(gallery.hrefs) === JSON.stringify(EXPECTED_GALLERY), `${label}: nine gallery images in order`, gallery.hrefs);
-  check(gallery.loaded.every(Boolean), `${label}: nine gallery images loaded`, gallery.loaded);
-  check(gallery.overlaps.every((o) => o.ratio <= 0.15), `${label}: gallery images overlap only slightly (<= 15%)`, gallery.overlaps);
+  check(gallery.hrefs.length === 12 && JSON.stringify(gallery.hrefs) === JSON.stringify(EXPECTED_GALLERY), `${label}: twelve gallery images in order`, gallery.hrefs);
+  check(gallery.loaded.every(Boolean), `${label}: twelve gallery images loaded`, gallery.loaded);
+  check(gallery.overlaps.length === 0, `${label}: gallery images are separated by white gutters`, gallery.overlaps);
   check(!gallery.captionHits.length, `${label}: no image covers another study's caption`, gallery.captionHits);
   check(!gallery.captionCaptionHits.length, `${label}: no caption covers another study's caption`, gallery.captionCaptionHits);
-  check(gallery.aspectMatches.every(Boolean), `${label}: uncropped image aspect ratio preserved`, gallery.aspectMatches);
-  if (width >= 768) {
-    check(gallery.uniqueLefts >= 3, `${label}: varied positions and whitespace across gallery studies`, { uniqueLefts: gallery.uniqueLefts });
-  }
-  if (width >= 1024) {
-    const cluster = await page.evaluate(() => {
-      const s7 = document.querySelector('.study-7')?.getBoundingClientRect();
-      const s8 = document.querySelector('.study-8')?.getBoundingClientRect();
-      const s9 = document.querySelector('.study-9')?.getBoundingClientRect();
-      if (!s7 || !s8 || !s9) return null;
-      return {
-        s7Left: s7.left, s8Left: s8.left,
-        s7Top: s7.top, s8Top: s8.top,
-        s9Top: s9.top, s7Bottom: s7.bottom, s8Bottom: s8.bottom,
-        s9Width: s9.width, s7Width: s7.width,
-        s7s8SideBySide: s7.bottom > s8.top && s8.bottom > s7.top,
-        s8Offset: s8.top > s7.top,
-        s9Underneath: s9.top >= Math.min(s7.bottom, s8.bottom) - 80,
-      };
-    });
-    if (cluster) {
-      check(cluster.s7s8SideBySide && cluster.s8Offset, `${label}: restaurant views (studies 7 & 8) side by side with vertical offset`, cluster);
-      check(cluster.s9Underneath, `${label}: restaurant counter (study 9) positioned underneath cluster`, cluster);
-    }
-  }
+  check(gallery.aspectMatches.every(Boolean), `${label}: uniform 4:5 gallery frames; viewer retains originals`, gallery.aspectMatches);
+  const layout = await page.locator('#kc-gallery-track').evaluate(t=>{const c=t.firstElementChild.getBoundingClientRect(), gap=parseFloat(getComputedStyle(t).gap);return {count:(t.clientWidth+gap)/(c.width+gap),gap};});
+  check(width>900 ? Math.abs(layout.count-3)<.01 : width>650 ? Math.abs(layout.count-2)<.01 : layout.count>1 && layout.count<1.3, `${label}: three desktop images, two tablet, swipe preview on phone`, layout);
+  check(layout.gap>=18, `${label}: generous white gallery gaps`,layout);
+  await page.locator('#kc-gallery-track').evaluate(t=>t.scrollTo({left:0,behavior:'instant'}));
+  await page.getByRole('button',{name:'Next gallery images',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('#kc-gallery-track').scrollLeft>50);
+  check(await page.locator('#kc-gallery-prev').isEnabled(),`${label}: next advances gallery and enables previous`);
+  await page.getByRole('button',{name:'Previous gallery images',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('#kc-gallery-track').scrollLeft<2);
+  check(await page.locator('#kc-gallery-prev').isDisabled(),`${label}: previous restores first gallery frame`);
+  check(await page.locator('.site-header').evaluate(e=>Math.abs(e.getBoundingClientRect().top)<1),`${label}: header stays visible while scrolling`);
   const captionColor = await page.evaluate(() => {
     const el = document.querySelector('.study figcaption');
     return el ? getComputedStyle(el).color : null;
   });
-  check(captionColor === 'rgb(51, 46, 60)', `${label}: gallery captions use shadow grey`, captionColor);
+  check(captionColor === 'rgb(53, 45, 52)', `${label}: gallery captions use shadow grey`, captionColor);
 
   const arrowCheck = await page.evaluate(() => {
     const btn = document.querySelector('.image-open');
@@ -698,11 +666,11 @@ async function footerChecks(page, label) {
     };
   });
   note(label, { footer: f });
-  check(f.text === 'King Chingaya Design' && !f.ariaHidden, `${label}: footer mark is exposed live text`, f.text);
-  check(f.wrapOverflow === 'hidden' && f.textBottom > f.wrapBottom + 1 && f.textTop >= f.wrapTop - 1, `${label}: footer mark is clipped at the bottom only`, { wrapTop: f.wrapTop, wrapBottom: f.wrapBottom, textTop: f.textTop, textBottom: f.textBottom });
+  check(f.text === 'KING CHINGAYA DESIGN' && !f.ariaHidden, `${label}: footer mark is exposed live text`, f.text);
+  check(f.wrapOverflow === 'visible' && f.textBottom <= f.wrapBottom + 1 && f.textTop >= f.wrapTop - 1, `${label}: footer mark remains fully visible`, { wrapTop: f.wrapTop, wrapBottom: f.wrapBottom, textTop: f.textTop, textBottom: f.textBottom });
   check(f.lines === 1 && f.glyphLeft >= -1 && f.glyphRight <= f.vw + 1, `${label}: footer mark is one line within the viewport`, { lines: f.lines, left: f.glyphLeft, right: f.glyphRight, vw: f.vw });
   check(f.glyphWidth >= 0.75 * f.vw, `${label}: footer mark stretches across the page`, { width: f.glyphWidth, vw: f.vw });
-  check(f.colours[0] !== f.colours[1], `${label}: footer mark uses two shades`, f.colours);
+  check(f.colours.every(c=>c==='rgb(253, 252, 249)'), `${label}: footer mark is white on dark plum`, f.colours);
   check(f.innerBottom <= f.wrapTop + 1, `${label}: contact/nav block sits above the mark`, { innerBottom: f.innerBottom, wrapTop: f.wrapTop });
   const hidden = f.items.filter((i) => !i.inViewportX || !i.insideFooter || !i.aboveMark || i.notOverlapped === false);
   check(f.items.length >= 5 && !hidden.length, `${label}: footer contact, nav and copyright fully visible and unobstructed`, hidden.length ? hidden : f.items.length);
@@ -846,25 +814,27 @@ async function lightboxChecks(page, label, exhaustiveKeyboard) {
     };
   });
   await page.waitForFunction(() => document.querySelector('#study-viewer').open);
-  check(await count() === '1 / 9', `${label}: viewer opens at 1 / 9`, await count());
+  check(await count() === '1 / 12', `${label}: viewer opens at 1 / 12`, await count());
   await shot(page, `viewer-${label}`);
   await page.click('#viewer-prev');
-  check(await count() === '9 / 9', `${label}: Previous from 1 wraps to 9`, await count());
+  check(await count() === '12 / 12', `${label}: Previous from 1 wraps to 12`, await count());
   await page.click('#viewer-next');
-  check(await count() === '1 / 9', `${label}: Next from 9 wraps to 1`, await count());
-  for (let n = 1; n <= 9; n++) {
+  check(await count() === '1 / 12', `${label}: Next from 12 wraps to 1`, await count());
+  for (let n = 1; n <= 12; n++) {
     if (n > 1) await page.click('#viewer-next');
     await page.waitForFunction(() => { const i = document.querySelector('#viewer-image'); return i.complete && i.naturalWidth > 0; }, null, { timeout: 8000 }).catch(() => {});
     const state = await viewerState();
-    const expectedScene = SCENE_BY_ID[`study-${n}`];
-    check(await count() === `${n} / 9` && state.src === EXPECTED_GALLERY[n - 1] && state.loaded && state.alt.trim().length > 0, `${label}: viewer shows study ${n} / 9`, { count: await count(), ...state });
-    check(state.hasOverlay && state.sceneId === `study-${n}`, `${label}: viewer study ${n} has cloned scene overlay for study-${n}`, { hasOverlay: state.hasOverlay, sceneId: state.sceneId });
+    const expectedScene = SCENES.scenes.find(s=>s.source===EXPECTED_GALLERY[n-1] && s.id==="study-1");
+    check(await count() === `${n} / 12` && state.src === EXPECTED_GALLERY[n - 1] && state.loaded && state.alt.trim().length > 0, `${label}: viewer shows study ${n} / 12`, { count: await count(), ...state });
+    check(Boolean(expectedScene) === state.hasOverlay, `${label}: viewer study ${n} has people only when showing the model`, { hasOverlay: state.hasOverlay, sceneId: state.sceneId });
+    if (expectedScene) {
     check(state.aspect === 'xMidYMid meet' && state.ariaHidden === 'true' && state.active, `${label}: viewer study ${n} overlay uses xMidYMid meet, aria-hidden, and scene-active`, { aspect: state.aspect, ariaHidden: state.ariaHidden, active: state.active });
     check(state.actorCount === expectedScene.actors.length, `${label}: viewer study ${n} overlay has ${expectedScene.actors.length} actors`, { actors: state.actorCount });
+    }
     check(state.allIdsPrefixed && state.allClipsPrefixed, `${label}: viewer study ${n} clip IDs rewritten with viewer- prefix without collision`, { allIds: state.allIdsPrefixed, allClips: state.allClipsPrefixed });
   }
   await page.click('#viewer-next');
-  check(await count() === '1 / 9', `${label}: Next from 9 wraps to 1 (after full pass)`, await count());
+  check(await count() === '1 / 12', `${label}: Next from 12 wraps to 1 (after full pass)`, await count());
   await page.keyboard.press('Escape');
   await page.waitForTimeout(150);
   const closedCheck = await page.evaluate(() => ({
@@ -875,13 +845,13 @@ async function lightboxChecks(page, label, exhaustiveKeyboard) {
   check(!closedCheck.open && closedCheck.leftoverOverlays === 0 && closedCheck.focusedOpener, `${label}: Escape closes viewer, removes cloned overlay, and restores focus to opener`, closedCheck);
 
   if (exhaustiveKeyboard) {
-    for (let n = 1; n <= 9; n++) {
+    for (let n = 1; n <= 12; n++) {
       const link = page.locator('[data-lightbox]').nth(n - 1);
       await link.focus();
       await page.keyboard.press('Enter');
       await page.waitForFunction(() => document.querySelector('#study-viewer').open, null, { timeout: 3000 }).catch(() => {});
       const openState = await viewerState();
-      check(await count() === `${n} / 9` && openState.hasOverlay && openState.sceneId === `study-${n}` && openState.active, `${label}: study ${n} opens from the keyboard with replaying scene overlay`, { count: await count(), ...openState });
+      check(await count() === `${n} / 12` && openState.src === EXPECTED_GALLERY[n-1] && (EXPECTED_GALLERY[n-1].includes("architectural-model") ? openState.hasOverlay && openState.active : !openState.hasOverlay), `${label}: study ${n} opens from the keyboard with the correct image and people state`, { count: await count(), ...openState });
       await page.keyboard.press('Escape');
       await page.waitForTimeout(100);
       const keyboardClosed = await page.evaluate((i) => ({
@@ -955,30 +925,30 @@ async function inquiryChecks(context) {
 async function sceneVisibilityChecks() {
     const context = await newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
     const page = await openPage(context); await waitSiteReady(page);
-    const study = page.locator('.study-7 .study-image');
+    const study = page.locator('.study-1 .study-image');
     const reserved = await study.locator('img').evaluate(img=>({height:img.getBoundingClientRect().height,width:img.getBoundingClientRect().width,w:Number(img.getAttribute('width')),h:Number(img.getAttribute('height')),loaded:img.complete}));
-    check(reserved.height>0 && Math.abs(reserved.height-reserved.width*reserved.h/reserved.w)<1, 'gallery loading: declared image dimensions reserve space before lazy decode',reserved);
+    check(reserved.height>0 && Math.abs(reserved.height-reserved.width*5/4)<1, 'gallery loading: declared image dimensions reserve space before lazy decode',reserved);
     await study.scrollIntoViewIfNeeded();
     await page.waitForFunction(()=>{
-      const scene=document.querySelector('.study-7 .scene-overlay'), animations=scene.getAnimations({subtree:true});
+      const scene=document.querySelector('.study-1 .scene-overlay'), animations=scene.getAnimations({subtree:true});
       return !scene.classList.contains('scene-paused') && animations.length===4 && animations.every(a=>a.playState==='running' && a.currentTime>0);
     },null,{timeout:850});
     const sample = () => page.evaluate(() => {
-      const overlay = document.querySelector('.study-7 .scene-overlay');
+      const overlay = document.querySelector('.study-1 .scene-overlay');
       return { paused: overlay.classList.contains('scene-paused'), active: overlay.classList.contains('scene-active'),
         animations: overlay.getAnimations({subtree:true}).map(a=>({name:a.animationName,time:a.currentTime,state:a.playState,delay:a.effect.getTiming().delay,duration:a.effect.getTiming().duration})) };
     });
     const visible=await sample();
-    check(visible.active && !visible.paused && visible.animations.every(a=>a.state==='running'), 'scene visibility: visible café take starts and runs',visible);
+    check(visible.active && !visible.paused && visible.animations.every(a=>a.state==='running'), 'scene visibility: visible house-model take starts and runs',visible);
     const frames=visible.animations.filter(a=>a.name==='scene-frames');
-    check(frames.length===2 && frames[0].delay!==frames[1].delay && frames[0].duration!==frames[1].duration && frames.every(a=>a.delay+a.duration<=8801), 'scene pacing: café actors have distinct starts and durations with a finite shared budget',frames);
+    check(frames.length===2 && frames[0].delay!==frames[1].delay && frames[0].duration!==frames[1].duration && frames.every(a=>a.delay+a.duration<=8801), 'scene pacing: house-model actors have distinct starts and durations with a finite shared budget',frames);
     await page.locator('footer').scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
     const hidden=await sample(); await page.waitForTimeout(250); const held=await sample();
     check(hidden.paused && held.animations.every((a,i)=>a.state==='paused' && Math.abs(a.time-hidden.animations[i].time)<30), 'scene visibility: offscreen take pauses in place', {hidden,held});
     await study.scrollIntoViewIfNeeded();
     // Wait for an actual composited advance after the observer resumes playback.
     await page.waitForFunction(times => {
-      const overlay=document.querySelector('.study-7 .scene-overlay');
+      const overlay=document.querySelector('.study-1 .scene-overlay');
       const animations=overlay.getAnimations({subtree:true});
       return !overlay.classList.contains('scene-paused') && animations.length===times.length &&
         animations.every((a,i)=>a.playState==='running' && a.currentTime>times[i]);
@@ -1369,7 +1339,7 @@ try {
         `${label}: hero actors rest at END position without JS`, nojsHero.actorData);
       check(nojsHero.actorData.every((a) => a.actualRestX !== null && Math.abs(a.actualRestX - a.expectedRestX) < 1),
         `${label}: hero actors rest on LAST frame (seated rest pose) without JS`, nojsHero.actorData);
-      check(await page.locator('[data-lightbox][href]').count() === 9, `${label}: nine gallery links remain plain links`);
+      check(await page.locator('[data-lightbox][href]').count() === 12, `${label}: twelve gallery links remain plain links`);
       check(await page.locator('#form-fields').getAttribute('disabled') !== null && await page.locator('#form-fields button[type=submit]').isDisabled(), `${label}: form is disabled without JS`);
       check(await page.locator('#inquiry-form .preview-note').first().isVisible(), `${label}: no-JS form note visible`);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth).catch(() => null);

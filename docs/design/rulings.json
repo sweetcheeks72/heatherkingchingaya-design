@@ -20,11 +20,12 @@
     },
     {
       "id": "editorial-layout-20261108",
-      "status": "OPEN",
+      "status": "APPROVED",
       "askedIn": "editorial-layout.html",
-      "selected": null,
-      "appliedAt": null,
-      "scope": "User requests 20:14\u201320:18: block headings, three-image carousel, sticky header, zoom hero, alternating image/copy, dark footer, remove interior people. Preview awaiting layout approval."
+      "selected": "A",
+      "appliedAt": "2026-11-08T20:44:00-06:00",
+      "scope": "Approved editorial layout, locally applied. Conflicting prior layout checks replaced under explicit user approval.",
+      "chosenOn": "2026-11-08"
     }
   ],
   "rulings": [
@@ -46,6 +47,12 @@
       "source": "User: Use this direction (Recommended)",
       "decision": "Approve brand-direction A and replace conflicting prior colors and mixed-case mask expectations",
       "appliedAt": "2026-11-08T20:12:00-06:00"
+    },
+    {
+      "date": "2026-11-08",
+      "source": "User: Use this layout (Recommended), followed by direct project-image, logo and palette instructions",
+      "decision": "Apply editorial A; twelve-image gallery with three new ZIP selections; remove top placeholder; supplied logo in footer; updated muted palette. Prior palette superseded.",
+      "appliedAt": "2026-11-08T20:44:00-06:00"
     }
   ]
 }

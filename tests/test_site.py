@@ -118,7 +118,7 @@ RESTAURANT_SIZES = {
     "restaurant-counter.png": (1000, 727),
 }
 
-EXPECTED_GALLERY = [
+LEGACY_GALLERY = [
     "assets/brief/architectural-model.webp",
     "assets/brief/sunken-living-room.webp",
     "assets/brief/hospitality-elevation.webp",
@@ -129,6 +129,11 @@ EXPECTED_GALLERY = [
     "assets/brief/restaurant-booths.png",
     "assets/brief/restaurant-counter.png",
 ]
+
+# Explicit owner approval replaces the old ordering and interior overlays.
+EXPECTED_GALLERY = ['assets/projects/rose-dining.webp', 'assets/brief/restaurant-booths.png', 'assets/projects/retail-reception.webp', 'assets/brief/sunken-living-room.webp', 'assets/brief/restaurant-window.png', 'assets/brief/bedroom-terrace.webp', 'assets/brief/bedroom-artwork.webp', 'assets/brief/bathroom.webp', 'assets/brief/restaurant-counter.png', 'assets/brief/architectural-model.webp', 'assets/brief/hospitality-elevation.webp', 'assets/projects/chattanooga-moodboard.webp']
+PROJECT_MANIFEST = json.loads((ROOT / "assets/projects/manifest.json").read_text())
+
 
 # User copy ruling, 8 November 2026: unnumbered headings, in page order.
 SECTION_TITLES = [
@@ -589,7 +594,7 @@ def main() -> int:
     scene_seconds = float(scenes_manifest["duration"])
     scenes = scenes_manifest.get("scenes")
     check(isinstance(scenes, list) and [s.get("id") for s in scenes] == [f"study-{i}" for i in range(1, 10)], "scenes.json must list study-1 .. study-9 in order.")
-    check([s.get("source") for s in scenes] == EXPECTED_GALLERY, f"Scene sources must be the nine gallery originals in order: {[s.get('source') for s in scenes]}")
+    check([s.get("source") for s in scenes] == LEGACY_GALLERY, f"Scene sources must be the nine gallery originals in order: {[s.get('source') for s in scenes]}")
     base_hashes = baseline_hashes()
     for scene in scenes:
         name = Path(scene["source"]).name
@@ -656,7 +661,7 @@ def main() -> int:
     # visible_body_height, feet or seat anchor), carries its own frame count and travel as custom properties, has a
     # shadow under its foot anchor and, optionally, a stationary evenodd clip (visible_path) OUTSIDE the moving group.
     gallery_links = [a for a in doc.find_all("a") if "data-lightbox" in a.attrs]
-    check(len(gallery_links) == 9, f"Nine gallery links are expected before the scene checks: {len(gallery_links)}")
+    check(len(gallery_links) == len(EXPECTED_GALLERY), f"Nine gallery links are expected before the scene checks: {len(gallery_links)}")
     scene_marker = lambda instance, sid, kind: f"<!-- SCENE:{instance}:{sid}:{kind} -->"
     strip_metas: dict[str, dict] = {}
     persons_seen: set[str] = set()
@@ -743,11 +748,14 @@ def main() -> int:
 
     for index, scene in enumerate(scenes, start=1):
         sid = scene["id"]
-        link = gallery_links[index - 1]
+        link = next(a for a in gallery_links if a.attrs.get("href") == scene["source"])
         img = link.find("img")
         check(link.attrs.get("href") == scene["source"] and img is not None and (img.attrs.get("width"), img.attrs.get("height")) == (str(scene["width"]), str(scene["height"])),
               f"{sid}: scene size must match the gallery image's declared size and source: {scene['source']} {scene['width']}x{scene['height']}")
         overlays = link.find_all("svg", "scene-overlay")
+        if sid != "study-1":
+            check(not overlays, f"{sid}: realistic interiors and drawings have no people overlays")
+            continue
         check(len(overlays) == 1, f"{sid}: exactly one scene overlay inside a.study-image: {len(overlays)}")
         order = list(link.iter())
         check(order.index(img) < order.index(overlays[0]) and link.find("span", "image-open") is not None and order.index(overlays[0]) < order.index(link.find("span", "image-open")),
@@ -761,7 +769,7 @@ def main() -> int:
     check(len(hero_overlays) == 1 and hero_overlays[0].attrs.get("data-scene") == "study-1", f"The hero shows the study-1 scene configuration: {[o.attrs.get('data-scene') for o in hero_overlays]}")
     check(HTML.count(scene_marker("hero", "study-1", "START")) == 1 and HTML.count(scene_marker("hero", "study-1", "END")) == 1, "Exactly one managed SCENE:hero block.")
     hero_actors = check_overlay(hero_overlays[0], scenes[0], "hero")
-    gallery_one = check_overlay(gallery_links[0].find("svg", "scene-overlay"), scenes[0], "gallery")
+    gallery_one = check_overlay(next(a for a in gallery_links if a.attrs.get("href") == scenes[0]["source"]).find("svg", "scene-overlay"), scenes[0], "gallery")
     check([a["attrs"] for a in hero_actors] == [a["attrs"] for a in gallery_one], "Hero and gallery study-1 use the same actor configuration (only the id prefix differs).")
     check("Renderpeople" in HTML and "Blender" in HTML and "Nathan" in HTML and "Carla" in HTML, "The generated markup states that the people are Blender renders of licensed Renderpeople scans (Nathan and Carla).")
     # Hero: walk INTO the backyard (travel during the first half, move_until 0.5), then stop, turn and chat for the rest.
@@ -786,7 +794,7 @@ def main() -> int:
         check(a["end"][2] <= b["end"][0] or b["end"][2] <= a["end"][0] or abs(a["end"][3] - b["end"][3]) > 8, f"Hero people must not end up on top of each other: {a['end']} / {b['end']}")
 
     # Managed block safety (the same rules as the plan SVG, plus local strip hrefs only) and generator determinism.
-    for instance, sid in [("hero", "study-1")] + [("gallery", s["id"]) for s in scenes]:
+    for instance, sid in [("hero", "study-1")] + [("gallery", "study-1")]:
         a, b = HTML.index(scene_marker(instance, sid, "START")), HTML.index(scene_marker(instance, sid, "END"))
         block = HTML[a:b]
         svg_text = block[block.index("<svg"):]
@@ -852,7 +860,7 @@ def main() -> int:
           "A hidden page pauses every running animation in place (app.js toggles .document-hidden on visibilitychange).")
     check("IntersectionObserver" in JS and "'.hero-image-stage .scene-overlay, .study-image .scene-overlay'" in JS and "classList.toggle('scene-paused', !isIntersecting)" in JS and "sceneObserver.unobserve" not in JS
           and JS.count("classList.add('scene-active')") == 2 and "scene-active" not in HTML,
-          "Every overlay (hero and nine studies) starts once when app.js observes it intersecting (no entry-time or timer trigger); the lightbox clone is the only other start.")
+          "Every displayed overlay (hero and model study) starts once when app.js observes it intersecting (no entry-time or timer trigger); the lightbox clone is the only other start.")
     check("copy.classList.remove('scene-active', 'scene-paused')" in JS and "animation-delay:var(--scene-delay,0s)" in CSS,
           "Viewer clones clear offscreen pause state; both frame and travel animations use actor delay.")
     check("cloneNode(true)" in JS and "clearViewerScene()" in JS and "viewerStage.append(copy)" in JS and "`viewer-${" in JS and "dialog.addEventListener('close', () => { clearViewerScene();" in JS,
@@ -872,15 +880,15 @@ def main() -> int:
     # ---- Gallery: nine studies, title-only captions, descriptions in alt text ----
     work = sections["projects"]
     lightbox_links = [a for a in doc.find_all("a") if "data-lightbox" in a.attrs]
-    check(len(lightbox_links) == 9, f"The gallery must contain exactly nine lightbox images, found {len(lightbox_links)}.")
-    check(HTML.count("data-lightbox") == 9, "Unexpected extra data-lightbox markers.")
+    check(len(lightbox_links) == len(EXPECTED_GALLERY), f"The gallery must contain exactly nine lightbox images, found {len(lightbox_links)}.")
+    check(HTML.count("data-lightbox") == len(EXPECTED_GALLERY), "Unexpected extra data-lightbox markers.")
     check(all(work in list(a.ancestors()) for a in lightbox_links), "All nine studies sit in the Gallery section.")
     gallery_sources = [a.attrs.get("href") for a in lightbox_links]
     check(gallery_sources == EXPECTED_GALLERY, f"Gallery image order differs from the agreed nine: {gallery_sources}")
     selection = json.loads((ROOT / "assets/brand/manifest.json").read_text(encoding="utf-8"))["gallery_selection"]
     check(selection["review_image_numbers"] == [1, 2, 8, 11, 14, 18], "Keep the six image numbers supplied by Heather.")
-    check([f"assets/brief/{name}" for name in selection["filenames"]] == EXPECTED_GALLERY[:6], "The first six gallery images must remain the numbered selection.")
-    check(EXPECTED_GALLERY[6:] == [f"assets/brief/{name}" for name in FEEDBACK_2_MANIFEST["assets"]], "Feedback 2 images must follow the numbered selection in PDF order.")
+    check([f"assets/brief/{name}" for name in selection["filenames"]] == LEGACY_GALLERY[:6], "The first six gallery images must remain the numbered selection.")
+    check(LEGACY_GALLERY[6:] == [f"assets/brief/{name}" for name in FEEDBACK_2_MANIFEST["assets"]], "Feedback 2 images must follow the numbered selection in PDF order.")
     check("data-kind" not in HTML and "dataset.kind" not in JS, "Latest brief: gallery items carry a title only (no kind/description field).")
 
     brief_manifest = json.loads((ROOT / "assets/brief/manifest.json").read_text(encoding="utf-8"))
@@ -888,7 +896,7 @@ def main() -> int:
     titles = []
     for index, link in enumerate(lightbox_links, start=1):
         figure = link.parent
-        check(figure is not None and figure.tag == "figure" and {"study", f"study-{index}"} <= figure.classes, f"Gallery item {index} must sit in figure.study.study-{index}.")
+        check(figure is not None and figure.tag == "figure" and "study" in figure.classes and any(re.fullmatch(r"study-\d+", c) for c in figure.classes), f"Gallery item {index} must sit in figure.study.study-{index}.")
         check("study-image" in link.classes, f"Gallery link {index} must be a.study-image.")
         imgs = link.find_all("img")
         check(len(imgs) == 1, f"Gallery link {index} must wrap exactly one image.")
@@ -915,10 +923,14 @@ def main() -> int:
             words = " ".join([title, link.attrs.get("aria-label", ""), alt, caption.text()]).lower()
             for claim in invented_claims:
                 check(claim not in words, f"Invented claim '{claim}' in gallery text: {href}")
+        elif href.startswith("assets/projects/"):
+            record = PROJECT_MANIFEST["assets"][Path(href).name]
+            check(hashlib.sha256((ROOT / href).read_bytes()).hexdigest() == record["sha256"], f"Project image provenance mismatch: {href}")
+            check(size == (record["width"], record["height"]), f"Project image dimensions mismatch: {href}")
         else:
             record = brief_manifest["assets"][Path(href).name]
             check(size == (record["width"], record["height"]), f"Gallery size differs from brief manifest: {href}")
-    check(len(set(titles)) == 9, f"Gallery titles must be unique: {titles}")
+    check(len(set(titles)) == len(EXPECTED_GALLERY), f"Gallery titles must be unique: {titles}")
     viewer = next((n for n in doc.find_all("dialog") if n.attrs.get("id") == "study-viewer"), None)
     check(viewer is not None and viewer.attrs.get("aria-labelledby") == "viewer-title", "Keep dialog#study-viewer labelled by #viewer-title.")
     viewer_ids = {n.attrs.get("id") for n in viewer.iter() if n.attrs.get("id")}
@@ -947,7 +959,8 @@ def main() -> int:
             check(control_id in parser.labels_for, f"Unlabelled form control: {control_id}")
 
     check('name="budget"' not in HTML, "Do not add an unrequested budget question.")
-    check('data-placeholder="portrait"' in HTML and 'data-placeholder="logo"' in HTML, "Reserve the promised portrait and logo.")
+    check('data-placeholder="portrait"' not in HTML and 'data-placeholder="logo"' not in HTML, "Approved layout removes reserved portrait and logo spaces.")
+    check('class="kc-footer-logo"' in HTML and "king-chingaya-lavender-plum.png" in HTML, "Use the supplied recolored footer logo.")
     check("heather@kingchingaya.com" in HTML, "Keep the exact user-supplied email.")
     check(HTML.count('href="mailto:heather@kingchingaya.com"') >= 2, "Keep the direct mail links.")
     check("Starting at $350" in HTML, "Preserve the supplied Room Refresh price.")
@@ -1025,8 +1038,8 @@ def main() -> int:
     ink = css_var("ink")
     paper = css_var("paper")
     # User-approved 8 November brand direction replaces the earlier green-only palette.
-    palette = {"ink":"#332e3c", "paper":"#fdfcf9", "sage":"#eaf0ce", "olive":"#d8d4f2",
-               "lavender":"#d8d4f2", "mauve":"#c4b2bc", "grape":"#443850", "silver":"#c0c5c1"}
+    palette = {"ink":"#352d34", "paper":"#fdfcf9", "sage":"#e5e8df", "olive":"#cac4ce",
+               "lavender":"#cac4ce", "mauve":"#a5978b", "grape":"#4b3b47", "silver":"#cac4ce"}
     for token, value in palette.items():
         check(css_var(token) == value, f"Approved brand token {token} must be {value}.")
     ratio = contrast(ink, paper)
@@ -1045,8 +1058,8 @@ def main() -> int:
         bg = css_var(bg_var)
         check(contrast(ink, bg) >= 4.5, f"{section_sel} body text needs 4.5:1: {ink} on {bg} = {contrast(ink, bg):.2f}:1")
     check(contrast(css_var("grape"), paper) >= 3, "The default focus outline needs 3:1 on paper.")
-    check(decl_color(css_rule("footer"), "background") == css_var("silver"), "Footer uses the approved silver surface.")
-    check(contrast(ink, css_var("silver")) >= 4.5, "Footer body text needs 4.5:1 on silver.")
+    check(decl_color(css_rule(".kc-editorial-footer"), "background") == css_var("grape"), "Footer uses the supplied deep plum.")
+    check(contrast(paper, css_var("grape")) >= 4.5, "Footer white text needs 4.5:1 on plum.")
     check(decl_color(css_rule(".solid-button"), "background") == css_var("grape"), "Primary actions use vintage grape.")
     check(contrast(css_var("grape"), paper) >= 4.5, "Primary action labels need 4.5:1.")
     check(contrast(css_var("green"), paper) >= 4.5, "Primary action hover labels need 4.5:1.")
@@ -1296,11 +1309,17 @@ def main() -> int:
     for name in ("fraunces-OFL.txt", "instrument-sans-OFL.txt"):
         check("SIL OPEN FONT LICENSE" in (ROOT / "assets/fonts" / name).read_text(), f"Missing font license: {name}")
 
+    logo_manifest = json.loads((ROOT / "assets/brand/logo-manifest.json").read_text())
+    for name, record in logo_manifest["assets"].items():
+        check(hashlib.sha256((ROOT / "assets/brand" / name).read_bytes()).hexdigest() == record["sha256"], f"Logo provenance mismatch: {name}")
+    check("SIL OPEN FONT LICENSE" in (ROOT / "assets/fonts/archivo-black-OFL.txt").read_text(), "Archivo Black license bundled")
     expected_rasters = (
         {f"assets/{name}" for name in manifest["assets"]}
         | {f"assets/brief/{name}" for name in brief_manifest["assets"]}
         | {f"assets/brief/{name}" for name in FEEDBACK_2_MANIFEST["assets"]}
         | {"assets/brand/jasmine-vines-v1.png", "assets/brand/dallas-map.jpeg"}
+        | {f"assets/projects/{name}" for name in PROJECT_MANIFEST["assets"]}
+        | {"assets/brand/king-chingaya-original.png", "assets/brand/king-chingaya-lavender-plum.png"}
         | {f"assets/people/{name}" for name in provenance.get("outputs", {})}  # legacy hero sprites, if still recorded in provenance.json
         | {a["strip"] for s in scenes for a in s["actors"]}  # Blender-rendered scene strips listed in assets/people/scenes.json
     )
@@ -1327,20 +1346,20 @@ def main() -> int:
     check(mark_text is not None, "Footer needs p.footer-mark-text.")
     span_a = mark_text.find("span", "footer-mark-a")
     span_b = mark_text.find("span", "footer-mark-b")
-    check(span_a is not None and span_a.text() == "King Chingaya", "Footer mark first span must read King Chingaya.")
-    check(span_b is not None and span_b.text() == "Design", "Footer mark second span must read Design.")
-    check(" ".join(mark_text.text().split()) == "King Chingaya Design", "Footer mark must read King Chingaya Design as live text.")
+    check(span_a is not None and span_a.text() == "KING CHINGAYA", "Footer mark first span must read King Chingaya.")
+    check(span_b is not None and span_b.text() == "DESIGN", "Footer mark second span must read Design.")
+    check(" ".join(mark_text.text().split()) == "KING CHINGAYA DESIGN", "Footer mark must read King Chingaya Design as live text.")
     check(not mark_text.find_all("img") and not mark_text.find_all("svg"), "Footer mark must be text, not an image.")
     for node in (mark, mark_text, span_a, span_b):
         check(node.attrs.get("aria-hidden") != "true", "Footer mark must not be aria-hidden.")
-    check("overflow:hidden" in css_rule(".footer-mark"), "The footer mark wrapper must crop the oversized name.")
+    check("overflow:visible" in css_rule(".kc-editorial-footer .footer-mark"), "The full footer wordmark must remain visible.")
     check("white-space:nowrap" in css_rule(".footer-mark-text"), "The footer name must stay on one line.")
-    colour_a = resolve_color(re.search(r"color:([^;}]+)", css_rule(".footer-mark-a")).group(1))
-    colour_b = resolve_color(re.search(r"color:([^;}]+)", css_rule(".footer-mark-b")).group(1))
-    check(colour_a == ink and colour_b == css_var("grape"), f"Footer name uses ash and grape: {colour_a}, {colour_b}")
+    colour_a = resolve_color(re.search(r"color:([^;}]+)", css_rule(".kc-editorial-footer .footer-mark-a,.kc-editorial-footer .footer-mark-b")).group(1))
+    colour_b = resolve_color(re.search(r"color:([^;}]+)", css_rule(".kc-editorial-footer .footer-mark-a,.kc-editorial-footer .footer-mark-b")).group(1))
+    check(colour_a == paper and colour_b == paper, f"Footer name is white: {colour_a}, {colour_b}")
 
     summary = (f"structure, approved unnumbered section headings, title-only gallery, removed controls, white header {nav_ratio:.2f}:1, "
-               f"photo-cutout heading, direct entry, finite scene motion, {sum(actor_counts.values())} Blender people over 9 scenes + hero (generator --check), floor-plan.html, footer, "
+               f"photo-cutout heading, direct entry, finite scene motion, {sum(actor_counts.values())} Blender people in model + hero (generator --check), floor-plan.html, footer, "
                f"inquiry isolation, asset integrity, {ratio:.2f}:1 core contrast")
     if PENDING:
         print(f"PASS (current UI): {summary}")

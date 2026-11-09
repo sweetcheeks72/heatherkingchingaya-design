@@ -1,0 +1,12 @@
+{
+  "source": "King Chingaya Design_logo.png, supplied by owner on 8 November 2026",
+  "edit": "Built-in imagegen recolor, lavender grey and ashy plum; original preserved.",
+  "assets": {
+    "king-chingaya-original.png": {
+      "sha256": "2e0ba4400150647cb76bb3a767cb7c71641620ac0e7ce59077ec1ea5a2415be6"
+    },
+    "king-chingaya-lavender-plum.png": {
+      "sha256": "5833712668ebb49c03aef1de8db8fd84e7468511d019a4b3a19a813c50971582"
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "source_archive": "Project Images-20261109T022929Z-1-001.zip",
+  "source_sha256": "00d802cc6760c5506130de1e71a9a438848360dd300609c6dbb835931ff6cf5a",
+  "processing": "Resize to a maximum of 1800px and encode WebP quality 92; no compositional edits.",
+  "assets": {
+    "rose-dining.webp": {
+      "source": "Project Images/Dining Room 6.png",
+      "source_sha256": "c0dd495ec43eecdf2efdcdc84a383b383802135098d1807ebc40fb6765ef1b34",
+      "sha256": "697427addaea9221f4d5c1983ca994c43c3321d2b0e4e3c780b13074ba7527b8",
+      "width": 1748,
+      "height": 1273,
+      "title": "Rose dining room",
+      "alt": "A dining-room visualization with rose walls, banquette seating, a pale timber table and a colorful striped rug."
+    },
+    "retail-reception.webp": {
+      "source": "Project Images/Desk.png",
+      "source_sha256": "d0f9303a59de714b9394bcbd50652e58f11a04af6518aab9424f1ab0b061f833",
+      "sha256": "a83600c66280e7baac4bca6473eb936b8807f509ea9e82fbd6b677ef1dfd4ada",
+      "width": 1800,
+      "height": 1233,
+      "title": "Stone and timber",
+      "alt": "A retail interior visualization with a pale stone reception desk, timber ceiling, green floor and sculptural display."
+    },
+    "chattanooga-moodboard.webp": {
+      "source": "Project Images/Chattanooga Livingroom Mood Board.png",
+      "source_sha256": "fd680148e2e8d7826ff087f109dc29e0e1ae98b88a7503b9c6f67fd663bbc0db",
+      "sha256": "8d55a00c35f300bc5526a140d534f0c6b6ad224bfbd955f7428d510d867f90d4",
+      "width": 1800,
+      "height": 1271,
+      "title": "Chattanooga moodboard",
+      "alt": "A living-room moodboard combining a brown sofa, green rug, colorful artwork, pale wood and warm lighting."
+    }
+  }
+}

@@ -4,34 +4,32 @@ A dependency-free HTML/CSS/JavaScript website, updated from Heather’s supplied
 and subsequent feedback. The visual direction is **Feedback 1** (`Feedback 1.pdf`, 3 October 2026),
 which supersedes Feedback 3 and Feedback 2 by explicit user confirmation. It is
 recorded, with the earlier rounds, in [`docs/approved-brief.md`](docs/approved-brief.md).
-The latest design is the approved full-width brand direction of 8 November 2026, recorded in that
-brief and `docs/design/photo-heading.html`. Sections and process steps are unnumbered;
-the page opens immediately with the architectural photo and its attached photo-cutout
-uppercase name. The white header continues the #fdfcf9 paper. Shadow-grey text, pale
-green process section, lavender services, grape buttons and silver footer use the
-approved cool palette. Room Refresh is the sole service. The former floor-plan entrance
-and sage/vine title band are retired; the standalone plan review page remains.
+The current design is the approved editorial layout of 8 November 2026, in
+`docs/design/editorial-layout.html`. The site opens directly with an uppercase photo-cutout
+name and a closer architectural model view. Sticky white navigation, Archivo Black headings,
+alternating image/text sections and a three-image horizontal gallery carry the approved layout.
+The gallery now holds twelve images: all nine previous studies plus three selections from the
+owner’s ZIP (rose dining room, retail reception and Chattanooga moodboard). Desktop shows
+three, tablet two, and phones one with a next-image preview. Arrows, swipe, keyboard and the
+uncropped full-image viewer remain. People appear only in the two model views.
 
-The design registry is `.git/design-current.json`; `docs/design/rulings.json` records
-option A as approved and applied. Run `python3 docs/design/check.py` to check the current
-reference, tokens, carried photo markup/styles and retained flows. The design-only dark
-toggle does not add a theme preference to the website. Local review; not published.
+The supplied palette replaces the earlier one: lavender grey, muted green, taupe and ashy plum,
+with accessible tints for text surfaces. The supplied KC logo is recolored for the dark plum
+footer; its original is preserved. The top logo placeholder is removed. Room Refresh remains
+the only service, and all supplied copy and local-only inquiry flows remain.
 
-## New editorial preview — 8 November 2026
+The design registry is `.git/design-current.json`; `docs/design/rulings.json` records the owner’s
+approval and later direct asset/color instructions. `python3 docs/design/check.py` verifies shared
+tokens and exact carried header/main/footer/CSS. Dark theme is a design-review aid, not a
+website preference. Changes are local, not published.
 
-`docs/design/editorial-layout.html` is the current **unapproved preview**, with an OPEN
-layout ruling in `docs/design/rulings.json`. It includes Archivo Black headings,
-three side-by-side scrolling images with white gutters, sticky navigation, a 10% closer
-model crop, alternating image/copy sections and a dark full-width white footer wordmark.
-People are removed from interior preview scenes; the two model scenes retain them.
-All nine images and the existing viewer, inquiry and navigation flows remain.
-The production HTML retains the previously approved palette/layout until this preview is approved.
+## Current verification — 8 November 2026
 
-Reuse: EXTEND existing header, hero, gallery, sections and footer; no new route or store.
-Archivo Black is bundled with its SIL license and source record in `assets/fonts/`.
-Preview checks cover 1440/768/390/320px, carousel arrows, viewer navigation/Escape,
-sticky header, image-overlay removal and text contrast in light/dark review themes.
-Rendered preview captures are in `docs/design/editorial-preview-*.png`.
+The focused actual-site layout run passed 412/412 checks across five widths, including gallery,
+viewer, sticky navigation, footer, asset loading and responsive geometry. Static assets, source
+provenance, generators and JavaScript syntax pass. The final full actual-site run passed **596/596** checks in 50.099 seconds, including
+keyboard/touch navigation, every viewer image, local inquiry error/review/edit/confirm/reset,
+reduced motion, no-JavaScript behavior and model animation. No browser or network errors. Earlier verification results below are historical, tied to their prior candidates.
 
 Local serving: `python3 scripts/preview_server.py --port 4184` wraps the existing
 standard-library static server with the platform socket backlog. The older Python 3.9

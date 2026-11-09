@@ -443,3 +443,16 @@ viewer and inquiry flows remain. The Heather portrait placeholder is replaced wi
 labelled spatial visualization. This new layout is designed and browser-checked, not
 applied to the main site or publicly published. Approval must also replace incompatible
 old staggered/uncropped-thumbnail, footer, portrait-placeholder and all-scenes-people checks.
+
+
+## Applied owner rulings — 8 November 2026, 20:47
+
+The user approved editorial option A (“Use this layout”), including replacement of the
+conflicting layout checks. This supersedes the preceding pending status. The layout is
+now carried into the actual site. Later direct instructions add project imagery from the
+provided ZIP, remove the header logo placeholder, adapt the five supplied palette swatches
+and include the provided logo in the footer. Twelve gallery images retain all nine earlier
+choices and add three representative ZIP images, with source hashes in assets/projects/manifest.json.
+The logo original and recolored output are preserved with hashes in assets/brand/logo-manifest.json.
+No project outcomes or identities have been invented. All previously available navigation,
+viewer, inquiry and back-to-top flows remain. No public publication is authorized.
