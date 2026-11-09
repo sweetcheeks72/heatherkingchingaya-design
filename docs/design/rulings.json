@@ -26,6 +26,14 @@
       "appliedAt": "2026-11-08T20:44:00-06:00",
       "scope": "Approved editorial layout, locally applied. Conflicting prior layout checks replaced under explicit user approval.",
       "chosenOn": "2026-11-08"
+    },
+    {
+      "id": "green-motion-20261108",
+      "status": "OPEN",
+      "askedIn": "green-motion.html",
+      "selected": null,
+      "appliedAt": null,
+      "scope": "User 20:56 update: automatic equal-size gallery, pool ripples, shorter hero, concise About, fixed process image, expanded services, green emphasis, compact footer and Lato."
     }
   ],
   "rulings": [
