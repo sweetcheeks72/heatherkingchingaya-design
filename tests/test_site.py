@@ -1088,6 +1088,9 @@ def main() -> int:
     check(sections["services"] in list(hero_fig.ancestors()), "The owner moved the house model and its people to Services.")
     drawing = sections["process"].find("figure", "kc-drawing").find("img")
     check(drawing.attrs.get("src") == "assets/web/brief/heron-mural-section.webp" and (ROOT / "assets/brief/heron-mural-section.jpg").is_file() and "section" in drawing.attrs.get("alt", ""), "Working Together shows the owner's drawing.")
+    check(doc.find("h1").find("em") is None and doc.find("h1").text().split() == "Crafting thoughtful spaces that inspire wonder and foster connection.".split(), "The whole headline uses one font, wonder included.")
+    steps = [d.text() for d in sections["process"].find_all("details")]
+    check("I share the drawings and selections with you and your team, answer questions, and help keep the details true to the design." in steps[3] and "What to expect" not in steps[4], "Create and Live as worded by the owner.")
     check("studio-mark" not in HTML + INQUIRY + CSS and doc.find("header", "site-header").find("img") is None, "No logo in the menu.")
     check("I partner with people to design residential and commercial spaces that feel grounded, personal, and designed for the way people live, work, and gather." in HTML, "Introduction as worded by the owner.")
     process_text = sections["process"].text()

@@ -15,6 +15,10 @@ These supersede anything below where they differ.
 6. Inquiries go to heather@kingchingaya.com. The owner agreed to Formspree; until its form address is set, the form opens an
    email to that address with the answers filled in.
 
+Follow-up, the same day: “wonder” uses the same font as the rest of its sentence. The Create step reads “I share the drawings
+and selections with you and your team, answer questions, and help keep the details true to the design.” The Live step has no
+“What to expect” line.
+
 ## Earlier ruling — owner's second list, 23 December 2026
 
 These supersede anything below where they differ.
