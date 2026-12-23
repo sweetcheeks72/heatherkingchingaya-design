@@ -47,10 +47,10 @@ reduced motion, or the footer motion preference pauses animation. The full-image
 retains keyboard navigation and uncropped images. Film-style images are AI-edited derivatives
 of supplied renders, not claims of completed-project photography; provenance is in
 `assets/film/provenance.json`. The later warmth and bedroom-crop refinements are recorded
-in the owning drawing. The testimonial section is explicitly a placeholder.
+in the owning drawing. Kind Words from Clients was removed for now on 23 December 2026.
 
 About Heather has three paragraphs. Working Together keeps its image fixed. Services are
-Room Refresh (from $350), Renovations, New Builds, Commercial Interiors, Decor & Styling,
+Room Refresh (from $350), Renovations, New Builds, Commercial Interiors, Decor + Styling,
 and Hourly Consultation ($95/hour). Start a project opens `start-a-project.html`.
 
 The design registry is `.git/design-current.json`; `docs/design/rulings.json` records the owner’s

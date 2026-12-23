@@ -17,7 +17,8 @@
 // Preserve all scene geometry/motion, gallery, keyboard, local inquiry/privacy,
 // asset loading and standalone floor-plan review checks. No entry/vine UI remains.
 
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { inflateSync } from 'node:zlib';
@@ -649,6 +650,12 @@ async function galleryTouchChecks() {
   const position = () => page.locator('#kc-gallery-track').evaluate((track) => track.scrollLeft);
   const moves = async () => { const from = await position(); return page.waitForFunction((x) => Math.abs(document.querySelector('#kc-gallery-track').scrollLeft - x) > 20, from, { timeout: 6000 }).then(() => true, () => false); };
   check(await moves(), 'gallery touch: scrolls by itself');
+  const touch = await context.newCDPSession(page);
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 150, y: 422 }] });
+  await page.waitForTimeout(200); const held = await position(); await page.waitForTimeout(3300);
+  check(Math.abs(await position() - held) < 1, 'gallery touch: stays still under a resting finger');
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+  check(await moves(), 'gallery touch: scrolls again once the finger is lifted');
   await page.touchscreen.tap(150, 422); await page.locator('#study-viewer[open]').waitFor();
   await page.locator('.viewer-close').tap(); await page.waitForFunction(() => !document.querySelector('#study-viewer').open);
   check(await moves(), 'gallery touch: scrolls again after a photo was opened and closed');
@@ -670,8 +677,13 @@ async function inquiryPhotoChecks() {
   await page.setInputFiles('#photos', [file('one.png'), file('notes.txt', 'text/plain'), file('two.png')]);
   check(await page.locator('.photo-list li').count() === 2 && /2 photos added\. notes\.txt is not a photo\./.test(await page.locator('#photos-status').innerText()), 'inquiry photos: photos are listed and other files are refused');
   await page.waitForFunction(() => [...document.querySelectorAll('.photo-list img')].every((i) => i.naturalWidth > 0));
-  await page.getByRole('button', { name: 'Remove photo one.png' }).click();
+  await page.getByRole('button', { name: 'Remove photo one.png' }).press('Enter');
   check(await page.locator('.photo-list li').count() === 1 && await page.evaluate(() => document.activeElement.getAttribute('aria-label')) === 'Remove photo two.png', 'inquiry photos: one can be removed and focus stays in the list');
+  const ring = await page.evaluate(() => { const s = getComputedStyle(document.activeElement); return s.outlineColor === s.color && parseFloat(s.outlineOffset) < 0; });
+  check(ring, 'inquiry photos: the focus ring is drawn light inside the dark remove button');
+  const heic = path.join(await mkdtemp(path.join(tmpdir(), 'photo-')), 'IMG_1.HEIC'); await writeFile(heic, 'not decodable here');
+  await page.setInputFiles('#photos', heic);
+  check((await page.locator('.photo-list li').allInnerTexts()).join().includes('IMG_1.HEIC'), 'inquiry photos: an iPhone photo without a reported type is accepted');
   await page.setInputFiles('#photos', Array.from({ length: 12 }, (_, i) => file(`more-${i}.png`)));
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'inquiry photos: the page does not become wider than the screen');
   check(await page.locator('.photo-list li').count() === 10 && (await page.locator('#photos-status').innerText()).includes('Only the first 10'), 'inquiry photos: ten at most');
@@ -682,6 +694,9 @@ async function inquiryPhotoChecks() {
   await page.click('#confirm-inquiry');
   const note = await page.locator('#delivery-status').innerText();
   check(note.includes('Nothing was sent') && note.includes('attach your photos') && !sent.length, 'inquiry photos: nothing leaves the page, and the visitor is told', { note, sent });
+  await page.goto(SITE_URL, { waitUntil: 'load' }); await page.goBack({ waitUntil: 'load' }); await page.waitForTimeout(300);
+  const restored = await page.evaluate(() => { const box = document.querySelector('[name=rooms][value=Commercial]'), line = document.querySelector('#rooms-commercial'); return { ticked: box.checked, shown: line.getClientRects().length > 0, text: line.value }; });
+  check(restored.ticked && restored.shown && restored.text === 'A small bakery', 'inquiry spaces: after Back, a ticked space still shows its description', restored);
   await context.close();
 }
 

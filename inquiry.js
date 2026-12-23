@@ -61,6 +61,7 @@ const form=document.querySelector('#inquiry-form');
   const fillIn = (box) => box.closest('label').parentElement.querySelector(':scope > .fill-in');
   const syncRooms = () => rooms.forEach((box) => { if (fillIn(box)) fillIn(box).hidden = !box.checked; });
   form.addEventListener('change', syncRooms); syncRooms();
+  window.addEventListener('pageshow', syncRooms); // Back restores the ticks only after this script has run.
   const chosenRooms = () => rooms.filter((box) => box.checked).map((box) => {
     const text = fillIn(box)?.querySelector('input')?.value.trim();
     return text ? `${box.value} (${text})` : box.value;
@@ -69,11 +70,14 @@ const form=document.querySelector('#inquiry-form');
   // Photos stay in this page until the visitor sends the inquiry. Large ones are made smaller, which also keeps the upload quick.
   const MAX_PHOTOS = 10, MAX_BYTES = 25 * 1024 * 1024;
   const picker = document.querySelector('#photos'), photoList = document.querySelector('#photo-list'), photoStatus = document.querySelector('#photos-status');
-  let photos = [];
+  let photos = [], queue = Promise.resolve();
+  // Some computers give no type for iPhone photos, so the file name decides there.
+  const isPhoto = (file) => (file.type ? file.type.startsWith('image/') : /\.(heic|heif|jpe?g|png|webp|avif|gif|tiff?)$/i.test(file.name));
   async function shrink(photo) {
     try {
       const image = await createImageBitmap(photo.file, { imageOrientation: 'from-image' });
-      const scale = Math.min(1, 2000 / Math.max(image.width, image.height));
+      // The shorter side decides, so long screenshots stay readable; 12 megapixels is the ceiling.
+      const scale = Math.min(1, 2000 / Math.min(image.width, image.height), Math.sqrt(12e6 / (image.width * image.height)));
       const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(image.width * scale), height: Math.round(image.height * scale) });
       const pen = canvas.getContext('2d'); pen.fillStyle = '#fff'; pen.fillRect(0, 0, canvas.width, canvas.height);
       pen.drawImage(image, 0, 0, canvas.width, canvas.height); image.close();
@@ -92,7 +96,7 @@ const form=document.querySelector('#inquiry-form');
   picker.addEventListener('change', () => {
     const problems = [];
     for (const file of picker.files) {
-      if (!file.type.startsWith('image/')) { problems.push(`${file.name} is not a photo.`); continue; }
+      if (!isPhoto(file)) { problems.push(`${file.name} is not a photo.`); continue; }
       if (file.size > MAX_BYTES) { problems.push(`${file.name} is larger than 25 MB.`); continue; }
       if (photos.length === MAX_PHOTOS) { problems.push(`Only the first ${MAX_PHOTOS} photos were kept.`); break; }
       const photo = { file, url: URL.createObjectURL(file), row: document.createElement('li') };
@@ -101,7 +105,8 @@ const form=document.querySelector('#inquiry-form');
       const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = '×';
       remove.setAttribute('aria-label', `Remove photo ${file.name}`); remove.addEventListener('click', () => removePhoto(photo));
       photo.row.append(image, name, remove); photoList.append(photo.row); photos.push(photo);
-      photo.ready = shrink(photo);
+      // One at a time: ten large photos opened together could exhaust a phone's memory.
+      photo.ready = queue = queue.then(() => (photos.includes(photo) ? shrink(photo) : null));
     }
     picker.value = '';
     photoStatus.textContent = [countPhotos(), ...problems].filter(Boolean).join(' ');
