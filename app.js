@@ -33,17 +33,33 @@
   });
   window.matchMedia('(min-width: 801px)').addEventListener('change', () => setMenu(false));
 
-  // Scene people: the page carries only each actor's rest pose. The remaining frames (data-segment) are requested when
-  // the scene is about to be needed, and never under reduced motion or data saving, where the rest pose simply stays.
+  // Scene people: the page carries only each actor's rest pose. The remaining frames (data-segment) are requested once
+  // the page has loaded or the scene is near, and never under reduced motion or data saving, where the rest pose stays.
   const sceneLoads = new WeakMap();
   const canPlay = () => !reduced.matches && !navigator.connection?.saveData;
+  const settled = (image) => new Promise((resolve, reject) => {
+    image.addEventListener('load', resolve, { once: true }); image.addEventListener('error', reject, { once: true });
+  });
+  // People already seen at rest must not jump to the start of their walk, so the switch waits until nobody can see it.
+  const outOfSight = (overlay) => new Promise((resolve) => {
+    const watcher = new IntersectionObserver((entries) => {
+      if (!entries[entries.length - 1].isIntersecting) { watcher.disconnect(); resolve(); }
+    });
+    watcher.observe(overlay);
+  });
   function loadScene(overlay) {
     if (!sceneLoads.has(overlay)) {
-      const segments = overlay.classList.contains('scene-loaded') ? [] : [...overlay.querySelectorAll('image[data-segment]')];
-      sceneLoads.set(overlay, Promise.all(segments.map((image) => new Promise((resolve, reject) => {
-        image.addEventListener('load', resolve, { once: true }); image.addEventListener('error', reject, { once: true });
-        image.setAttribute('href', image.dataset.segment);
-      }))).then(() => overlay.classList.add('scene-loaded'), (failure) => {
+      const loaded = overlay.classList.contains('scene-loaded');
+      const segments = loaded ? [] : [...overlay.querySelectorAll('image[data-segment]')];
+      const rests = loaded ? [] : [...overlay.querySelectorAll('.actor-strip:not([data-segment])')];
+      const frames = segments.map((image) => { const done = settled(image); image.setAttribute('href', image.dataset.segment); return done; });
+      // The rest pose loads with the page, so its own events may be long gone; a second request (normally cached) tells.
+      const restCopies = rests.map((image) => { const copy = new Image(); const done = settled(copy); copy.src = image.getAttribute('href'); return done; });
+      sceneLoads.set(overlay, Promise.all([...frames, ...restCopies]).then(() => loaded || outOfSight(overlay)).then(() => {
+        overlay.classList.add('scene-loaded');
+        // Repairs a rest pose whose first request failed; unseen, because the actors now stand on their first frame.
+        rests.forEach((image) => image.setAttribute('href', image.getAttribute('href')));
+      }, (failure) => {
         // Keep the rest pose and allow another attempt the next time the scene comes near.
         sceneLoads.delete(overlay); segments.forEach((image) => image.removeAttribute('href')); throw failure;
       }));
@@ -75,15 +91,19 @@
         target.classList.toggle('scene-paused', !isIntersecting);
       });
     }, { threshold: 0.15 });
-    // One screen ahead of the reader, so the frames are normally ready before the scene is seen.
+    // After everything the first view needs, or one screen ahead of a reader who is faster than that, so the frames
+    // are normally ready before the scene is seen.
+    const prepareScene = (overlay) => { if (canPlay()) loadScene(overlay).catch(() => {}); };
     const approachObserver = new IntersectionObserver((entries) => {
-      entries.forEach(({ target, isIntersecting }) => { if (isIntersecting && canPlay()) loadScene(target).catch(() => {}); });
+      entries.forEach(({ target, isIntersecting }) => { if (isIntersecting) prepareScene(target); });
     }, { rootMargin: '100% 0px' });
     const overlays = document.querySelectorAll('.hero-image-stage .scene-overlay, .study-image .scene-overlay');
     const observeScenes = () => [approachObserver, sceneObserver].forEach((observer) => overlays.forEach((overlay) => {
       observer.unobserve(overlay); observer.observe(overlay);
     }));
     observeScenes();
+    if (document.readyState === 'complete') overlays.forEach(prepareScene);
+    else window.addEventListener('load', () => overlays.forEach(prepareScene), { once: true });
     reduced.addEventListener('change', observeScenes);
   }
 

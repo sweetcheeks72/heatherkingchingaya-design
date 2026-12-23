@@ -9,8 +9,9 @@ Working Together. Where the older sections below describe another heading, foote
   `assets/brand/` or `assets/people/`. After changing a displayed master run `python3 scripts/pack_web_images.py --write`,
   then `python3 scripts/build_scene_overlays.py --write`; a new image also needs adding to `PHOTOS` in the first script.
   The homepage downloads about 3.9 MB in full (37 MB before). Lato is served as WOFF2.
-- **Walking people.** Only each person's seated pose loads with the page. `app.js` requests the walking frames one screen
-  ahead, and never under reduced motion or data saving.
+- **Walking people.** Only each person's seated pose loads with the page. `app.js` requests the walking frames once the
+  page has loaded, and never under reduced motion or data saving. If they arrive while the couple is already in view, the
+  couple stays seated and the walk plays the next time the scene comes into view.
 - **Inquiry messages** appear inside the field they are about and are scrolled into view. Delivery is still not connected:
   `data-formspree-endpoint` in `start-a-project.html` is empty, and the page says so.
 - **Cache versions.** After editing `styles.css`, `app.js` or `inquiry.js`, update its `?v=` (first 12 characters of its

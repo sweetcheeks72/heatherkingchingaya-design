@@ -843,7 +843,9 @@ async function pageWeightChecks() {
     const page = await context.newPage(); const files = new Map(); const pending = [];
     page.on('response', (response) => pending.push(response.body().then((body) => files.set(new URL(response.url()).pathname, body.length), () => {})));
     await page.goto(SITE_URL, { waitUntil: 'networkidle' }); await Promise.all(pending);
-    const first = [...files.values()].reduce((a, b) => a + b, 0), early = [...files.keys()].filter((f) => f.includes('/scenes/'));
+    const first = [...files.values()].reduce((a, b) => a + b, 0);
+    // Requested before the page's own load event began, by the browser's clock.
+    const early = await page.evaluate(() => { const { loadEventStart } = performance.getEntriesByType('navigation')[0]; return performance.getEntriesByType('resource').filter((e) => e.name.includes('/scenes/') && e.startTime < loadEventStart).map((e) => new URL(e.name).pathname); });
     if (scroll) {
       const height = await page.evaluate(() => document.documentElement.scrollHeight);
       for (let y = 0; y < height; y += 500) { await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), y); await page.waitForTimeout(60); }
@@ -857,7 +859,7 @@ async function pageWeightChecks() {
   check(normal.first < 4_000_000 && normal.total < 5_000_000, 'page weight: the homepage opens below 4 MB and stays below 5 MB in full', { first: normal.first, total: normal.total });
   check(!normal.masters.length && !still.masters.length, 'page weight: no original master is downloaded', { normal: normal.masters, still: still.masters });
   const segments = SCENES.scenes[0].actors.length;
-  check(normal.early.length === segments && normal.scenes.length > segments, 'page weight: only the rest poses load with the page; walking frames follow on approach', { early: normal.early, all: normal.scenes.length });
+  check(new Set(normal.early).size === segments && normal.scenes.length > segments, 'page weight: only the rest poses load with the page; walking frames wait until it has finished', { early: normal.early, all: normal.scenes.length });
   check(still.scenes.length === segments, 'page weight: reduced motion never downloads the walking frames', still.scenes);
 }
 
@@ -902,6 +904,54 @@ async function sceneVisibilityChecks() {
     await page.waitForFunction(()=>document.querySelector('.kc-hero-art .scene-overlay').getAnimations({subtree:true}).every(a=>a.playState==='running'));
     check((await sample()).animations.every(a=>a.state==='running'), 'scene visibility: returning to hero resumes its take');
     await context.close();
+}
+
+// Seated people must never jump to the start of their walk in view, and one lost request must not make anyone vanish.
+async function sceneArrivalChecks() {
+  const visit = async (match, handle, steps) => {
+    const context = await newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await context.newPage();
+    await page.route(match, handle);
+    await page.goto(SITE_URL, { waitUntil: 'domcontentloaded' });
+    const show = (selector) => page.evaluate((s) => document.querySelector(s).scrollIntoView({ block: 'center', behavior: 'instant' }), selector);
+    const pose = () => page.evaluate(() => {
+      const overlay = document.querySelector('.kc-hero-art .scene-overlay');
+      return { active: overlay.classList.contains('scene-active'), loaded: overlay.classList.contains('scene-loaded'),
+        resting: [...overlay.querySelectorAll('.actor-frames')].every((el) => Math.abs(new DOMMatrix(getComputedStyle(el).transform).m41 - parseFloat(getComputedStyle(el).getPropertyValue('--rest'))) < 1) };
+    });
+    await steps(page, show, pose);
+    await context.close();
+  };
+  let release; const held = new Promise((resolve) => { release = resolve; });
+  const late = visit(/walk-turn-0[1-7]\.webp/, async (route) => { await held; await route.continue(); }, async (page, show, pose) => {
+    await show('.kc-hero-art'); await page.waitForTimeout(400);
+    const before = await pose();
+    const arrived = page.waitForResponse(/carla-walk-turn-07\.webp/); release(); await arrived; await page.waitForTimeout(900);
+    const after = await pose();
+    check(before.resting && after.resting && !after.loaded && !after.active, 'scene arrival: frames that arrive late never move seated people in view', { before, after });
+    await show('.kc-photo-hero'); await page.waitForFunction(() => document.querySelector('.scene-overlay.scene-loaded'));
+    await show('.kc-hero-art');
+    await page.waitForFunction(() => { const a = document.querySelector('.scene-overlay').getAnimations({ subtree: true }); return a.length === 4 && a.every((x) => x.playState === 'running'); }, null, { timeout: 3000 });
+    check(true, 'scene arrival: the walk plays the next time the scene comes into view');
+  });
+  const failed = new Set(); let restRequests = 0;
+  const lost = visit(/walk-turn-08\.webp/, (route) => { restRequests++; const url = route.request().url(); if (failed.has(url)) return route.continue(); failed.add(url); return route.abort(); }, async (page, show) => {
+    await page.waitForFunction(() => document.querySelector('.scene-overlay.scene-loaded'), null, { timeout: 5000 }); await page.waitForTimeout(400);
+    // Paint the final pose over the photograph and compare it with an empty scene.
+    await show('.kc-hero-art');
+    await page.waitForFunction(() => document.querySelector('.scene-overlay').getAnimations({ subtree: true }).length === 4);
+    await page.evaluate(() => document.querySelector('.scene-overlay').getAnimations({ subtree: true }).forEach((a) => a.finish()));
+    const people = page.locator('.kc-hero-art .scene-overlay .actor-frames');
+    const painted = [];
+    for (let i = 0; i < await people.count(); i++) {
+      const clip = await people.nth(i).evaluate((el) => { const r = el.closest('svg.actor-sprite').getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
+      const seen = await page.screenshot({ clip });
+      await people.nth(i).evaluate((el) => { el.lastElementChild.style.display = 'none'; }); const empty = await page.screenshot({ clip });
+      painted.push(!seen.equals(empty));
+    }
+    check(failed.size === 2 && painted.length === 2 && painted.every(Boolean), 'scene arrival: a lost request for the seated pose is repeated and both people stay', { failed: failed.size, restRequests, painted });
+  });
+  await Promise.all([late, lost]);
 }
 
 async function heroMotionChecks() {
@@ -1171,6 +1221,8 @@ try {
     check(!await page.locator('#main').getAttribute('hidden'),'back to top retains visible website');
     await context.close();
   });
+
+  await section('scene arrival', sceneArrivalChecks);
 
   await section('motion: hero walk and chat sequence', heroMotionChecks);
 

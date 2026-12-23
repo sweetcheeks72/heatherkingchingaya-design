@@ -872,8 +872,9 @@ def main() -> int:
     check("IntersectionObserver" in JS and "'.hero-image-stage .scene-overlay, .study-image .scene-overlay'" in JS and "classList.toggle('scene-paused', !isIntersecting)" in JS and "sceneObserver.unobserve" not in JS
           and JS.count("classList.add('scene-active')") == 1 and JS.count("startScene(") == 3 and "if (isIntersecting) startScene(target);" in JS and "startScene(copy);" in JS and "scene-active" not in HTML,
           "Every displayed overlay (hero and model study) starts once when app.js observes it intersecting (no entry-time or timer trigger); the lightbox clone is the only other start.")
-    check("const canPlay = () => !reduced.matches && !navigator.connection?.saveData;" in JS and "if (canPlay()) loadScene(overlay)" in JS and "isIntersecting && canPlay()" in JS and "rootMargin: '100% 0px'" in JS,
-          "Animation frames load only when the scene is near, and never under reduced motion or data saving.")
+    check("const canPlay = () => !reduced.matches && !navigator.connection?.saveData;" in JS and "if (canPlay()) loadScene(overlay)" in JS and "if (canPlay()) loadScene(overlay).catch" in JS and "if (isIntersecting) prepareScene(target);" in JS and "window.addEventListener('load', () => overlays.forEach(prepareScene)" in JS and "rootMargin: '100% 0px'" in JS,
+          "Animation frames load only after the page or when the scene is near, and never under reduced motion or data saving.")
+    check("loaded || outOfSight(overlay)" in JS and JS.count("classList.add('scene-loaded')") == 1, "Seated people switch to the start of their walk only while nobody can see them.")
     check("copy.classList.remove('scene-active', 'scene-paused')" in JS and "animation-delay:var(--scene-delay,0s)" in CSS,
           "Viewer clones clear offscreen pause state; both frame and travel animations use actor delay.")
     check("cloneNode(true)" in JS and "clearViewerScene()" in JS and "viewerStage.append(copy)" in JS and "`viewer-${" in JS and "dialog.addEventListener('close', () => { clearViewerScene();" in JS,
