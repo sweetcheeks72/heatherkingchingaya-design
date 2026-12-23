@@ -33,6 +33,27 @@
   });
   window.matchMedia('(min-width: 801px)').addEventListener('change', () => setMenu(false));
 
+  // Scene people: the page carries only each actor's rest pose. The remaining frames (data-segment) are requested when
+  // the scene is about to be needed, and never under reduced motion or data saving, where the rest pose simply stays.
+  const sceneLoads = new WeakMap();
+  const canPlay = () => !reduced.matches && !navigator.connection?.saveData;
+  function loadScene(overlay) {
+    if (!sceneLoads.has(overlay)) {
+      const segments = overlay.classList.contains('scene-loaded') ? [] : [...overlay.querySelectorAll('image[data-segment]')];
+      sceneLoads.set(overlay, Promise.all(segments.map((image) => new Promise((resolve, reject) => {
+        image.addEventListener('load', resolve, { once: true }); image.addEventListener('error', reject, { once: true });
+        image.setAttribute('href', image.dataset.segment);
+      }))).then(() => overlay.classList.add('scene-loaded'), (failure) => {
+        // Keep the rest pose and allow another attempt the next time the scene comes near.
+        sceneLoads.delete(overlay); segments.forEach((image) => image.removeAttribute('href')); throw failure;
+      }));
+    }
+    return sceneLoads.get(overlay);
+  }
+  function startScene(overlay) {
+    if (canPlay()) loadScene(overlay).then(() => overlay.classList.add('scene-active'), () => {});
+  }
+
   // Reveal only after an observer exists; content stays readable without JS.
   if ('IntersectionObserver' in window) {
     const observer = new IntersectionObserver((entries) => {
@@ -50,11 +71,20 @@
     // so returning to a finished scene holds its final pose. Hidden pages and covered gallery scenes pause too.
     const sceneObserver = new IntersectionObserver((entries) => {
       entries.forEach(({ target, isIntersecting }) => {
-        if (isIntersecting) { target.classList.add('scene-active'); }
+        if (isIntersecting) startScene(target);
         target.classList.toggle('scene-paused', !isIntersecting);
       });
     }, { threshold: 0.15 });
-    document.querySelectorAll('.hero-image-stage .scene-overlay, .study-image .scene-overlay').forEach((overlay) => sceneObserver.observe(overlay));
+    // One screen ahead of the reader, so the frames are normally ready before the scene is seen.
+    const approachObserver = new IntersectionObserver((entries) => {
+      entries.forEach(({ target, isIntersecting }) => { if (isIntersecting && canPlay()) loadScene(target).catch(() => {}); });
+    }, { rootMargin: '100% 0px' });
+    const overlays = document.querySelectorAll('.hero-image-stage .scene-overlay, .study-image .scene-overlay');
+    const observeScenes = () => [approachObserver, sceneObserver].forEach((observer) => overlays.forEach((overlay) => {
+      observer.unobserve(overlay); observer.observe(overlay);
+    }));
+    observeScenes();
+    reduced.addEventListener('change', observeScenes);
   }
 
   // Image viewer: shows the title only; the image keeps its descriptive alt text.
@@ -89,8 +119,10 @@
         const ref = el.getAttribute('clip-path').match(/^url\(#(?:gallery|hero)-([\w-]+)\)$/);
         if (ref) el.setAttribute('clip-path', `url(#viewer-${ref[1]})`);
       });
+      // A copy of a scene that is still loading must request its own frames to know when they have arrived.
+      if (!copy.classList.contains('scene-loaded')) copy.querySelectorAll('image[data-segment]').forEach((image) => image.removeAttribute('href'));
       viewerStage.append(copy);
-      copy.classList.add('scene-active');
+      startScene(copy);
     }
   }
   if (typeof dialog.showModal === 'function') {

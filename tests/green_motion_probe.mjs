@@ -32,11 +32,11 @@ try{
   record(`${width}: six services`,JSON.stringify(await p.locator('#services .row-title').allTextContents())===JSON.stringify(['Room Refresh','Renovations','New Builds','Commercial Interiors','Decor & Styling','Hourly Consultation']));
   record(`${width}: removed top location and hero captions`,await p.locator('.site-header .header-location,.kc-photo-hero figcaption').count()===0);
   record(`${width}: obsolete model labels removed`,!/architecture in miniature|architectural model/i.test(await p.locator('main').innerText()));
-  const hero=await p.locator('.hero-image-stage').boundingBox();record(`${width}: shorter 2:1 hero`,Math.abs(hero.width/hero.height-2)<.01,hero);
+  const hero=await p.locator('.kc-cafe-stage').boundingBox();record(`${width}: café heading keeps its approved crop`,Math.abs(hero.width/hero.height-(width>650?1.82:1.13))<.01,hero);
   record(`${width}: reduced motion disables water and carousel`,await p.locator('#kc-motion-setting').isDisabled());
   const frames=await p.locator('.kc-gallery-track > :not([data-clone]) .study-image').evaluateAll(es=>es.map(e=>({w:e.offsetWidth,h:e.offsetHeight,fit:getComputedStyle(e.querySelector('img')).objectFit})));
   record(`${width}: all ten previews have equal frames and fill them`,frames.length===10&&frames.every(e=>Math.abs(e.w-frames[0].w)<1&&Math.abs(e.h-frames[0].h)<1&&e.fit==='cover'),frames);
-  const frame=p.locator('#process .kc-editorial-image');
+  const frame=p.locator('#process .kc-hero-art');
   const measure=()=>frame.evaluate(e=>{const i=e.querySelector('img'),s=getComputedStyle(i);return{w:e.offsetWidth,h:e.offsetHeight,iw:i.offsetWidth,ih:i.offsetHeight,fit:s.objectFit,position:s.objectPosition}});
   const before=await measure();for(const summary of await p.locator('#process summary').all())await summary.click();
   record(`${width}: process image frame and crop stay fixed`,JSON.stringify(before)===JSON.stringify(await measure()),before);
@@ -46,7 +46,7 @@ try{
   record(`${width}: expanded sections do not overflow`,await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   if(width===1440){
    // Mutation control: restore the former stretch behavior on this disposable page only.
-   const fault=await p.addStyleTag({content:'.process.kc-editorial{align-items:stretch!important}.process .kc-editorial-image{height:auto!important;align-self:stretch!important}'});
+   const fault=await p.addStyleTag({content:'.process .hero-image-stage,.process .kc-hero-art{aspect-ratio:auto!important;height:100%!important}'});
    const wrong=await measure();record('Fixed-image assertion detects former stretch behavior',JSON.stringify(before)!==JSON.stringify(wrong),{before,wrong});await fault.evaluate(e=>e.remove());
    record('Fixed-image frame restored after negative control',JSON.stringify(before)===JSON.stringify(await measure()));
   }
@@ -57,6 +57,8 @@ try{
  }
  const p=await pageAt(1440,'no-preference');
  const leaf=p.locator('#kc-leaf-wind feDisplacementMap'),water=p.locator('#kc-water-wind feDisplacementMap');
+ // The breeze and water run only while the model, now in Working Together, is on screen.
+ const showModel=()=>p.locator('.kc-hero-art').evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}));await showModel();
  const initial=await leaf.getAttribute('scale');
  await p.waitForFunction(s=>Math.abs(+document.querySelector('#kc-leaf-wind feDisplacementMap').getAttribute('scale')-s)>.3,+initial);
  record('Tree breeze changes on the real clock',true);
@@ -93,7 +95,7 @@ try{
  record('Keyboard focus holds gallery still',true);
  await p.keyboard.press('Enter');record('Keyboard opens image viewer',await p.locator('#study-viewer').isVisible());await p.keyboard.press('Escape');
  await p.emulateMedia({reducedMotion:'reduce'});await p.waitForFunction(()=>document.querySelector('#kc-motion-setting').disabled);record('Live reduced-motion setting disables all automatic effects',await p.locator('#kc-motion-setting').isDisabled());
- const before=await water.getAttribute('scale');await p.locator('.kc-photo-hero').scrollIntoViewIfNeeded();
+ const before=await water.getAttribute('scale');await showModel();
  await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
  record('Reduced motion freezes water',before===await water.getAttribute('scale'));
  await p.close();assert.deepEqual(result.errors,[]);result.status='PASS';console.log(`PASS: ${result.checks.length} green/motion checks`);

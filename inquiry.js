@@ -41,7 +41,10 @@ const form=document.querySelector('#inquiry-form');
   const confirmation = document.querySelector('#confirmation-panel');
   const error = document.querySelector('#form-error');
   const summary = document.querySelector('#review-summary');
-  const clearInvalid = () => form.querySelectorAll('[aria-invalid]').forEach((el) => { el.removeAttribute('aria-invalid'); el.removeAttribute('aria-errormessage'); });
+  const clearInvalid = () => {
+    form.querySelectorAll('[aria-invalid]').forEach((el) => { el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); });
+    error.hidden = true; error.textContent = '';
+  };
   function validate() {
     clearInvalid();
     const rules = [
@@ -50,10 +53,22 @@ const form=document.querySelector('#inquiry-form');
       [form.querySelector('#email'), () => form.querySelector('#email').checkValidity(), 'Enter a valid email address.']
     ];
     for (const [field, valid, message] of rules) {
-      if (!valid()) { error.textContent = message; error.hidden = false; field.setAttribute('aria-invalid', 'true'); field.setAttribute('aria-errormessage', 'form-error'); field.focus(); return false; }
+      if (!valid()) {
+        // The message sits with the field it is about, and both are scrolled into view together.
+        const group = field.closest('.field, fieldset');
+        group.append(error);
+        error.textContent = message; error.hidden = false;
+        field.setAttribute('aria-invalid', 'true'); field.setAttribute('aria-describedby', 'form-error');
+        field.focus({ preventScroll: true }); group.scrollIntoView({ block: 'center' });
+        return false;
+      }
     }
-    error.hidden = true; error.textContent = ''; return true;
+    return true;
   }
+  // The message goes away as soon as the visitor changes the field it was about.
+  form.addEventListener('input', (event) => { if (form.querySelector('[aria-invalid]')?.name === event.target.name) clearInvalid(); });
+  // Focus alone would scroll a tall panel to its buttons; show it from its heading.
+  const showPanel = (panel) => { panel.hidden = false; panel.focus({ preventScroll: true }); panel.scrollIntoView({ block: 'start' }); };
   form.addEventListener('submit', (event) => {
     event.preventDefault(); if (!validate()) return;
     const values = new FormData(form);
@@ -67,7 +82,7 @@ const form=document.querySelector('#inquiry-form');
       const row = document.createElement('div'); const dt = document.createElement('dt'); const dd = document.createElement('dd');
       dt.textContent = label; dd.textContent = value; row.append(dt, dd); summary.append(row);
     });
-    fields.hidden = true; review.hidden = false; review.focus();
+    fields.hidden = true; showPanel(review);
   });
   document.querySelector('#edit-inquiry').addEventListener('click', () => { review.hidden = true; fields.hidden = false; status.hidden = true; form.querySelector('#name').focus(); });
   const send = document.querySelector('#confirm-inquiry');
@@ -98,7 +113,7 @@ const form=document.querySelector('#inquiry-form');
       const response = await fetch(endpoint, {method: 'POST', body: new FormData(form), headers: {'Accept': 'application/json'}, signal: controller.signal});
       const result = await response.json();
       if (!response.ok || result.ok !== true) throw new Error('Delivery not confirmed');
-      review.hidden = true; confirmation.hidden = false; confirmation.focus();
+      review.hidden = true; showPanel(confirmation);
     } catch (e) {
       status.textContent = 'We could not confirm delivery. Your details are still here. Please email Heather, or check before trying again to avoid a duplicate inquiry.';
       status.focus();
@@ -106,6 +121,6 @@ const form=document.querySelector('#inquiry-form');
       clearTimeout(deadline); sending = false; send.disabled = false; edit.disabled = false; review.removeAttribute('aria-busy');
     }
   });
-  document.querySelector('#start-over').addEventListener('click', () => { form.reset(); clearInvalid(); error.hidden = true; confirmation.hidden = true; fields.hidden = false; form.querySelector('[name="projectType"]').focus(); });
+  document.querySelector('#start-over').addEventListener('click', () => { form.reset(); clearInvalid(); confirmation.hidden = true; fields.hidden = false; form.querySelector('[name="projectType"]').focus(); });
   fields.disabled = false;
 })();

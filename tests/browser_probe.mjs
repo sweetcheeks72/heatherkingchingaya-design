@@ -52,7 +52,7 @@ const VIEWPORTS = [
   { width: 390, height: 844 },
   { width: 320, height: 700 },
 ];
-const EXPECTED_GALLERY = ["assets/film/rose-dining.png", "assets/film/restaurant-booths.png", "assets/film/back-entry.png", "assets/film/sunken-living-room.png", "assets/film/restaurant-window.png", "assets/film/bedroom-terrace-sunny.png", "assets/film/bedroom-artwork.png", "assets/film/bathroom-wide.png", "assets/film/restaurant-counter.png", "assets/film/noel-living-room-soft.png"];
+const EXPECTED_GALLERY = ["assets/web/film/rose-dining.webp", "assets/web/film/restaurant-booths.webp", "assets/web/film/back-entry.webp", "assets/web/film/sunken-living-room.webp", "assets/web/film/restaurant-window.webp", "assets/web/film/bedroom-terrace-sunny.webp", "assets/web/film/bedroom-artwork.webp", "assets/web/film/bathroom-wide.webp", "assets/web/film/restaurant-counter.webp", "assets/web/film/noel-living-room-soft.webp"];
 const PRIVACY_COPY = ['Online inquiries are being set up.', 'Your details stay in this page until you choose to send.'];
 const SENT_CLAIM = /\b(has been sent|sent successfully|successfully sent|message sent|submitted successfully|we received your)\b/i;
 const PLAN_SVG = '/assets/brand/entry-floor-plan.svg';
@@ -183,11 +183,11 @@ async function photoHeadingChecks(page, label) {
   await page.evaluate(() => document.fonts.ready);
   await page.locator('[data-testid="photo-heading"]').scrollIntoViewIfNeeded();
   const m = await page.evaluate(() => {
-    const hero = document.querySelector('.kc-photo-hero'), stage = hero.querySelector('.hero-image-stage');
+    const hero = document.querySelector('.kc-photo-hero'), stage = hero.querySelector('.kc-cafe-stage');
     const img = stage.querySelector('img'), cutout = stage.querySelector('.kc-photo-cutout'), text = cutout.querySelector('text');
     const ir = img.getBoundingClientRect(), cr = cutout.getBoundingClientRect();
     return { name:text.textContent, accessibleName:document.getElementById(hero.getAttribute('aria-labelledby'))?.textContent,
-      first:document.querySelector('#main').firstElementChild===hero, imageLoaded:img.complete&&img.naturalWidth===1800,
+      first:document.querySelector('#main').firstElementChild===hero, imageLoaded:img.complete&&img.naturalWidth===1396, src:img.getAttribute('src'),
       paper:getComputedStyle(document.documentElement).getPropertyValue('--paper').trim(),
       left:cr.left, right:cr.right, width:cr.width, imageLeft:ir.left, imageWidth:ir.width, top:cr.top,imageTop:ir.top,
       textWidth:text.getBBox().width*cr.width/cutout.viewBox.baseVal.width, mask:cutout.querySelector('rect[mask]').getAttribute('mask'),
@@ -195,7 +195,7 @@ async function photoHeadingChecks(page, label) {
       pointerEvents:getComputedStyle(cutout).pointerEvents, ariaHidden:cutout.getAttribute('aria-hidden'), viewport:innerWidth };
   });
   check(m.first && m.name==='KING CHINGAYA DESIGN' && m.accessibleName==='King Chingaya Design', `${label}: first content is the photo heading with a live accessible name`,m);
-  check(m.imageLoaded && Math.abs(m.imageLeft-m.left)<1 && Math.abs(m.imageWidth/m.width-1)<.01, `${label}: lettering mask and photograph share one aligned image stage`,m);
+  check(m.imageLoaded && m.src==='assets/web/film/restaurant-window.webp' && Math.abs(m.imageLeft-m.left)<1 && Math.abs(m.imageWidth/m.width-1)<.01, `${label}: lettering mask and photograph share one aligned image stage`,m);
   check(Math.abs(m.left)<1 && Math.abs(m.right-m.viewport)<1 && m.textWidth<=m.width+2 && m.textWidth>m.width*.95, `${label}: complete uppercase name and photograph span the viewport`,m);
   check(m.mask==='url(#kc-letter-cutout)' && m.maskHeight<m.baseline && m.pointerEvents==='none' && m.ariaHidden==='true', `${label}: letter cutouts join the image and remain decorative`,m);
   check(m.paper==='#fdfcf9', `${label}: background is the approved lighter warm white`,m.paper);
@@ -203,13 +203,13 @@ async function photoHeadingChecks(page, label) {
     const style = (s) => getComputedStyle(document.querySelector(s));
     return {header:style('.site-header').backgroundColor, headerInk:style('.site-header').color,
       paper:style('html').backgroundColor, ink:style('body').color,
-      process:style('.process').backgroundColor, services:style('.services').backgroundColor,
+      process:style('.process').backgroundColor, services:style('.services').backgroundColor, invitation:style('.kc-inquiry-cta').backgroundColor,
       footer:style('footer').backgroundColor, button:style('.solid-button').backgroundColor,
       buttonText:style('.solid-button').color};
   });
   check(palette.header===palette.paper && palette.headerInk==='rgb(80, 88, 63)', `${label}: white navigation continues the page with ash text`,palette);
-  check(palette.ink==='rgb(80, 88, 63)' && palette.process==='rgb(232, 226, 217)' && palette.services==='rgb(232, 226, 217)' && palette.footer==='rgb(80, 88, 63)' && palette.button==='rgb(80, 88, 63)', `${label}: approved green emphasis reaches services, footer and primary actions`,palette);
-  check([palette.paper,palette.process,palette.services].every(bg=>contrastRatio(palette.ink,bg)>=4.5) && contrastRatio(palette.buttonText,palette.footer)>=4.5 && contrastRatio(palette.buttonText,palette.button)>=4.5, `${label}: body and primary action text retain AA contrast`,palette);
+  check(palette.ink==='rgb(80, 88, 63)' && palette.process===palette.paper && palette.services===palette.paper && palette.invitation==='rgb(232, 226, 217)' && palette.footer==='rgb(80, 88, 63)' && palette.button==='rgb(80, 88, 63)', `${label}: café layout keeps sections on warm white, a stone invitation band, and green text, footer and primary actions`,palette);
+  check([palette.paper,palette.process,palette.services,palette.invitation].every(bg=>contrastRatio(palette.ink,bg)>=4.5) && contrastRatio(palette.buttonText,palette.footer)>=4.5 && contrastRatio(palette.buttonText,palette.button)>=4.5, `${label}: body and primary action text retain AA contrast`,palette);
 
   const headingNumbers=await page.locator('.section-title, summary .row-title').allTextContents();
   check(headingNumbers.every(t=>!/^\s*\d/.test(t)),`${label}: section and process headings have no numeric prefixes`,headingNumbers);
@@ -258,7 +258,7 @@ async function sceneChecks(page, label) {
         const person = aEl.getAttribute('data-person');
         const sprite = aEl.querySelector('svg.actor-sprite');
         const image = sprite?.querySelector('image.actor-strip');
-        const href = image?.getAttribute('href') || '';
+        const href = aEl.querySelector('.actor-frames')?.dataset.strip || '';
         const meta = METAS_MAP[href];
         const shadow = aEl.querySelector('ellipse.actor-shadow');
         const move = aEl.querySelector('g.actor-move');
@@ -313,7 +313,7 @@ async function sceneChecks(page, label) {
           const person = aEl.getAttribute('data-person');
           const sprite = aEl.querySelector('svg.actor-sprite');
           const image = sprite?.querySelector('image.actor-strip');
-          const href = image?.getAttribute('href') || '';
+          const href = aEl.querySelector('.actor-frames')?.dataset.strip || '';
           const meta = METAS_MAP[href];
           const shadow = aEl.querySelector('ellipse.actor-shadow');
           const clipRef = aEl.getAttribute('clip-path');
@@ -336,17 +336,21 @@ async function sceneChecks(page, label) {
       });
     }
 
-    // Strip load check
-    const stripHrefs = Object.keys(METAS_MAP);
-    const stripLoads = await Promise.all(stripHrefs.map((href) => new Promise((resolve) => {
-      const probe = new Image();
-      probe.onload = () => resolve({
-        href, ok: probe.naturalWidth === METAS_MAP[href].strip_width && probe.naturalHeight === METAS_MAP[href].strip_height,
-        width: probe.naturalWidth, height: probe.naturalHeight,
-      });
-      probe.onerror = () => resolve({ href, ok: false });
-      probe.src = href;
-    })));
+    // Strip load check: every web segment loads at its declared size and an actor's segments tile its strip.
+    const stripLoads = await Promise.all([...document.querySelectorAll('.actor-frames')].map(async (frames) => {
+      const meta = METAS_MAP[frames.dataset.strip];
+      const images = [...frames.querySelectorAll('image')];
+      const size = (el, name) => Number(el.getAttribute(name));
+      const loads = await Promise.all(images.map((el) => new Promise((resolve) => {
+        const probe = new Image();
+        probe.onload = () => resolve(probe.naturalWidth === size(el, 'width') && probe.naturalHeight === size(el, 'height'));
+        probe.onerror = () => resolve(false);
+        probe.src = el.getAttribute('href') || el.dataset.segment;
+      })));
+      let x = 0;
+      const tiled = images.every((el) => { const ok = size(el, 'x') === x; x += size(el, 'width'); return ok; });
+      return { href: frames.dataset.strip, ok: !!meta && loads.every(Boolean) && tiled && x === meta.strip_width };
+    }));
 
     return { hero: heroDetails, gallery: galleryDetails, stripLoads };
   }, { SCENES_DEF: SCENES, METAS_MAP: STRIP_METAS });
@@ -512,7 +516,7 @@ async function footerChecks(page, label) {
     const vw = document.documentElement.clientWidth, vh = window.innerHeight;
     // Hit-test each contact/nav/copyright item after scrolling it into view; compare in document coordinates.
     const doc = (r) => ({ top: r.top + window.scrollY, bottom: r.bottom + window.scrollY, left: r.left, right: r.right, width: r.width, height: r.height });
-    const items = [...inner.querySelectorAll('a, .footer-top > p, .socials > span, .footer-bottom > span')].map((el) => {
+    const items = [...inner.querySelectorAll('a, button, .socials > span')].map((el) => {
       el.scrollIntoView({ block: 'center', behavior: 'instant' });
       const r = el.getBoundingClientRect();
       const fr = doc(footer.getBoundingClientRect()), wr = doc(wrap.getBoundingClientRect()), dr = doc(r);
@@ -547,7 +551,7 @@ async function footerChecks(page, label) {
   check(f.colours.every(c=>c==='rgb(253, 252, 249)'), `${label}: footer mark is white on the dark brand background`, f.colours);
   check(f.innerBottom <= f.wrapTop + 1, `${label}: contact/nav block sits above the mark`, { innerBottom: f.innerBottom, wrapTop: f.wrapTop });
   const hidden = f.items.filter((i) => !i.inViewportX || !i.insideFooter || !i.aboveMark || i.notOverlapped === false);
-  check(f.items.length >= 5 && !hidden.length, `${label}: footer contact, nav and copyright fully visible and unobstructed`, hidden.length ? hidden : f.items.length);
+  check(f.items.length === 5 && !hidden.length, `${label}: footer monogram, contacts and motion preference fully visible and unobstructed`, hidden.length ? hidden : f.items.length);
   await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
   await shot(page, `footer-viewport-${label}`);
   await shot(page, `footer-${label}`, page.locator('#site-footer'));
@@ -795,6 +799,66 @@ async function inquiryChecks(context) {
   await page.keyboard.press('Enter');
   check(await page.evaluate(() => document.querySelector('.process-list details').open), 'keyboard: accordion opens with Enter');
   await page.close();
+}
+
+// The message must be readable where the visitor is looking, not merely present in the page.
+async function inquiryVisibilityChecks(vp) {
+  const label = `inquiry ${vp.width}x${vp.height}`;
+  const context = await newContext({ viewport: vp });
+  const page = await context.newPage();
+  await page.goto(new URL('start-a-project.html', SITE_URL).href, { waitUntil: 'load' });
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  const settle = () => page.evaluate(async () => {
+    let last = -1, same = 0;
+    for (let i = 0; i < 60 && same < 4; i++) { await new Promise((r) => setTimeout(r, 50)); same = scrollY === last ? same + 1 : 0; last = scrollY; }
+  });
+  const submit = page.locator('#form-fields button[type=submit]');
+  const visible = (selector) => page.evaluate((s) => {
+    const el = document.querySelector(s), r = el.getBoundingClientRect(), top = document.querySelector('.site-header').getBoundingClientRect().bottom;
+    return { text: el.textContent, top: r.top, bottom: r.bottom, headerBottom: top, height: innerHeight, ok: r.height > 0 && r.top >= top - 1 && r.bottom <= innerHeight + 1 };
+  }, selector);
+  const expectError = async (text, field, name) => {
+    await submit.scrollIntoViewIfNeeded(); await settle(); await submit.click(); await settle();
+    const error = await visible('#form-error');
+    const link = await page.evaluate((s) => { const el = document.querySelector(s); return { described: el.getAttribute('aria-describedby') === 'form-error', focused: el === document.activeElement, together: el.closest('.field, fieldset').contains(document.querySelector('#form-error')) }; }, field);
+    check(error.ok && error.text === text && link.described && link.focused && link.together, `${label}: ${name} message appears on screen beside its field`, { error, link });
+  };
+  await expectError('Choose a project type.', 'input[name=projectType]', 'project type');
+  await page.getByText('Residential', { exact: true }).click();
+  check(await page.locator('#form-error').isHidden() && await page.locator('[aria-invalid]').count() === 0, `${label}: choosing an answer clears the message`);
+  await expectError('Enter your name.', '#name', 'name');
+  await page.fill('#name', 'Preview Reviewer');
+  await expectError('Enter a valid email address.', '#email', 'email');
+  await page.fill('#email', 'review@example.com');
+  await submit.click(); await settle();
+  const title = await visible('#review-title');
+  check(title.ok, `${label}: the review opens at its heading`, title);
+  await context.close();
+}
+
+// Page weight: masters are several megabytes each and must never reach a visitor; animation frames wait until they are near.
+async function pageWeightChecks() {
+  const visit = async (options, scroll) => {
+    const context = await newContext({ viewport: { width: 390, height: 844 }, ...options });
+    const page = await context.newPage(); const files = new Map(); const pending = [];
+    page.on('response', (response) => pending.push(response.body().then((body) => files.set(new URL(response.url()).pathname, body.length), () => {})));
+    await page.goto(SITE_URL, { waitUntil: 'networkidle' }); await Promise.all(pending);
+    const first = [...files.values()].reduce((a, b) => a + b, 0), early = [...files.keys()].filter((f) => f.includes('/scenes/'));
+    if (scroll) {
+      const height = await page.evaluate(() => document.documentElement.scrollHeight);
+      for (let y = 0; y < height; y += 500) { await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), y); await page.waitForTimeout(60); }
+      await page.waitForLoadState('networkidle'); await Promise.all(pending);
+    }
+    const result = { first, early, total: [...files.values()].reduce((a, b) => a + b, 0), scenes: [...files.keys()].filter((f) => f.includes('/scenes/')), masters: [...files.keys()].filter((f) => /\/assets\/(film|people|projects)\/|\.ttf$/.test(f)).filter((f) => !/radlush|archivo/.test(f)) };
+    await context.close();
+    return result;
+  };
+  const [normal, still] = await Promise.all([visit({}, true), visit({ reducedMotion: 'reduce' }, true)]);
+  check(normal.first < 4_000_000 && normal.total < 5_000_000, 'page weight: the homepage opens below 4 MB and stays below 5 MB in full', { first: normal.first, total: normal.total });
+  check(!normal.masters.length && !still.masters.length, 'page weight: no original master is downloaded', { normal: normal.masters, still: still.masters });
+  const segments = SCENES.scenes[0].actors.length;
+  check(normal.early.length === segments && normal.scenes.length > segments, 'page weight: only the rest poses load with the page; walking frames follow on approach', { early: normal.early, all: normal.scenes.length });
+  check(still.scenes.length === segments, 'page weight: reduced motion never downloads the walking frames', still.scenes);
 }
 
 async function sceneVisibilityChecks() {
@@ -1253,6 +1317,10 @@ try {
       await context.close();
     }
   });
+
+  await section('page weight', pageWeightChecks);
+
+  for (const vp of VIEWPORTS) await section(`inquiry visibility ${vp.width}`, () => inquiryVisibilityChecks(vp));
 
   await section('inquiry', async () => {
     const context = await newContext({ viewport: { width: 390, height: 844 } });

@@ -135,6 +135,9 @@ LEGACY_GALLERY = [
 
 # Explicit owner approval replaces the old ordering and interior overlays.
 EXPECTED_GALLERY = ['assets/film/rose-dining.png', 'assets/film/restaurant-booths.png', 'assets/film/back-entry.png', 'assets/film/sunken-living-room.png', 'assets/film/restaurant-window.png', 'assets/film/bedroom-terrace-sunny.png', 'assets/film/bedroom-artwork.png', 'assets/film/bathroom-wide.png', 'assets/film/restaurant-counter.png', 'assets/film/noel-living-room-soft.png']
+# The site shows lightweight copies (scripts/pack_web_images.py); the approved film masters stay unmodified.
+DISPLAYED_GALLERY = [re.sub(r"^assets/film/(.+)\.png$", r"assets/web/film/\1.webp", path) for path in EXPECTED_GALLERY]
+MASTER_OF = dict(zip(DISPLAYED_GALLERY, EXPECTED_GALLERY))
 PROJECT_MANIFEST = json.loads((ROOT / "assets/projects/manifest.json").read_text())
 
 
@@ -481,6 +484,9 @@ def main() -> int:
     for asset in ("app.js", "styles.css"):
         expected = asset + "?v=" + sha256(ROOT / asset).lower()[:12]
         check('"' + expected + '"' in HTML, f"Cache version must match current {asset}: {expected}")
+    for asset in ("inquiry.js", "styles.css"):
+        expected = asset + "?v=" + sha256(ROOT / asset).lower()[:12]
+        check('"' + expected + '"' in INQUIRY, f"Inquiry page cache version must match current {asset}: {expected}")
 
     check('id="entrance"' not in HTML, "Approved 8 November layout opens directly, without the floor-plan entrance.")
     check(lower_html.count("<h1") == 1, "The page must have exactly one h1.")
@@ -556,6 +562,22 @@ def main() -> int:
         check(bool(image.get("alt", "").strip()) or (image.get("aria-hidden") == "true" and "alt" in image), f"Missing image alternative text: {image.get('src')}")
         source = ROOT / image["src"]
         check(source.is_file(), f"Missing image asset: {source}")
+    inquiry_images = SiteParser()
+    inquiry_images.feed(INQUIRY)
+    web_images = json.loads((ROOT / "assets/web/manifest.json").read_text(encoding="utf-8"))["images"]
+    web_copies = {f["file"] for record in web_images.values() for f in record["files"]}
+    for image in parser.images + inquiry_images.images:
+        if image.get("id") == "viewer-image":
+            continue
+        check(image["src"] in web_copies or image["src"] == "assets/brief/architectural-model.webp", f"Pages show the lightweight copies, never a multi-megabyte master: {image['src']}")
+        if Image is not None:
+            with Image.open(ROOT / image["src"]) as opened:
+                check((image.get("width"), image.get("height")) == tuple(str(v) for v in opened.size), f"Declared size {(image.get('width'), image.get('height'))} differs from file {opened.size}: {image['src']}")
+    result = subprocess.run([sys.executable, str(ROOT / "scripts/pack_web_images.py"), "--check"], cwd=ROOT, capture_output=True, text=True, timeout=180)
+    check(result.returncode == 0, f"pack_web_images.py --check failed (web copies stale or unfaithful?): {(result.stdout + result.stderr).strip()[-600:]}")
+    web_bytes = sum((ROOT / name).stat().st_size for name in web_copies)
+    check(web_bytes <= 4_000_000, f"All web images together stay below 4 MB: {web_bytes}")
+    check(all((ROOT / "assets/fonts" / f"lato-{w}.woff2").is_file() for w in ("regular", "bold")) and "lato-regular.ttf" not in HTML + INQUIRY + CSS and "lato-bold.ttf" not in CSS, "Lato is served compressed (WOFF2).")
 
     # ---- Intro / Hero section: architectural-model.webp with Blender-rendered scanned walkers and simplified caption ----
     no_pref_ctx = "@media (prefers-reduced-motion: no-preference)"
@@ -704,8 +726,8 @@ def main() -> int:
             move = g.find("g", "actor-move")
             sprite = g.find("svg", "actor-sprite")
             frames = g.find("g", "actor-frames")
-            image = g.find("image", "actor-strip")
-            check(move is not None and sprite is not None and frames is not None and image is not None and move in list(g.iter()) and sprite in list(move.iter()) and frames in list(sprite.iter()) and image in list(frames.iter()),
+            images = g.find_all("image", "actor-strip")
+            check(move is not None and sprite is not None and frames is not None and images and move in list(g.iter()) and sprite in list(move.iter()) and frames in list(sprite.iter()) and all(i in list(frames.iter()) for i in images),
                   f"{awhere}: actor = g.scene-actor > g.actor-move > svg.actor-sprite > g.actor-frames > image.actor-strip")
             check(attr(sprite, "viewBox").split() == ["0", "0", str(fw), str(fh)], f"{awhere}: the sprite viewport shows exactly one {fw}x{fh} frame: {sprite.attrs}")
             x, y, wd, ht = (float(attr(sprite, k)) for k in ("x", "y", "width", "height"))
@@ -714,9 +736,13 @@ def main() -> int:
             ax, ay = (fw / 2, meta["foot_anchor"]) if spec["anchor"] == "feet" else tuple(meta["seat_anchor"])
             check(abs(x - (spec["position"][0] - ax * s)) <= 0.02 and abs(y - (spec["position"][1] - ay * s)) <= 0.02,
                   f"{awhere}: the {spec['anchor']} anchor must sit at position {spec['position']}: viewport at ({x},{y}), expected ({spec['position'][0] - ax * s:.2f},{spec['position'][1] - ay * s:.2f})")
-            check(attr(image, "href") == spec["strip"] and attr(image, "width") == str(fw * n) and attr(image, "height") == str(fh) and attr(image, "x") == "0" and attr(image, "y") == "0",
-                  f"{awhere}: the strip image is the local render at its declared {fw * n}x{fh} size: {image.attrs}")
-            check((ROOT / attr(image, "href")).is_file(), f"{awhere}: strip file missing: {attr(image, 'href')}")
+            check(frames.attrs.get("data-strip") == spec["strip"], f"{awhere}: the frames name the rendered strip they were cut from: {frames.attrs}")
+            segments = web_images[spec["strip"]]["files"]
+            check([(attr(i, "href") or attr(i, "data-segment"), attr(i, "x"), attr(i, "y"), attr(i, "width"), attr(i, "height")) for i in images]
+                  == [(f["file"], str(f["x"]), "0", str(f["width"]), str(f["height"])) for f in segments], f"{awhere}: the images are the strip's own web segments in order")
+            check([f["x"] for f in segments] == [sum(p["width"] for p in segments[:k]) for k in range(len(segments))] and sum(f["width"] for f in segments) == fw * n
+                  and all(f["width"] % fw == 0 and f["width"] <= 4096 and f["height"] == fh for f in segments), f"{awhere}: whole-frame segments tile the {fw * n}px strip without gaps, none wider than 4096px")
+            check(["href" in i.attrs for i in images] == [False] * (len(images) - 1) + [True], f"{awhere}: only the last segment (the rest pose) loads with the page; the others wait in data-segment")
             body = meta["body"]
             box = (x + body["left"] * s, y + body["top"] * s, x + (body["right"] + 1) * s, y + (body["bottom"] + 1) * s)
             end = (box[0] + spec["travel"][0], box[1] + spec["travel"][1], box[2] + spec["travel"][0], box[3] + spec["travel"][1])
@@ -794,8 +820,8 @@ def main() -> int:
             for key, value in e.attrib.items():
                 name = local(key).lower()
                 check(not name.startswith("on"), f"{instance}/{sid}: inline event handler {name} is not allowed.")
-                if name == "href":
-                    check(value.startswith("assets/people/scenes/") and value.endswith(".png") and (ROOT / value).is_file(), f"{instance}/{sid}: only local rendered strips may be referenced: {value}")
+                if name in ("href", "data-segment"):
+                    check(value.startswith("assets/web/scenes/") and value.endswith(".webp") and (ROOT / value).is_file(), f"{instance}/{sid}: only local rendered strips may be referenced: {value}")
                 if name == "clip-path":
                     ref = re.fullmatch(r"url\(#([\w-]+)\)", value)
                     check(ref is not None and any(x.get("id") == ref.group(1) for x in root_el.iter()), f"{instance}/{sid}: clip-path must reference a clipPath defined in the same overlay: {value}")
@@ -833,8 +859,8 @@ def main() -> int:
           "Without JS or with reduced motion the actors rest on their LAST frame at their END position (base transforms).")
     overlay_rule = css_rule(".scene-overlay")
     check("position:absolute" in overlay_rule and "inset:0" in overlay_rule and "pointer-events:none" in overlay_rule, f"The overlay covers its image box and never intercepts input: {overlay_rule}")
-    check(any(ctx == no_pref_ctx and head == ".motion-ready .scene-overlay:not(.scene-active) .actor-move" and d == "transform:none" for ctx, head, d in blocks)
-          and any(ctx == no_pref_ctx and head == ".motion-ready .scene-overlay:not(.scene-active) .actor-frames" and d == "transform:none" for ctx, head, d in blocks),
+    check(any(ctx == no_pref_ctx and head == ".motion-ready .scene-loaded:not(.scene-active) .actor-move" and d == "transform:none" for ctx, head, d in blocks)
+          and any(ctx == no_pref_ctx and head == ".motion-ready .scene-loaded:not(.scene-active) .actor-frames" and d == "transform:none" for ctx, head, d in blocks),
           "While motion is live but not yet triggered the actors wait on their first frame at the start position (no jump when the sequence begins).")
     check(not any(re.search(r"scene-|actor-", head) and re.search(r"opacity:0(?![.\d])|visibility:hidden|display:none", d) for _, head, d in blocks), "Scene people are never hidden by CSS.")
     zoom_heads = [head for _, head, d in blocks if re.search(r"\.study-image:hover (?:img|\.scene-overlay)\b", head) and "transform:scale" in d]
@@ -844,8 +870,10 @@ def main() -> int:
     check(any(head == ".document-hidden *" and "animation-play-state:paused!important" in d for _, head, d in blocks) and "visibilitychange" in JS and "'document-hidden'" in JS,
           "A hidden page pauses every running animation in place (app.js toggles .document-hidden on visibilitychange).")
     check("IntersectionObserver" in JS and "'.hero-image-stage .scene-overlay, .study-image .scene-overlay'" in JS and "classList.toggle('scene-paused', !isIntersecting)" in JS and "sceneObserver.unobserve" not in JS
-          and JS.count("classList.add('scene-active')") == 2 and "scene-active" not in HTML,
+          and JS.count("classList.add('scene-active')") == 1 and JS.count("startScene(") == 3 and "if (isIntersecting) startScene(target);" in JS and "startScene(copy);" in JS and "scene-active" not in HTML,
           "Every displayed overlay (hero and model study) starts once when app.js observes it intersecting (no entry-time or timer trigger); the lightbox clone is the only other start.")
+    check("const canPlay = () => !reduced.matches && !navigator.connection?.saveData;" in JS and "if (canPlay()) loadScene(overlay)" in JS and "isIntersecting && canPlay()" in JS and "rootMargin: '100% 0px'" in JS,
+          "Animation frames load only when the scene is near, and never under reduced motion or data saving.")
     check("copy.classList.remove('scene-active', 'scene-paused')" in JS and "animation-delay:var(--scene-delay,0s)" in CSS,
           "Viewer clones clear offscreen pause state; both frame and travel animations use actor delay.")
     check("cloneNode(true)" in JS and "clearViewerScene()" in JS and "viewerStage.append(copy)" in JS and "`viewer-${" in JS and "dialog.addEventListener('close', () => { clearViewerScene();" in JS,
@@ -864,7 +892,7 @@ def main() -> int:
     check(HTML.count("data-lightbox") == len(EXPECTED_GALLERY), "Unexpected extra data-lightbox markers.")
     check(all(work in list(a.ancestors()) for a in lightbox_links), "All nine studies sit in the Gallery section.")
     gallery_sources = [a.attrs.get("href") for a in lightbox_links]
-    check(gallery_sources == EXPECTED_GALLERY, f"Gallery image order differs from the agreed nine: {gallery_sources}")
+    check(gallery_sources == DISPLAYED_GALLERY, f"Gallery image order differs from the agreed ten: {gallery_sources}")
     selection = json.loads((ROOT / "assets/brand/manifest.json").read_text(encoding="utf-8"))["gallery_selection"]
     check(selection["review_image_numbers"] == [1, 2, 8, 11, 14, 18], "Keep the six image numbers supplied by Heather.")
     check([f"assets/brief/{name}" for name in selection["filenames"]] == LEGACY_GALLERY[:6], "The first six gallery images must remain the numbered selection.")
@@ -898,9 +926,9 @@ def main() -> int:
         words = " ".join([title, link.attrs.get("aria-label", ""), alt]).lower()
         for claim in invented_claims:
             check(claim not in words, f"Invented claim in gallery: {href}")
-        if href.startswith("assets/film/"):
-            record = next(a for a in FILM["images"] if a["output"] == href)
-            check(sha256(ROOT / href).lower() == record["outputSha256"], f"Film asset provenance: {href}")
+        if href in MASTER_OF:
+            record = next(a for a in FILM["images"] if a["output"] == MASTER_OF[href])
+            check(sha256(ROOT / record["output"]).lower() == record["outputSha256"], f"Film asset provenance: {href}")
             check(sha256(ROOT / record["source"]).lower() == record["sourceSha256"], f"Film source provenance: {href}")
         else:
             record = brief_manifest["assets"][Path(href).name]
@@ -937,7 +965,7 @@ def main() -> int:
     check("Online inquiries are not active yet. Nothing was sent." in INQUIRY_JS, "Unconfigured delivery is truthful.")
     check("summary.replaceChildren()" in INQUIRY_JS and "dd.textContent = value" in INQUIRY_JS, "Input is rendered as text.")
     check('name="budget"' not in INQUIRY, "No unrequested budget question.")
-    check('class="kc-footer-logo"' in HTML and "assets/film/king-chingaya-original.png" in HTML, "Approved green logo.")
+    check('class="kc-footer-logo"' in HTML and "assets/web/film/king-chingaya-original.webp" in HTML and "assets/web/film/king-chingaya-original.webp" in INQUIRY, "Approved green logo.")
     check("heather@kingchingaya.com" in HTML and "heather@kingchingaya.com" in INQUIRY, "Supplied contact preserved.")
     check("Starting at $350" in HTML and "$95 / hour" in HTML, "Supplied prices retained.")
     check("Every space tells a different story. Great design begins with curiosity," in HTML, "Philosophy retained.")
@@ -1035,11 +1063,18 @@ def main() -> int:
     main_el = doc.find("main")
     check(main_el is not None and "hidden" not in main_el.attrs, "Main content is immediately available.")
     first_child = next(c for c in main_el.children if isinstance(c, Node))
-    check(first_child is hero_fig, "The photo heading is the first content in main.")
-    check(hero_fig.attrs.get("aria-labelledby") == "kc-brand-title", "The photo heading has a live accessible name.")
-    title = next(n for n in hero_fig.iter() if n.attrs.get("id") == "kc-brand-title")
+    photo_hero = doc.find("figure", "kc-photo-hero")
+    check(photo_hero is not None and first_child is photo_hero and photo_hero is not hero_fig, "The café photo heading is the first content in main; the house model sits in Working Together.")
+    check(sections["process"] in list(hero_fig.ancestors()), "The house model and its people stay in Working Together.")
+    cafe = photo_hero.find("div", "kc-cafe-stage")
+    cafe_images = photo_hero.find_all("img")
+    check(cafe is not None and len(cafe_images) == 1 and cafe in list(cafe_images[0].ancestors()) and MASTER_OF.get(cafe_images[0].attrs.get("src")) == "assets/film/restaurant-window.png"
+          and cafe_images[0].attrs.get("fetchpriority") == "high" and "loading" not in cafe_images[0].attrs, "The heading shows the café photograph, loaded first.")
+    check(re.search(r"\.kc-cafe-stage\s*\{[^}]*position:relative", CSS) is not None, "The lettering and the café photograph share one stage.")
+    check(photo_hero.attrs.get("aria-labelledby") == "kc-brand-title", "The photo heading has a live accessible name.")
+    title = next(n for n in photo_hero.iter() if n.attrs.get("id") == "kc-brand-title")
     check(title.text() == "King Chingaya Design" and title.attrs.get("aria-hidden") != "true", "Preserve the full live brand name.")
-    mask_svg = hero_fig.find("svg", "kc-photo-cutout")
+    mask_svg = photo_hero.find("svg", "kc-photo-cutout")
     check(mask_svg is not None and mask_svg.attrs.get("aria-hidden") == "true", "The photo-cutout mask is decorative.")
     letters = mask_svg.find("text")
     check(letters is not None and letters.text() == title.text().upper() and letters.attrs.get("fill") == "black", "The name cuts through the paper mask into the original photo.")
@@ -1292,6 +1327,8 @@ def main() -> int:
         | {f"assets/people/{name}" for name in provenance.get("outputs", {})}  # legacy hero sprites, if still recorded in provenance.json
         | {a["strip"] for s in scenes for a in s["actors"]}  # Blender-rendered scene strips listed in assets/people/scenes.json
     )
+    expected_rasters |= web_copies | {"assets/brand/heather-king-chingaya.jpg"}  # copies derived by scripts/pack_web_images.py; portrait supplied by the owner
+    check({"assets/brand/heather-king-chingaya.jpg", "assets/film/king-chingaya-original.png", *EXPECTED_GALLERY} | {a["strip"] for a in scenes[0]["actors"]} == set(web_images), "Exactly the displayed images have web copies.")
     actual_rasters = {p.relative_to(ROOT).as_posix() for p in (ROOT / "assets").rglob("*") if p.suffix.lower() in RASTER_SUFFIXES}
     check(actual_rasters == expected_rasters, f"Raster asset set changed: added {sorted(actual_rasters - expected_rasters)}, missing {sorted(expected_rasters - actual_rasters)}")
 
@@ -1309,7 +1346,7 @@ def main() -> int:
     check("section-wrap" in inner.classes, "Footer content keeps the page gutter.")
     inner_hrefs = [a.attrs.get("href") for a in inner.find_all("a")]
     check("mailto:heather@kingchingaya.com" in inner_hrefs and "#top" in inner_hrefs, "Footer keeps email and back-to-top.")
-    check("© King Chingaya Design" in inner.text(), "Footer keeps the copyright line.")
+    check(inner.find("div", "footer-bottom") is None and inner.find("button", "kc-motion-setting") is not None, "The café layout keeps one compact footer row: monogram, contact and the motion preference.")
     check("@king_chingaya_design" in inner.text() and "@heatherkingchingaya" in inner.text(), "Footer keeps the supplied social handles.")
     mark_text = mark.find("p", "footer-mark-text")
     check(mark_text is not None, "Footer needs p.footer-mark-text.")

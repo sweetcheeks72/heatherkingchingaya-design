@@ -1,5 +1,27 @@
 # King Chingaya Design — local website
 
+## Current state — café heading, 23 December 2026
+
+The homepage opens on the café photograph with the studio name cut out of it; the house model and its two people sit in
+Working Together. Where the older sections below describe another heading, footer or image size, this section wins.
+
+- **Lightweight images.** Pages show the WebP copies in `assets/web/`, never the masters in `assets/film/`,
+  `assets/brand/` or `assets/people/`. After changing a displayed master run `python3 scripts/pack_web_images.py --write`,
+  then `python3 scripts/build_scene_overlays.py --write`; a new image also needs adding to `PHOTOS` in the first script.
+  The homepage downloads about 3.9 MB in full (37 MB before). Lato is served as WOFF2.
+- **Walking people.** Only each person's seated pose loads with the page. `app.js` requests the walking frames one screen
+  ahead, and never under reduced motion or data saving.
+- **Inquiry messages** appear inside the field they are about and are scrolled into view. Delivery is still not connected:
+  `data-formspree-endpoint` in `start-a-project.html` is empty, and the page says so.
+- **Cache versions.** After editing `styles.css`, `app.js` or `inquiry.js`, update its `?v=` (first 12 characters of its
+  SHA-256) in both pages; `tests/test_site.py` names the expected value.
+
+Checks, with `python3 scripts/preview_server.py --port 4184` running and `PLAYWRIGHT_MODULE` set to an installed
+Playwright `index.mjs` if it is not found on its own: `python3 tests/test_site.py`, `python3 tests/test_latest_layout.py`,
+`python3 tests/test_preview_server.py`, then `node tests/<name>.mjs` for `browser_probe`, `green_motion_probe`,
+`latest_feedback_probe` and `inquiry_delivery_probe`. `docs/design/check.py` compares the site with the approved drawings
+and needs the local registry `.git/design-current.json`; the café layout is newer than the last drawing in this repository.
+
 A dependency-free HTML/CSS/JavaScript website, updated from Heather’s supplied PDF
 and subsequent feedback. The visual direction is **Feedback 1** (`Feedback 1.pdf`, 3 October 2026),
 which supersedes Feedback 3 and Feedback 2 by explicit user confirmation. It is

@@ -2,3 +2,4 @@ Lato Regular and Bold — owner request, 8 November 2026.
 Source: https://github.com/google/fonts/tree/main/ofl/lato
 Files: Lato-Regular.ttf, Lato-Bold.ttf, OFL.txt. Downloaded unchanged and hosted locally.
 License: SIL Open Font License 1.1, bundled as lato-OFL.txt.
+lato-regular.woff2 and lato-bold.woff2 are the same complete fonts, recompressed as WOFF2 for the website (no glyphs removed).
