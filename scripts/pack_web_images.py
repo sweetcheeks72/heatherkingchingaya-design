@@ -30,7 +30,7 @@ MAX_SIDE = 4096
 STRIP_OPTIONS = {"quality": 80, "alpha_quality": 95, "method": 6}
 PHOTO_OPTIONS = {"quality": 86, "method": 6}
 LOGO_OPTIONS = {"lossless": True, "method": 6}
-LOGO = "assets/film/king-chingaya-original.png"
+LOGO = "assets/brand/king-chingaya-graphite-sage.png"  # made by scripts/recolor_logo.py
 LOGO_SIDE = 264  # four device pixels per CSS pixel at the largest displayed size
 PHOTOS = tuple(f"assets/film/{name}.png" for name in (
     "rose-dining", "restaurant-booths", "back-entry", "sunken-living-room", "restaurant-window", "bedroom-terrace-sunny",

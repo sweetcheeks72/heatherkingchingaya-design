@@ -378,10 +378,10 @@ def visible_text(node: "Node", skip=lambda n: False) -> str:
 
 
 def css_var(name: str) -> str:
-    match = re.search(r"--" + re.escape(name) + r":(#[0-9a-fA-F]{6})", CSS)
-    if not match:
-        raise AssertionError(f"Missing CSS custom property --{name}")
-    return match.group(1).lower()
+    """The colour of a custom property, following var() references to the palette tokens."""
+    match = re.search(rf"--{re.escape(name)}:\s*(#[0-9a-fA-F]{{6}}|var\(--([\w-]+)\))\s*[;}}]", CSS)
+    check(match is not None, f"Missing CSS custom property --{name}")
+    return css_var(match.group(2)) if match.group(2) else match.group(1)
 
 
 def css_var_text(name: str) -> str:
@@ -879,7 +879,7 @@ def main() -> int:
           "Viewer clones clear offscreen pause state; both frame and travel animations use actor delay.")
     check("cloneNode(true)" in JS and "clearViewerScene()" in JS and "viewerStage.append(copy)" in JS and "`viewer-${" in JS and "dialog.addEventListener('close', () => { clearViewerScene();" in JS,
           "The lightbox clones the trusted generated overlay, re-prefixes its ids, replays it, and removes it on close.")
-    check(JS.count("innerHTML") == 1 and "menu.innerHTML = open ?" in JS, "Only the menu label is written as markup; scene overlays are DOM clones, never innerHTML.")
+    check("innerHTML" not in JS + INQUIRY_JS, "Nothing is written as markup; scene overlays are DOM clones.")
     viewer_stage = next((n for n in doc.find_all("div", "viewer-stage")), None)
     check(viewer_stage is not None and any(n.attrs.get("id") == "viewer-image" for n in viewer_stage.iter()) and not viewer_stage.find_all("svg"),
           "#viewer-image sits in .viewer-stage, which holds no overlay until app.js clones one.")
@@ -966,7 +966,7 @@ def main() -> int:
     check("Online inquiries are not active yet. Nothing was sent." in INQUIRY_JS, "Unconfigured delivery is truthful.")
     check("summary.replaceChildren()" in INQUIRY_JS and "dd.textContent = value" in INQUIRY_JS, "Input is rendered as text.")
     check('name="budget"' not in INQUIRY, "No unrequested budget question.")
-    check('class="kc-footer-logo"' in HTML and "assets/web/film/king-chingaya-original.webp" in HTML and "assets/web/film/king-chingaya-original.webp" in INQUIRY, "Approved green logo.")
+    check('class="kc-footer-logo"' in HTML and "assets/web/brand/king-chingaya-graphite-sage.webp" in HTML and "assets/web/brand/king-chingaya-graphite-sage.webp" in INQUIRY, "Logo in the approved palette.")
     check("heather@kingchingaya.com" in HTML and "heather@kingchingaya.com" in INQUIRY, "Supplied contact preserved.")
     check("Starting at $350" in HTML and "$95 / hour" in HTML, "Supplied prices retained.")
     check("Every space tells a different story. Great design begins with curiosity," in HTML, "Philosophy retained.")
@@ -1033,11 +1033,18 @@ def main() -> int:
     # ---- Palette and calculated contrast ----
     ink = css_var("ink")
     paper = css_var("paper")
-    # User-approved 8 November brand direction replaces the earlier green-only palette.
-    palette = {"ink":"#352d34", "paper":"#fdfcf9", "sage":"#e5e8df", "olive":"#cac4ce",
-               "lavender":"#cac4ce", "mauve":"#a5978b", "grape":"#4b3b47", "silver":"#cac4ce"}
+    # Owner's palette of 23 December 2026: Dry Sage, Stone Brown, Ivory, Powder Blue, Graphite.
+    palette = {"dry-sage":"#a9b18f", "stone-brown":"#5c574f", "ivory":"#fbfff1", "powder-blue":"#b4c5e4", "graphite":"#3c3744"}
     for token, value in palette.items():
-        check(css_var(token) == value, f"Approved brand token {token} must be {value}.")
+        check(re.search(r"--" + token + r":" + value + r"\b", CSS) is not None, f"Approved palette token {token} must be {value}.")
+    roles = {"ink":"graphite", "paper":"ivory", "sage":"dry-sage", "accent":"powder-blue", "stone":"stone-brown", "line":"stone-brown", "header-ink":"graphite"}
+    for role, token in roles.items():
+        check(resolve_color(f"var(--{role})") == palette[token], f"--{role} uses {token}.")
+    # Outside the palette: form-error reds, mask black, translucent glass highlights and shadows, and the unlinked floor-plan page.
+    allowed = set(palette.values()) | {"#902930", "#711e27", "#f9e2e1", "#ab5c62", "#000", "#f3efe0", "#fffc", "#fff6", "#ffffff3a", "#ffffff4a", "#49362014", "#161b0f22"}
+    used = {c.lower() for c in re.findall(r"#[0-9a-fA-F]{3,8}\b", re.sub(r"/\*.*?\*/", "", CSS, flags=re.S))}
+    check(used <= allowed, f"Colours outside the approved palette: {sorted(used - allowed)}")
+    check('content="#fbfff1"' in HTML and 'content="#fbfff1"' in INQUIRY, "The browser bar uses ivory.")
     ratio = contrast(ink, paper)
     check(ratio >= 7, f"Core palette contrast fell below AAA: {ratio:.2f}:1")
     header_rule = css_rule(".site-header")
@@ -1049,16 +1056,17 @@ def main() -> int:
     check(not re.search(r"(?:^|;)color:", css_rule(".site-nav a")), "Nav links inherit the dark header ink.")
     focus_rules = [d for ctx, head, d in blocks if ctx == "" and ".site-header :focus-visible" in [p.strip() for p in head.split(",")]]
     check(focus_rules and contrast(decl_color(focus_rules[0], "outline-color"), header_bg) >= 3, "Header focus outlines need 3:1 against the white header.")
-    check(paper == "#fdfcf9", "Approved background is the lighter warm white #fdfcf9.")
-    for section_sel, bg_var in ((".process", "sage"), (".services", "sage")):
-        bg = css_var(bg_var)
-        check(contrast(ink, bg) >= 4.5, f"{section_sel} body text needs 4.5:1: {ink} on {bg} = {contrast(ink, bg):.2f}:1")
-    check(contrast(css_var("grape"), paper) >= 3, "The default focus outline needs 3:1 on paper.")
-    check(decl_color(css_rules_with(".kc-editorial-footer")[-1], "background") == css_var("green"), "Footer uses the approved primary green.")
-    check(contrast(paper, css_var("green")) >= 4.5, "Footer white text needs 4.5:1 on green.")
-    check(decl_color(css_rules_with(".solid-button")[-1], "background") == css_var("green"), "Primary actions use green.")
-    check(contrast(css_var("grape"), paper) >= 4.5, "Primary action labels need 4.5:1.")
-    check(contrast(css_var("green"), paper) >= 4.5, "Primary action hover labels need 4.5:1.")
+    for text, ground in (("graphite","ivory"),("graphite","dry-sage"),("graphite","powder-blue"),("stone-brown","ivory"),("ivory","graphite"),("ivory","stone-brown")):
+        check(contrast(palette[text], palette[ground]) >= 4.5, f"{text} on {ground} needs 4.5:1: {contrast(palette[text], palette[ground]):.2f}")
+    check("background:var(--graphite);color:var(--ivory)" in css_rule(".kc-editorial-footer"), "Footer is graphite with ivory text.")
+    check("var(--ink)" in css_rules_with(".solid-button")[-1], "Primary actions are graphite.")
+    # Owner's requests of 23 December 2026.
+    sections_html = {name: re.search(r'<section class="' + name + r'\b.*?</section>', HTML, re.S).group() for name in ("philosophy", "about", "process", "services")}
+    check("kc-signature" not in HTML + CSS and "Heather King Chingaya" not in re.sub(r"<[^>]*>", "", sections_html["philosophy"]), "Design Philosophy no longer carries a name.")
+    check("heather-king-chingaya.webp" in sections_html["about"] and "heather-king-chingaya.webp" not in sections_html["philosophy"] and "bedroom-artwork.webp" in sections_html["philosophy"], "Heather's portrait sits beside About Heather.")
+    check("menu-button" not in HTML + INQUIRY + CSS + JS + INQUIRY_JS and "is-open" not in CSS + JS + INQUIRY_JS, "The menu is always displayed; there is no drop-down.")
+    check(all("kc-scene" in sections_html[n] and "kc-glass" in sections_html[n] for n in ("process", "services")) and "kc-scene-mirror" in sections_html["services"], "Services mirrors Working Together.")
+    check('class="kc-sweep"' in HTML and "border-radius:50% 50% 0 0 / 2.8vw 2.8vw 0 0" in CSS, "The café photo keeps its wave and so does the closing band.")
 
     # ---- Approved 8 November photo-cutout heading and direct entry ----
     main_el = doc.find("main")
@@ -1328,8 +1336,8 @@ def main() -> int:
         | {f"assets/people/{name}" for name in provenance.get("outputs", {})}  # legacy hero sprites, if still recorded in provenance.json
         | {a["strip"] for s in scenes for a in s["actors"]}  # Blender-rendered scene strips listed in assets/people/scenes.json
     )
-    expected_rasters |= web_copies | {"assets/brand/heather-king-chingaya.jpg"}  # copies derived by scripts/pack_web_images.py; portrait supplied by the owner
-    check({"assets/brand/heather-king-chingaya.jpg", "assets/film/king-chingaya-original.png", *EXPECTED_GALLERY} | {a["strip"] for a in scenes[0]["actors"]} == set(web_images), "Exactly the displayed images have web copies.")
+    expected_rasters |= web_copies | {"assets/brand/heather-king-chingaya.jpg", "assets/brand/king-chingaya-graphite-sage.png"}  # copies derived by scripts/pack_web_images.py; portrait supplied by the owner
+    check({"assets/brand/heather-king-chingaya.jpg", "assets/brand/king-chingaya-graphite-sage.png", *EXPECTED_GALLERY} | {a["strip"] for a in scenes[0]["actors"]} == set(web_images), "Exactly the displayed images have web copies.")
     actual_rasters = {p.relative_to(ROOT).as_posix() for p in (ROOT / "assets").rglob("*") if p.suffix.lower() in RASTER_SUFFIXES}
     check(actual_rasters == expected_rasters, f"Raster asset set changed: added {sorted(actual_rasters - expected_rasters)}, missing {sorted(expected_rasters - actual_rasters)}")
 

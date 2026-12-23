@@ -255,15 +255,15 @@
     }
    ]
   },
-  "assets/film/king-chingaya-original.png": {
-   "source_sha256": "b953b5da0ef15bb7a621897dfad8f3eaeead78702e7d406ef3f087f04e0b0736",
+  "assets/brand/king-chingaya-graphite-sage.png": {
+   "source_sha256": "0f1cdeefa4dfae9ed40bf0b3d0c34d7a67618919288facd90e1c0a0e68a98227",
    "files": [
     {
-     "file": "assets/web/film/king-chingaya-original.webp",
+     "file": "assets/web/brand/king-chingaya-graphite-sage.webp",
      "x": 0,
      "width": 264,
      "height": 264,
-     "sha256": "5c004911df3ade620b7d5395924d194fbee4b2cb2a3d83842bf10a7fd69a18a4"
+     "sha256": "99cf7b4396af36089208f4ab3d6e25e85ad6bd1338ce185cd0ba148d7fca9c2e"
     }
    ]
   }

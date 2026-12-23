@@ -42,7 +42,7 @@ try{
   record(`${width}: process image frame and crop stay fixed`,JSON.stringify(before)===JSON.stringify(await measure()),before);
   for(const summary of await p.locator('#services summary').all())await summary.click();
   record(`${width}: requested service prices visible`,await p.getByText('Starting at $350',{exact:true}).isVisible()&&await p.getByText('$95 / hour',{exact:true}).isVisible());
-  record(`${width}: compact green footer`,await p.locator('footer').evaluate(e=>e.offsetHeight<430&&getComputedStyle(e).backgroundColor==='rgb(80, 88, 63)'&&!e.innerText.includes('Thoughtful spaces')));
+  record(`${width}: compact graphite footer`,await p.locator('footer').evaluate(e=>e.offsetHeight<430&&getComputedStyle(e).backgroundColor==='rgb(60, 55, 68)'&&!e.innerText.includes('Thoughtful spaces')));
   record(`${width}: expanded sections do not overflow`,await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   if(width===1440){
    // Mutation control: restore the former stretch behavior on this disposable page only.

@@ -1,10 +1,15 @@
 # King Chingaya Design — local website
 
-## Current state — café heading, 23 December 2026
+## Current state — café heading and owner palette, 23 December 2026
 
 The homepage opens on the café photograph with the studio name cut out of it; the house model and its two people sit in
 Working Together. Where the older sections below describe another heading, footer or image size, this section wins.
 
+- **Palette.** Dry Sage `#A9B18F`, Stone Brown `#5C574F`, Ivory `#FBFFF1`, Powder Blue `#B4C5E4`, Graphite `#3C3744`, set
+  once in `:root` of `styles.css`. `scripts/recolor_logo.py` makes the logo in these colours from the untouched original.
+- **Layout.** The menu is always displayed (two rows on phones, no drop-down). Photographs are plain rectangles; only the
+  café heading and the closing band have a wave. Working Together and Services share `.kc-scene` and `.kc-glass`; text on
+  the glass must keep 4.5:1 over the photo, which `browser_probe` measures.
 - **Lightweight images.** Pages show the WebP copies in `assets/web/`, never the masters in `assets/film/`,
   `assets/brand/` or `assets/people/`. After changing a displayed master run `python3 scripts/pack_web_images.py --write`,
   then `python3 scripts/build_scene_overlays.py --write`; a new image also needs adding to `PHOTOS` in the first script.

@@ -19,19 +19,6 @@
   focusHashTarget();
   window.addEventListener('hashchange', focusHashTarget);
 
-  const menu = document.querySelector('.menu-button');
-  const nav = document.querySelector('#site-nav');
-  menu.hidden = false;
-  const setMenu = (open) => {
-    menu.setAttribute('aria-expanded', String(open)); nav.classList.toggle('is-open', open);
-    menu.innerHTML = open ? 'Close <span aria-hidden="true">−</span>' : 'Menu <span aria-hidden="true">+</span>';
-  };
-  menu.addEventListener('click', () => setMenu(menu.getAttribute('aria-expanded') !== 'true'));
-  nav.addEventListener('click', (event) => { if (event.target.closest('a')) setMenu(false); });
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') { setMenu(false); menu.focus(); }
-  });
-  window.matchMedia('(min-width: 801px)').addEventListener('change', () => setMenu(false));
 
   // Scene people: the page carries only each actor's rest pose. The remaining frames (data-segment) are requested once
   // the page has loaded or the scene is near, and never under reduced motion or data saving, where the rest pose stays.

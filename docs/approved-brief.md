@@ -1,6 +1,20 @@
 # Website direction — 3 October 2026
 
-## Current ruling — green and motion, 8 November 2026
+## Current ruling — owner's changes, 23 December 2026
+
+These supersede earlier rulings below where they differ.
+
+1. The owner's name is removed from Design Philosophy; the photographs of Design Philosophy and About Heather are swapped,
+   so the owner's portrait is beside About Heather.
+2. Photographs stay rectangular.
+3. The menu is displayed across the top. No drop-down.
+4. The overlay on Working Together is more transparent.
+5. Services mirrors Working Together.
+6. The wavy edge of the photo header and the wave at the bottom are kept.
+7. Colours, including the logo: Dry Sage `#A9B18F`, Stone Brown `#5C574F`, Ivory `#FBFFF1`, Powder Blue `#B4C5E4`,
+   Graphite `#3C3744`.
+
+## Green and motion ruling, 8 November 2026
 
 The owner approved all eleven changes in `docs/design/green-motion.html` (option A),
 including replacement of conflicting service, caption, sizing and finite-motion checks.

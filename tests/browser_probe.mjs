@@ -198,7 +198,7 @@ async function photoHeadingChecks(page, label) {
   check(m.imageLoaded && m.src==='assets/web/film/restaurant-window.webp' && Math.abs(m.imageLeft-m.left)<1 && Math.abs(m.imageWidth/m.width-1)<.01, `${label}: lettering mask and photograph share one aligned image stage`,m);
   check(Math.abs(m.left)<1 && Math.abs(m.right-m.viewport)<1 && m.textWidth<=m.width+2 && m.textWidth>m.width*.95, `${label}: complete uppercase name and photograph span the viewport`,m);
   check(m.mask==='url(#kc-letter-cutout)' && m.maskHeight<m.baseline && m.pointerEvents==='none' && m.ariaHidden==='true', `${label}: letter cutouts join the image and remain decorative`,m);
-  check(m.paper==='#fdfcf9', `${label}: background is the approved lighter warm white`,m.paper);
+  check(m.paper==='#fbfff1', `${label}: background is ivory`,m.paper);
   const palette = await page.evaluate(() => {
     const style = (s) => getComputedStyle(document.querySelector(s));
     return {header:style('.site-header').backgroundColor, headerInk:style('.site-header').color,
@@ -207,8 +207,8 @@ async function photoHeadingChecks(page, label) {
       footer:style('footer').backgroundColor, button:style('.solid-button').backgroundColor,
       buttonText:style('.solid-button').color};
   });
-  check(palette.header===palette.paper && palette.headerInk==='rgb(80, 88, 63)', `${label}: white navigation continues the page with ash text`,palette);
-  check(palette.ink==='rgb(80, 88, 63)' && palette.process===palette.paper && palette.services===palette.paper && palette.invitation==='rgb(232, 226, 217)' && palette.footer==='rgb(80, 88, 63)' && palette.button==='rgb(80, 88, 63)', `${label}: café layout keeps sections on warm white, a stone invitation band, and green text, footer and primary actions`,palette);
+  check(palette.header===palette.paper && palette.headerInk==='rgb(60, 55, 68)', `${label}: ivory navigation continues the page with graphite text`,palette);
+  check(palette.ink==='rgb(60, 55, 68)' && palette.paper==='rgb(251, 255, 241)' && palette.process===palette.paper && palette.services===palette.paper && palette.invitation==='rgb(169, 177, 143)' && palette.footer==='rgb(60, 55, 68)' && palette.button==='rgb(60, 55, 68)', `${label}: owner palette: ivory page, sage invitation band, graphite text, footer and primary actions`,palette);
   check([palette.paper,palette.process,palette.services,palette.invitation].every(bg=>contrastRatio(palette.ink,bg)>=4.5) && contrastRatio(palette.buttonText,palette.footer)>=4.5 && contrastRatio(palette.buttonText,palette.button)>=4.5, `${label}: body and primary action text retain AA contrast`,palette);
 
   const headingNumbers=await page.locator('.section-title, summary .row-title').allTextContents();
@@ -431,14 +431,7 @@ async function siteChecks(page, label, width) {
     await shot(page, `gallery-${label}`, null, { fullPage: true, clip: galleryBox });
   }
 
-  if (width <= 800) {
-    await page.click('.menu-button');
-    check(await page.evaluate(() => document.querySelector('#site-nav').getBoundingClientRect().height > 0), `${label}: menu opens`);
-    await page.keyboard.press('Escape');
-    check(await page.evaluate(() => document.querySelector('.menu-button').getAttribute('aria-expanded') === 'false' && document.activeElement.classList.contains('menu-button')), `${label}: menu closes on Escape and restores focus`);
-  } else {
-    check(await page.evaluate(() => document.querySelector('.menu-button').getClientRects().length === 0), `${label}: desktop menu control hidden`);
-  }
+  await ownerRequestChecks(page, label);
   await page.evaluate(() => document.querySelectorAll('.accordion details').forEach((d) => { d.open = true; }));
   const expanded = await geometry(page);
   check(expanded.scrollWidth <= expanded.clientWidth, `${label}: expanded accordions do not overflow`);
@@ -548,7 +541,7 @@ async function footerChecks(page, label) {
   check(f.wrapOverflow === 'visible' && f.textBottom <= f.wrapBottom + 1 && f.textTop >= f.wrapTop - 1, `${label}: footer mark remains fully visible`, { wrapTop: f.wrapTop, wrapBottom: f.wrapBottom, textTop: f.textTop, textBottom: f.textBottom });
   check(f.lines === 1 && f.glyphLeft >= -1 && f.glyphRight <= f.vw + 1, `${label}: footer mark is one line within the viewport`, { lines: f.lines, left: f.glyphLeft, right: f.glyphRight, vw: f.vw });
   check(f.glyphWidth >= 0.96 * f.vw, `${label}: footer mark stretches across the page`, { width: f.glyphWidth, vw: f.vw });
-  check(f.colours.every(c=>c==='rgb(253, 252, 249)'), `${label}: footer mark is white on the dark brand background`, f.colours);
+  check(f.colours.every(c=>c==='rgb(251, 255, 241)'), `${label}: footer mark is ivory on the dark brand background`, f.colours);
   check(f.innerBottom <= f.wrapTop + 1, `${label}: contact/nav block sits above the mark`, { innerBottom: f.innerBottom, wrapTop: f.wrapTop });
   const hidden = f.items.filter((i) => !i.inViewportX || !i.insideFooter || !i.aboveMark || i.notOverlapped === false);
   check(f.items.length === 5 && !hidden.length, `${label}: footer monogram, contacts and motion preference fully visible and unobstructed`, hidden.length ? hidden : f.items.length);
@@ -557,17 +550,77 @@ async function footerChecks(page, label) {
   await shot(page, `footer-${label}`, page.locator('#site-footer'));
 }
 
+// Requests of 23 December 2026: menu always across the top, rectangular photographs, one mirrored pair of glass panels.
+async function ownerRequestChecks(page, label) {
+  const m = await page.evaluate(() => {
+    scrollTo({ top: 0, behavior: 'instant' });
+    const box = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height }; };
+    const links = [...document.querySelectorAll('.site-nav a')], header = box(document.querySelector('.site-header'));
+    const text = links.map((a) => { const range = document.createRange(); range.selectNodeContents(a); return { name: a.textContent.trim(), ...box(a), textLeft: range.getBoundingClientRect().left, textRight: range.getBoundingClientRect().right }; });
+    const square = [...document.querySelectorAll('.kc-cafe-stage, .kc-cafe-stage img, .kc-editorial-image, .kc-editorial-image img, .kc-backdrop, .kc-backdrop img, .kc-hero-art, .kc-hero-art > img, .study-image, .study-image > img')].filter((el) => getComputedStyle(el).borderRadius !== '0px' || getComputedStyle(el).clipPath !== 'none').map((el) => el.className || el.src);
+    const pair = ['process', 'services'].map((id) => { const s = document.getElementById(id), g = s.querySelector('.kc-glass'), c = getComputedStyle(g); return { section: box(s), glass: box(g), padding: c.padding, radius: c.borderRadius, background: c.backgroundImage, heading: getComputedStyle(s.querySelector('h2')).fontSize }; });
+    const portrait = document.querySelector('#about .kc-editorial-image img'), copy = document.querySelector('#about .kc-editorial-copy');
+    return { header, text, square, pair, portrait: { src: portrait.getAttribute('src'), ...box(portrait) }, copy: box(copy), vw: innerWidth };
+  });
+  const apart = m.text.every((a, i) => m.text.every((b, k) => k <= i || a.textRight + 4 <= b.textLeft || b.textRight + 4 <= a.textLeft || a.bottom <= b.top + 1 || b.bottom <= a.top + 1));
+  check(m.text.length === 6 && apart && m.text.every((l) => l.height >= 44 && l.left >= 0 && l.right <= m.vw + 1 && l.bottom <= m.header.bottom + 1) && m.header.height <= 110 && await page.locator('.site-header button').count() === 0,
+    `${label}: all six menu links are displayed across the top without a drop-down`, { header: m.header, links: m.text });
+  check(!m.square.length, `${label}: photographs are rectangular`, m.square);
+  const [a, b] = m.pair;
+  check(a.padding === b.padding && a.radius === b.radius && a.background === b.background && a.heading === b.heading && Math.abs(a.glass.width - b.glass.width) < 1
+    && Math.abs((a.glass.left - a.section.left) - (b.section.right - b.glass.right)) < 1.5 && (m.vw <= 860 || b.glass.left > a.glass.left + 100), `${label}: Services mirrors Working Together`, m.pair);
+  check(m.portrait.src.includes('heather-king-chingaya') && (m.vw <= 650 || (m.portrait.top < m.copy.bottom && m.portrait.bottom > m.copy.top)), `${label}: Heather's portrait is beside About Heather`, m.portrait);
+}
+
+// Text on the see-through panels must stay readable over whatever part of the photo lies behind it.
+async function glassContrastChecks(vp) {
+  const context = await newContext({ viewport: vp, reducedMotion: 'reduce' });
+  const page = await context.newPage(); await page.goto(SITE_URL, { waitUntil: 'load' });
+  await page.evaluate(async () => { await document.fonts.ready; await Promise.all([...document.querySelectorAll('.kc-scene img')].map((i) => { i.loading = 'eager'; return i.decode(); })); });
+  await page.addStyleTag({ content: '.site-header,.skip-link{visibility:hidden}.probe-hide *{color:transparent!important;border-color:transparent!important}.probe-hide .plus{visibility:hidden}' });
+  for (const id of ['process', 'services']) for (const open of [false, true]) {
+    const lines = await page.evaluate(([id, open]) => {
+      document.querySelectorAll('.kc-scene details').forEach((d) => { d.open = open; });
+      const glass = document.querySelector(`#${id} .kc-glass`), o = glass.getBoundingClientRect(), out = [];
+      const walker = document.createTreeWalker(glass, NodeFilter.SHOW_TEXT);
+      for (let n; (n = walker.nextNode());) {
+        if (!n.data.trim() || (!open && n.parentElement.closest('.accordion-body'))) continue;
+        const range = document.createRange(); range.selectNodeContents(n);
+        for (const r of range.getClientRects()) out.push({ text: n.data.trim().slice(0, 24), x: r.x - o.x, y: r.y - o.y, w: r.width, h: r.height, ow: o.width, ink: getComputedStyle(n.parentElement).color });
+      }
+      glass.classList.add('probe-hide'); return out;
+    }, [id, open]);
+    const glass = page.locator(`#${id} .kc-glass`); await glass.scrollIntoViewIfNeeded();
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 200)))));
+    const png = (await glass.screenshot()).toString('base64');
+    const worst = await page.evaluate(async ([png, lines, id]) => {
+      document.querySelector(`#${id} .kc-glass`).classList.remove('probe-hide');
+      const image = new Image(); image.src = `data:image/png;base64,${png}`; await image.decode();
+      const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }), ctx = canvas.getContext('2d', { willReadFrequently: true }); ctx.drawImage(image, 0, 0);
+      const lum = (r, g, b) => [r, g, b].reduce((s, v, i) => { v /= 255; return s + [.2126, .7152, .0722][i] * (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); }, 0);
+      const k = image.width / lines[0].ow;
+      return lines.map((l) => {
+        const d = ctx.getImageData(Math.max(0, l.x * k), Math.max(0, l.y * k), Math.max(1, l.w * k), Math.max(1, l.h * k)).data, all = [];
+        for (let i = 0; i < d.length; i += 20) all.push(lum(d[i], d[i + 1], d[i + 2]));
+        all.sort((a, b) => a - b); const ink = lum(...l.ink.match(/[\d.]+/g).slice(0, 3).map(Number));
+        const ratio = (v) => (Math.max(v, ink) + .05) / (Math.min(v, ink) + .05), cut = Math.floor(all.length / 50);
+        return { text: l.text, ratio: Math.round(100 * Math.min(ratio(all[cut]), ratio(all[all.length - 1 - cut]))) / 100 };
+      }).sort((a, b) => a.ratio - b.ratio)[0];
+    }, [png, lines, id]);
+    check(worst.ratio >= 4.5, `glass ${vp.width}: ${id} text ${open ? 'opened' : 'closed'} keeps 4.5:1 over the photo`, worst);
+  }
+  await context.close();
+}
+
 async function keyboardNavigation(context, label) {
   const page=await openPage(context);
   await page.keyboard.press('Tab');
   check(await page.getByRole('link',{name:'Skip to main content'}).evaluate(el=>el===document.activeElement),`${label}: skip link is first keyboard target`);
   await page.keyboard.press('Enter');
   check(await page.evaluate(()=>document.activeElement.id==='main'),`${label}: skip link focuses main`);
-  if(await page.getByRole('button',{name:'Menu'}).isVisible()) {
-    await page.getByRole('button',{name:'Menu'}).click();
-    check(await page.locator('.menu-button').getAttribute('aria-expanded')==='true',`${label}: mobile menu opens`);
-    await page.keyboard.press('Escape');
-    check(await page.locator('.menu-button').getAttribute('aria-expanded')==='false',`${label}: Escape closes menu and restores focus`);
+  for(const name of ['King Chingaya Design home','Philosophy','Gallery','About','Working together','Services','Start a project']) {
+    await page.locator('.site-header').getByRole('link',{name}).focus();
+    check(await page.evaluate(()=>{const r=document.activeElement.getBoundingClientRect();return !!document.activeElement.closest('.site-header')&&r.width>0&&r.left>=0&&r.right<=innerWidth}),`${label}: ${name} can be focused in the header`);
   }
   await page.close();
 }
@@ -1213,9 +1266,9 @@ try {
       await page.close();
     }
     const page=await openPage(context);
-    await page.getByRole('button',{name:'Menu'}).click();
-    await page.getByRole('link',{name:'About',exact:true}).click();
-    check(page.url().endsWith('#about') && await page.locator('.menu-button').getAttribute('aria-expanded')==='false','touch: navigation goes directly to About and closes menu');
+    await page.getByRole('link',{name:'About',exact:true}).tap();
+    await page.waitForFunction(()=>{const r=document.querySelector('#about').getBoundingClientRect(),h=document.querySelector('.site-header').getBoundingClientRect();return r.top>=h.bottom-1&&r.top<innerHeight/2},null,{timeout:4000});
+    check(page.url().endsWith('#about'),'touch: one tap on the displayed menu goes to About, clear of the header');
     await page.locator('#site-footer').scrollIntoViewIfNeeded();
     await page.getByRole('link',{name:'Back to top',exact:true}).click();
     check(!await page.locator('#main').getAttribute('hidden'),'back to top retains visible website');
@@ -1369,6 +1422,8 @@ try {
       await context.close();
     }
   });
+
+  for (const vp of VIEWPORTS) await section(`glass contrast ${vp.width}`, () => glassContrastChecks(vp));
 
   await section('page weight', pageWeightChecks);
 
