@@ -134,3 +134,149 @@ body.kc-film h1,body.kc-film h2,body.kc-film h3,body.kc-film .section-title,body
 .kc-film .study-noel .study-image>img{object-position:55% 65%}
 @media(max-width:650px){.kc-film .kc-editorial-footer .footer-top{grid-template-columns:60px minmax(0,1fr);gap:18px}.kc-film .kc-editorial-footer .kc-footer-logo{width:60px;height:60px}.kc-film .kc-editorial-footer .socials>a,.kc-film .kc-editorial-footer .socials>span{font-size:12px}.kc-film .kc-editorial-footer .footer-bottom{gap:12px;margin-top:14px}}
 .kc-film .kc-editorial-footer .socials>a{min-height:44px;display:flex;align-items:center}
+
+/* Café and portrait. Keep the window and the edges of the tables in view. */
+.kc-film .site-header { min-height:76px; padding-block:12px; justify-content:space-between }
+.studio-mark { display:grid; place-items:center; width:44px; height:44px }
+.studio-mark img { width:39px; height:39px; border-radius:50% }
+.kc-film .site-nav a { font-size:clamp(12px,1vw,15px); font-weight:700 }
+.kc-film .site-nav a:last-child { gap:10px }
+.kc-cafe-stage { position:relative; aspect-ratio:1.82; overflow:hidden }
+.kc-cafe-stage img { width:100%; height:100%; object-fit:cover; object-position:50% 68% }
+.kc-sweep { position:absolute; bottom:-1px; width:100%; height:3.5vw; pointer-events:none }
+.kc-film .home-intro { padding-top:clamp(28px,4vw,68px) }
+.kc-film .intro-heading em, .kc-signature {
+  font:italic 400 1.04em/1.04 Fraunces,Georgia,serif; letter-spacing:-.04em;
+}
+.kc-film .intro-heading h1 { max-width:21ch; text-wrap:balance }
+.kc-film .intro-bottom { margin-bottom:0 }
+.kc-film .solid-button,.kc-film .line-button { border-radius:100px }
+.kc-film .kc-editorial:not(.process) {
+  margin:clamp(64px,8vw,132px) auto; max-width:1660px;
+  padding:0 var(--gutter); gap:clamp(36px,7vw,124px); align-items:center;
+  background:var(--paper);
+}
+.kc-film .kc-editorial:not(.process) .kc-editorial-copy { padding:0; align-self:center }
+.kc-film .kc-editorial:not(.process) .kc-editorial-image {
+  width:100%; height:auto; aspect-ratio:1/1.12; align-self:center;
+}
+.kc-film .kc-editorial:not(.process) .kc-editorial-image img {
+  width:100%; height:100%; min-height:0; object-fit:cover; aspect-ratio:auto;
+}
+.kc-film .philosophy.kc-editorial { grid-template-columns: .94fr 1.06fr }
+.kc-film .philosophy .kc-editorial-image {
+  max-width:520px; justify-self:center; border-radius:50% 50% 48% 48% / 42% 42% 56% 56%;
+}
+.kc-film .philosophy.kc-editorial .kc-editorial-image { aspect-ratio:4/5 }
+.kc-film .philosophy .kc-editorial-image img { object-position:50% 46% }
+.kc-film .kc-editorial .body-copy { font-size:clamp(16px,1.28vw,20px); max-width:49ch; line-height:1.65 }
+.kc-signature { display:flex; align-items:center; gap:18px; font-size:clamp(21px,2vw,34px); margin:1.3em 0 0 }
+.kc-signature::before { content:""; width:1.6em; height:1px; background:currentColor; opacity:.65 }
+.kc-film .about .kc-editorial-image { border-radius:46% 46% 0 0 / 40% 40% 0 0 }
+.kc-film .services .kc-editorial-image { border-radius:0 0 48% 48% / 0 0 38% 38% }
+.kc-film .services.kc-editorial .kc-editorial-image { aspect-ratio:4/5 }
+.kc-film .kc-gallery-track .study-image { border-radius:2px 2px clamp(30px,5vw,84px) 2px }
+.kc-film .kc-gallery-track .study:nth-child(even) .study-image { border-radius:clamp(30px,5vw,84px) 2px 2px }
+.kc-film .work { padding-block:0 }
+.kc-film .kc-kind-words { padding-block:0 clamp(64px,8vw,132px) }
+.kc-film .kc-inquiry-cta { border-radius:50% 50% 0 0 / 2.8vw 2.8vw 0 0 }
+
+/* Extend the same scene into the margins. The sharp model, sprites and
+   displacement masks always share one 1800 × 1092 coordinate system. */
+.kc-film .process.kc-editorial {
+  position:relative; isolation:isolate; overflow:hidden; display:grid; grid-template-columns:1fr;
+  min-height:52vw; margin:0; padding:clamp(44px,5vw,94px) var(--gutter);
+  align-items:center; background:var(--paper);
+}
+.process .hero-model { position:absolute; inset:0; z-index:-1; overflow:hidden; pointer-events:none }
+.process .hero-model::before {
+  content:""; position:absolute; inset:-50px;
+  background:url("assets/brief/architectural-model.webp") center / cover;
+  filter:blur(30px);
+}
+.process .hero-image-stage {
+  position:absolute; width:max(101vw,1030px); top:50%; left:68%;
+  transform:translate(-50%,-50%); aspect-ratio:1800/1092;
+  mask-image:linear-gradient(90deg,transparent,#000 13%),linear-gradient(transparent,#000 8% 96%,transparent);
+  mask-composite:intersect;
+}
+.process .kc-hero-art { inset:0 }
+.process .kc-hero-art>img { width:100%; height:100%; min-height:0 }
+.kc-film .process .kc-glass {
+  --ink:#303b27; --header-ink:var(--ink);
+  width:clamp(400px,40vw,654px); align-self:center; color:var(--ink);
+  padding:clamp(32px,3.4vw,64px); border:1px solid #ffffffac;
+  border-radius:clamp(36px,5vw,90px) 22px;
+  background:linear-gradient(122deg,#fffdf4db,#fbfaf0ab 50%,#fffdf2b8);
+  -webkit-backdrop-filter:blur(19px) saturate(.78);
+  backdrop-filter:blur(19px) saturate(.78);
+  box-shadow:inset 1px 1px 1px #fffc, inset -1px -1px 2px #fff6, 0 18px 50px #49362014;
+}
+.kc-film .process .kc-glass h2 { font-size:clamp(32px,3.54vw,60px); margin-bottom:20px }
+.kc-film .process .split-heading { margin-bottom:22px }
+.kc-film .process .split-heading p,.kc-film .process .accordion-body { font-size:clamp(16px,1.15vw,19px); line-height:1.55 }
+.kc-film .accordion summary { min-height:54px; padding-block:clamp(12px,1.08vw,20px); grid-template-columns:1fr 22px }
+.kc-film .accordion-body { padding:0 1em 20px 0 }
+body.kc-film .accordion .row-title { font:400 clamp(23px,2vw,34px)/1.18 Fraunces,Georgia,serif; letter-spacing:-.035em }
+.kc-film .accordion summary:hover .row-title { font-style:italic }
+.kc-film .accordion .plus { transform:scale(.74) }
+.kc-film .accordion details:last-child { border-bottom:none }
+:root[data-theme="dark"] .kc-film .process .kc-glass {
+  --ink:#f7faef; background:linear-gradient(125deg,#1f2b1be3,#182016b8); border-color:#ffffff4a;
+  box-shadow:inset 1px 1px 1px #ffffff3a,0 15px 42px #161b0f22;
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  .kc-film .process .kc-glass { background:var(--paper)!important; backdrop-filter:none }
+}
+
+/* A single compact contact row. The monogram links back to the top. */
+.kc-film footer.kc-editorial-footer { padding:clamp(16px,1.5vw,26px) 0 4px }
+.kc-film footer.kc-editorial-footer .footer-top {
+  grid-template-columns:auto minmax(0,1fr) auto; gap:clamp(16px,2.5vw,44px); align-items:center;
+}
+.kc-film footer .footer-wordmark { align-self:center }
+.kc-film footer.kc-editorial-footer .kc-footer-logo { width:66px; height:66px }
+.kc-film footer.kc-editorial-footer .socials { gap:1px; max-width:none; align-content:center }
+.kc-film footer.kc-editorial-footer .socials>span { font-size:13px; min-height:20px }
+.kc-film footer.kc-editorial-footer .socials>a { gap:10px; width:max-content; max-width:100%; margin-block:-5px -3px }
+.kc-film footer .kc-motion-setting { display:inline-flex; align-items:center; gap:9px; border:0; padding-inline:0 }
+.kc-motion-setting::before { content:""; width:8px; height:11px; border-inline:2px solid; box-sizing:border-box }
+.kc-motion-setting[aria-pressed=true]::before { border:6px solid transparent; border-left:9px solid currentColor; width:0; height:0 }
+.kc-film footer.kc-editorial-footer .footer-mark { margin-top:clamp(10px,1vw,16px) }
+
+@media(max-width:1050px){
+  .process .hero-image-stage { left:72%; width:1000px }
+  .kc-film .kc-editorial:not(.process) { gap:5vw }
+  .kc-film .process .kc-glass { width:42vw; min-width:365px }
+}
+@media(max-width:860px){
+  .kc-film .process.kc-editorial { padding:58vw var(--gutter) 6vw; justify-items:center }
+  .process .hero-image-stage { top:0; left:50%; width:121vw; transform:translateX(-50%); mask-image:linear-gradient(#000 76%,transparent 100%); mask-composite:add }
+  .kc-film .process .kc-glass { width:100%; max-width:630px; min-width:0; padding:clamp(22px,6vw,50px); border-radius:48px 18px }
+  .kc-film .process .kc-glass h2 { font-size:clamp(29px,7.5vw,44px) }
+  .kc-film .services.kc-editorial .kc-editorial-image { aspect-ratio: .66 }
+}
+@media(max-width:800px){
+  .kc-film .site-header { min-height:64px; padding-block:8px }
+  .studio-mark img { width:34px; height:34px }
+  .kc-film .site-nav a { font-size:16px }
+  .kc-film .site-nav { flex-basis:100%; gap:0 }
+}
+@media(max-width:650px){
+  .kc-cafe-stage { aspect-ratio:1.13 }
+  .kc-cafe-stage img { object-position:31% center }
+  .kc-sweep { height:6vw }
+  .kc-film .kc-editorial:not(.process) { gap:34px }
+  .kc-film .kc-editorial:not(.process) .kc-editorial-image { aspect-ratio:1.13 }
+  .kc-film .philosophy.kc-editorial .kc-editorial-image { width:90%; max-width:370px; aspect-ratio:4/5 }
+  .kc-film .kc-editorial-copy h2 { margin-bottom:20px }
+  .kc-film .kc-kind-words { padding-bottom:56px }
+  .kc-film .kc-inquiry-cta { border-radius:50% 50% 0 0 / 20px 20px 0 0 }
+  .kc-film .kc-inquiry-cta h2 br { display:none }
+  .kc-film footer.kc-editorial-footer .footer-top { grid-template-columns:auto minmax(0,1fr); gap:14px }
+  .kc-film footer.kc-editorial-footer .kc-footer-logo { width:49px; height:49px }
+  .kc-film footer.kc-editorial-footer .socials>span { font-size:12px }
+  .kc-film footer.kc-editorial-footer .socials>a { font-size:clamp(12px,3.3vw,14px); gap:5px }
+  .kc-film footer .kc-motion-setting { grid-column:2; justify-self:start; margin-top:-15px }
+  .kc-film footer.kc-editorial-footer .footer-mark { margin-top:0 }
+}
