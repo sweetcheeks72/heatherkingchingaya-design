@@ -1066,6 +1066,8 @@ def main() -> int:
     check("heather-king-chingaya.webp" in sections_html["about"] and "heather-king-chingaya.webp" not in sections_html["philosophy"] and "bedroom-artwork.webp" in sections_html["philosophy"], "Heather's portrait sits beside About Heather.")
     check("menu-button" not in HTML + INQUIRY + CSS + JS + INQUIRY_JS and "is-open" not in CSS + JS + INQUIRY_JS, "The menu is always displayed; there is no drop-down.")
     check(all("kc-scene" in sections_html[n] and "kc-glass" in sections_html[n] for n in ("process", "services")) and "kc-scene-mirror" in sections_html["services"], "Services mirrors Working Together.")
+    veil = [float(v) for v in re.findall(r"251 255 241/([\d.]+)", re.search(r"\.kc-film \.kc-glass \{[^}]*?background:([^;]+);", CSS).group(1))]
+    check(len(veil) == 3 and max(veil) <= 0.45, f"The panel stays clearly see-through; it was 0.67 to 0.86 opaque before: {veil}")
     check('class="kc-sweep"' in HTML and "border-radius:50% 50% 0 0 / 2.8vw 2.8vw 0 0" in CSS, "The café photo keeps its wave and so does the closing band.")
 
     # ---- Approved 8 November photo-cutout heading and direct entry ----

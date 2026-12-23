@@ -609,6 +609,34 @@ async function glassContrastChecks(vp) {
     }, [png, lines, id]);
     check(worst.ratio >= 4.5, `glass ${vp.width}: ${id} text ${open ? 'opened' : 'closed'} keeps 4.5:1 over the photo`, worst);
   }
+  // With every row open the section is at its tallest: the photo must still reach both edges, without a seam.
+  const seam = await page.evaluate(() => { const s = document.querySelector('#services').getBoundingClientRect(), i = document.querySelector('.kc-backdrop img').getBoundingClientRect(); return { top: i.top - s.top, bottom: s.bottom - i.bottom }; });
+  check(vp.width <= 860 || (seam.top <= 0 && seam.bottom <= 0), `glass ${vp.width}: the Services photo fills the section with every row open`, seam);
+  await context.close();
+}
+
+// Small and enlarged-text situations around the always-displayed menu and the stacked scenes.
+async function smallScreenChecks() {
+  const context = await newContext({ viewport: { width: 844, height: 390 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  for (const id of ['process', 'services']) {
+    await page.goto(`${SITE_URL}#${id}`, { waitUntil: 'load' }); await page.evaluate(() => document.fonts.ready.then(() => true)); await page.waitForTimeout(300);
+    const y = await page.evaluate((s) => document.querySelector(`#${s} h2`).getBoundingClientRect().bottom, id);
+    check(y > 0 && y <= 390, `small screens: a phone held sideways opens #${id} with its heading in view`, y);
+  }
+  for (const [width, scale] of [[320, 1.25], [360, 1.5], [390, 2]]) {
+    await page.setViewportSize({ width, height: 844 }); await page.goto(SITE_URL, { waitUntil: 'load' });
+    const links = await page.evaluate(async (scale) => {
+      await document.fonts.ready;
+      const all = [...document.querySelectorAll('.site-header *')].map((el) => [el, parseFloat(getComputedStyle(el).fontSize)]);
+      all.forEach(([el, size]) => el.style.setProperty('font-size', `${size * scale}px`, 'important'));
+      return [...document.querySelectorAll('.site-nav a')].map((a) => { const r = a.getBoundingClientRect(); return [a.textContent.trim(), Math.round(r.left), Math.round(r.right)]; });
+    }, scale);
+    check(links.length === 6 && links.every(([, left, right]) => left >= 0 && right <= width), `small screens: every menu link stays on a ${width}px screen with text at ${scale * 100}%`, links);
+  }
+  await page.setViewportSize({ width: 390, height: 844 }); await page.goto(SITE_URL, { waitUntil: 'load' });
+  const row = await page.evaluate(() => ['.studio-mark', '.site-nav a:last-child'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.top, r.height]; }));
+  check(row[0][0] === row[1][0] && row[0][0] >= 8, 'small screens: the logo and Start a project line up, with room for the focus ring', row);
   await context.close();
 }
 
@@ -1423,7 +1451,9 @@ try {
     }
   });
 
-  for (const vp of VIEWPORTS) await section(`glass contrast ${vp.width}`, () => glassContrastChecks(vp));
+  for (const vp of [...VIEWPORTS, { width: 880, height: 900 }, { width: 1050, height: 800 }, { width: 1600, height: 900 }, { width: 844, height: 390 }]) await section(`glass contrast ${vp.width}`, () => glassContrastChecks(vp));
+
+  await section('small screens', smallScreenChecks);
 
   await section('page weight', pageWeightChecks);
 

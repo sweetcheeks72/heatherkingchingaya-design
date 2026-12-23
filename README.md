@@ -3,7 +3,8 @@
 ## Current state — café heading and owner palette, 23 December 2026
 
 The homepage opens on the café photograph with the studio name cut out of it; the house model and its two people sit in
-Working Together. Where the older sections below describe another heading, footer or image size, this section wins.
+Working Together. Where the older sections below describe another heading, colour, menu, layout, footer or image
+size, this section wins.
 
 - **Palette.** Dry Sage `#A9B18F`, Stone Brown `#5C574F`, Ivory `#FBFFF1`, Powder Blue `#B4C5E4`, Graphite `#3C3744`, set
   once in `:root` of `styles.css`. `scripts/recolor_logo.py` makes the logo in these colours from the untouched original.
