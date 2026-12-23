@@ -56,13 +56,76 @@ const form=document.querySelector('#inquiry-form');
   form.addEventListener('input', (event) => { if (form.querySelector('[aria-invalid]')?.name === event.target.name) clearInvalid(); });
   // Focus alone would scroll a tall panel to its buttons; show it from its heading.
   const showPanel = (panel) => { panel.hidden = false; panel.focus({ preventScroll: true }); panel.scrollIntoView({ block: 'start' }); };
+  // Commercial and Other open a line to describe the space.
+  const rooms = [...form.querySelectorAll('[name="rooms"]')];
+  const fillIn = (box) => box.closest('label').parentElement.querySelector(':scope > .fill-in');
+  const syncRooms = () => rooms.forEach((box) => { if (fillIn(box)) fillIn(box).hidden = !box.checked; });
+  form.addEventListener('change', syncRooms); syncRooms();
+  const chosenRooms = () => rooms.filter((box) => box.checked).map((box) => {
+    const text = fillIn(box)?.querySelector('input')?.value.trim();
+    return text ? `${box.value} (${text})` : box.value;
+  });
+
+  // Photos stay in this page until the visitor sends the inquiry. Large ones are made smaller, which also keeps the upload quick.
+  const MAX_PHOTOS = 10, MAX_BYTES = 25 * 1024 * 1024;
+  const picker = document.querySelector('#photos'), photoList = document.querySelector('#photo-list'), photoStatus = document.querySelector('#photos-status');
+  let photos = [];
+  async function shrink(photo) {
+    try {
+      const image = await createImageBitmap(photo.file, { imageOrientation: 'from-image' });
+      const scale = Math.min(1, 2000 / Math.max(image.width, image.height));
+      const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(image.width * scale), height: Math.round(image.height * scale) });
+      const pen = canvas.getContext('2d'); pen.fillStyle = '#fff'; pen.fillRect(0, 0, canvas.width, canvas.height);
+      pen.drawImage(image, 0, 0, canvas.width, canvas.height); image.close();
+      const blob = await new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.85));
+      if (blob && blob.size < photo.file.size) photo.file = new File([blob], photo.file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
+    } catch (e) { /* A format this browser cannot open is sent as it is. */ }
+  }
+  const countPhotos = () => (photos.length ? `${photos.length} photo${photos.length === 1 ? '' : 's'} added.` : '');
+  function removePhoto(photo) {
+    const at = photos.indexOf(photo);
+    photos.splice(at, 1); URL.revokeObjectURL(photo.url); photo.row.remove();
+    photoStatus.textContent = countPhotos() || 'No photos added.';
+    (photos[at] || photos[at - 1])?.row.querySelector('button').focus();
+    if (!photos.length) picker.focus();
+  }
+  picker.addEventListener('change', () => {
+    const problems = [];
+    for (const file of picker.files) {
+      if (!file.type.startsWith('image/')) { problems.push(`${file.name} is not a photo.`); continue; }
+      if (file.size > MAX_BYTES) { problems.push(`${file.name} is larger than 25 MB.`); continue; }
+      if (photos.length === MAX_PHOTOS) { problems.push(`Only the first ${MAX_PHOTOS} photos were kept.`); break; }
+      const photo = { file, url: URL.createObjectURL(file), row: document.createElement('li') };
+      const image = document.createElement('img'); image.alt = ''; image.src = photo.url; image.onerror = () => image.remove();
+      const name = document.createElement('span'); name.textContent = file.name;
+      const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = '×';
+      remove.setAttribute('aria-label', `Remove photo ${file.name}`); remove.addEventListener('click', () => removePhoto(photo));
+      photo.row.append(image, name, remove); photoList.append(photo.row); photos.push(photo);
+      photo.ready = shrink(photo);
+    }
+    picker.value = '';
+    photoStatus.textContent = [countPhotos(), ...problems].filter(Boolean).join(' ');
+  });
+  const clearPhotos = () => { photos.forEach((photo) => URL.revokeObjectURL(photo.url)); photos = []; photoList.replaceChildren(); photoStatus.textContent = ''; };
+
+  // One readable value per question, so nothing depends on how a form service treats repeated names.
+  async function payload() {
+    const values = new FormData(form), data = new FormData();
+    for (const name of ['projectType', 'name', 'email', 'phone', 'location', 'details']) data.append(name, values.get(name) || '');
+    data.append('services', values.getAll('services').join(', ')); data.append('rooms', chosenRooms().join(', '));
+    await Promise.all(photos.map((photo) => photo.ready));
+    photos.forEach((photo, i) => data.append(`photo_${i + 1}`, photo.file, photo.file.name));
+    return data;
+  }
   form.addEventListener('submit', (event) => {
     event.preventDefault(); if (!validate()) return;
     const values = new FormData(form);
     const items = [
       ['Project type', values.get('projectType')], ['Support', values.getAll('services').join(', ') || 'Not specified'],
+      ['Spaces', chosenRooms().join(', ') || 'Not specified'],
       ['Name', String(values.get('name')).trim()], ['Email', String(values.get('email')).trim()],
-      ['Phone', values.get('phone') || 'Not specified'], ['Project location', values.get('location') || 'Not specified'], ['Space notes', values.get('details') || 'Not specified']
+      ['Phone', values.get('phone') || 'Not specified'], ['Project location', values.get('location') || 'Not specified'], ['Space notes', values.get('details') || 'Not specified'],
+      ['Photos', photos.length ? `${photos.length} photo${photos.length === 1 ? '' : 's'}` : 'None']
     ];
     summary.replaceChildren();
     items.forEach(([label, value]) => {
@@ -85,7 +148,7 @@ const form=document.querySelector('#inquiry-form');
     if (sending) return;
     status.hidden = false;
     if (!configured) {
-      status.textContent = 'Online inquiries are not active yet. Nothing was sent. Your details are still here; please email heather@kingchingaya.com.';
+      status.textContent = 'Online inquiries are not active yet. Nothing was sent. Your details are still here; please email heather@kingchingaya.com' + (photos.length ? ' and attach your photos there.' : '.');
       status.focus(); return;
     }
     if (!navigator.onLine) {
@@ -95,9 +158,9 @@ const form=document.querySelector('#inquiry-form');
     sending = true; send.disabled = true; edit.disabled = true; review.setAttribute('aria-busy', 'true');
     status.textContent = 'Sending your inquiry…';
     const controller = new AbortController();
-    const deadline = setTimeout(() => controller.abort(), 20000);
+    const deadline = setTimeout(() => controller.abort(), photos.length ? 45000 : 20000);
     try {
-      const response = await fetch(endpoint, {method: 'POST', body: new FormData(form), headers: {'Accept': 'application/json'}, signal: controller.signal});
+      const response = await fetch(endpoint, {method: 'POST', body: await payload(), headers: {'Accept': 'application/json'}, signal: controller.signal});
       const result = await response.json();
       if (!response.ok || result.ok !== true) throw new Error('Delivery not confirmed');
       review.hidden = true; showPanel(confirmation);
@@ -108,6 +171,6 @@ const form=document.querySelector('#inquiry-form');
       clearTimeout(deadline); sending = false; send.disabled = false; edit.disabled = false; review.removeAttribute('aria-busy');
     }
   });
-  document.querySelector('#start-over').addEventListener('click', () => { form.reset(); clearInvalid(); confirmation.hidden = true; fields.hidden = false; form.querySelector('[name="projectType"]').focus(); });
+  document.querySelector('#start-over').addEventListener('click', () => { form.reset(); clearPhotos(); syncRooms(); clearInvalid(); confirmation.hidden = true; fields.hidden = false; form.querySelector('[name="projectType"]').focus(); });
   fields.disabled = false;
 })();

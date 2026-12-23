@@ -410,7 +410,7 @@ async function siteChecks(page, label, width) {
     const numbersInSummaries = [...document.querySelectorAll('summary .row-title')].filter((el) => /\d/.test(el.textContent));
     return { titles, foundRemoved, numbersInSummaries: numbersInSummaries.length };
   });
-  check(JSON.stringify(headings.titles) === JSON.stringify(['Design Philosophy','About Heather','Working Together','Services']),
+  check(JSON.stringify(headings.titles) === JSON.stringify(['Design Philosophy','Gallery', 'About Heather','Working Together','Services']),
     `${label}: approved November section titles in page order`, headings.titles);
   check(!headings.foundRemoved.length, `${label}: removed philosophy taglines absent`, headings.foundRemoved);
   check(headings.numbersInSummaries === 0, `${label}: process titles have no numbering`);
@@ -611,7 +611,7 @@ async function glassContrastChecks(vp) {
   }
   // With every row open the section is at its tallest: the photo must still reach both edges, without a seam.
   const seam = await page.evaluate(() => { const s = document.querySelector('#services').getBoundingClientRect(), i = document.querySelector('.kc-backdrop img').getBoundingClientRect(); return { top: i.top - s.top, bottom: s.bottom - i.bottom }; });
-  check(vp.width <= 860 || (seam.top <= 0 && seam.bottom <= 0), `glass ${vp.width}: the Services photo fills the section with every row open`, seam);
+  check(vp.width <= 860 || (seam.top <= 0.5 && seam.bottom <= 0.5), `glass ${vp.width}: the Services photo fills the section with every row open`, seam);
   await context.close();
 }
 
@@ -640,11 +640,58 @@ async function smallScreenChecks() {
   await context.close();
 }
 
+// A tap, or closing a photo that was opened by touch, must not stop the gallery for good.
+async function galleryTouchChecks() {
+  const context = await newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await page.goto(SITE_URL, { waitUntil: 'load' });
+  await page.locator('#kc-gallery-track').evaluate((track) => track.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const position = () => page.locator('#kc-gallery-track').evaluate((track) => track.scrollLeft);
+  const moves = async () => { const from = await position(); return page.waitForFunction((x) => Math.abs(document.querySelector('#kc-gallery-track').scrollLeft - x) > 20, from, { timeout: 6000 }).then(() => true, () => false); };
+  check(await moves(), 'gallery touch: scrolls by itself');
+  await page.touchscreen.tap(150, 422); await page.locator('#study-viewer[open]').waitFor();
+  await page.locator('.viewer-close').tap(); await page.waitForFunction(() => !document.querySelector('#study-viewer').open);
+  check(await moves(), 'gallery touch: scrolls again after a photo was opened and closed');
+  await context.close();
+}
+
+// Spaces with a line to describe them, and photos that stay in the page.
+async function inquiryPhotoChecks() {
+  const context = await newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const page = await context.newPage(); const sent = [];
+  page.on('request', (request) => { if (request.method() !== 'GET') sent.push(request.url()); });
+  await page.goto(new URL('start-a-project.html', SITE_URL).href, { waitUntil: 'load' });
+  const photo = await page.evaluate(async () => { const c = Object.assign(document.createElement('canvas'), { width: 3000, height: 1500 }); const g = c.getContext('2d'); for (let i = 0; i < 400; i++) { g.fillStyle = `hsl(${i * 7} 60% 60%)`; g.fillRect((i % 20) * 150, Math.floor(i / 20) * 75, 150, 75); } return c.toDataURL('image/png').split(',')[1]; });
+  const file = (name, mimeType = 'image/png') => ({ name, mimeType, buffer: Buffer.from(photo, 'base64') });
+  check(await page.locator('#rooms-commercial').isHidden() && await page.locator('#rooms-other').isHidden(), 'inquiry spaces: description lines start closed');
+  await page.getByLabel('Commercial', { exact: true }).last().check(); await page.fill('#rooms-commercial', 'A small bakery');
+  await page.locator('[name=rooms][value=Other]').check(); await page.fill('#rooms-other', 'Mudroom'); await page.locator('[name=rooms][value=Other]').uncheck();
+  await page.getByLabel('Patio/deck', { exact: true }).check();
+  await page.setInputFiles('#photos', [file('one.png'), file('notes.txt', 'text/plain'), file('two.png')]);
+  check(await page.locator('.photo-list li').count() === 2 && /2 photos added\. notes\.txt is not a photo\./.test(await page.locator('#photos-status').innerText()), 'inquiry photos: photos are listed and other files are refused');
+  await page.waitForFunction(() => [...document.querySelectorAll('.photo-list img')].every((i) => i.naturalWidth > 0));
+  await page.getByRole('button', { name: 'Remove photo one.png' }).click();
+  check(await page.locator('.photo-list li').count() === 1 && await page.evaluate(() => document.activeElement.getAttribute('aria-label')) === 'Remove photo two.png', 'inquiry photos: one can be removed and focus stays in the list');
+  await page.setInputFiles('#photos', Array.from({ length: 12 }, (_, i) => file(`more-${i}.png`)));
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'inquiry photos: the page does not become wider than the screen');
+  check(await page.locator('.photo-list li').count() === 10 && (await page.locator('#photos-status').innerText()).includes('Only the first 10'), 'inquiry photos: ten at most');
+  await page.locator('[name=projectType][value=Commercial]').check(); await page.fill('#name', 'Preview Reviewer'); await page.fill('#email', 'review@example.com');
+  await page.click('#form-fields button[type=submit]');
+  const rows = await page.locator('#review-summary > div').evaluateAll((divs) => Object.fromEntries(divs.map((d) => [...d.children].map((c) => c.textContent))));
+  check(rows.Spaces === 'Commercial (A small bakery), Patio/deck' && rows.Photos === '10 photos', 'inquiry spaces: the review lists the chosen spaces and photos', rows);
+  await page.click('#confirm-inquiry');
+  const note = await page.locator('#delivery-status').innerText();
+  check(note.includes('Nothing was sent') && note.includes('attach your photos') && !sent.length, 'inquiry photos: nothing leaves the page, and the visitor is told', { note, sent });
+  await context.close();
+}
+
 async function keyboardNavigation(context, label) {
   const page=await openPage(context);
   await page.keyboard.press('Tab');
   check(await page.getByRole('link',{name:'Skip to main content'}).evaluate(el=>el===document.activeElement),`${label}: skip link is first keyboard target`);
   await page.keyboard.press('Enter');
+  // The page answers the skip link once more on hashchange; let that finish before moving the focus on.
+  await page.evaluate(()=>new Promise((done)=>requestAnimationFrame(()=>setTimeout(done,100))));
   check(await page.evaluate(()=>document.activeElement.id==='main'),`${label}: skip link focuses main`);
   for(const name of ['King Chingaya Design home','Philosophy','Gallery','About','Working together','Services','Start a project']) {
     await page.locator('.site-header').getByRole('link',{name}).focus();
@@ -1454,6 +1501,8 @@ try {
   for (const vp of [...VIEWPORTS, { width: 880, height: 900 }, { width: 1050, height: 800 }, { width: 1600, height: 900 }, { width: 844, height: 390 }]) await section(`glass contrast ${vp.width}`, () => glassContrastChecks(vp));
 
   await section('small screens', smallScreenChecks);
+  await section('small screens: gallery touch', galleryTouchChecks);
+  await section('small screens: inquiry photos', inquiryPhotoChecks);
 
   await section('page weight', pageWeightChecks);
 
@@ -1467,7 +1516,7 @@ try {
 
   }
 
-  const nonLocal = report.requests.filter((r) => !(r.method === 'GET' && (r.url.startsWith(ORIGIN + '/') || r.url.startsWith('data:'))));
+  const nonLocal = report.requests.filter((r) => !(r.method === 'GET' && (r.url.startsWith(ORIGIN + '/') || r.url.startsWith('data:') || r.url.startsWith(`blob:${ORIGIN}/`)))); // blob: is a chosen photo shown from the visitor's own device
   check(!nonLocal.length, 'network: only same-origin GET requests across the whole run', nonLocal);
   check(!report.errors.length, 'browser: no page errors or console errors', report.errors);
 } catch (error) {

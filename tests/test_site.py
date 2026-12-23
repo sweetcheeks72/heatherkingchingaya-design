@@ -518,7 +518,7 @@ def main() -> int:
 
     sections = {n.attrs.get("id"): n for n in doc.find_all("section") if n.attrs.get("id")}
     service_titles = [s.text().strip() for s in sections["services"].find_all("span", "row-title")]
-    check(service_titles == ["Room Refresh", "Renovations", "New Builds", "Commercial Interiors", "Decor & Styling", "Hourly Consultation"], f"Services changed: {service_titles}")
+    check(service_titles == ["Room Refresh", "Renovations", "New Builds", "Commercial Interiors", "Decor + Styling", "Hourly Consultation"], f"Services changed: {service_titles}")
     process_titles = [s.text().strip() for s in sections["process"].find_all("span", "row-title")]
     check(process_titles == ["Listen", "Imagine", "Refine", "Create", "Live"], f"Process steps changed: {process_titles}")
 
@@ -971,7 +971,14 @@ def main() -> int:
     check("Starting at $350" in HTML and "$95 / hour" in HTML, "Supplied prices retained.")
     check("Every space tells a different story. Great design begins with curiosity," in HTML, "Philosophy retained.")
     check("Together we'll explore ideas, materials, colors, and inspiration to create a vision that feels uniquely yours." in HTML, "Imagine copy retained.")
-    check("Client stories coming soon." in HTML, "Testimonial placeholder, no invented client quotes.")
+    check("Kind Words" not in HTML and "kc-kind" not in HTML + CSS, "Client stories are removed for now.")
+    check(not re.search(r"&(?:amp;)?(?=\s)", re.sub(r"<script.*?</script>", "", HTML + INQUIRY, flags=re.S)), "The owner asked for + in place of every ampersand.")
+    check('<h2 id="work-title" class="section-title">Gallery</h2>' in HTML, "The gallery has a visible title.")
+    check("or designing a space from the ground up" in HTML and "commercial space from" not in HTML, "Services copy as worded by the owner.")
+    offered = re.findall(r'name="services" value="([^"]+)"', INQUIRY)
+    check(offered[:6] == service_titles, f"The form offers every service on the homepage: {offered}")
+    check(re.findall(r'name="rooms" value="([^"]+)"', INQUIRY) == ["Commercial", "Full home", "Living room", "Kitchen", "Dining room", "Primary bedroom", "Bedroom", "Primary bathroom", "Bathroom", "Family/game room", "Patio/deck", "Other"], "Room types requested by the owner.")
+    check('id="photos" type="file" accept="image/*" multiple' in INQUIRY, "Clients can attach photos.")
     for transport in ("localstorage", "sessionstorage", "sendbeacon", "websocket", "navigator.serviceworker"):
         check(transport not in (JS + INQUIRY_JS).lower(), f"No unnecessary persistence/transport: {transport}")
     for phrase in ("award-winning", "luxury interiors", "commissioned by", "photographed by"):

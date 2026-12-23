@@ -1,6 +1,21 @@
 # Website direction — 3 October 2026
 
-## Current ruling — owner's changes, 23 December 2026
+## Current ruling — owner's second list, 23 December 2026
+
+These supersede anything below where they differ.
+
+1. The gallery has a visible title and its photographs scroll by themselves.
+2. `+` replaces every `&` on the site.
+3. The lettering of “wonder” stays as it is.
+4. Services reads “… or designing a space from the ground up, …”.
+5. The decorative serif on the Services and Working Together rows is replaced (now Lato Bold; no italic on hover).
+6. Kind Words from Clients is removed for now.
+7. The inquiry form offers every service listed on the homepage. Virtual design and Other remain from the earlier form.
+8. Clients can attach photos of a space or inspiration photos.
+9. Clients can select several spaces: Commercial (with a description), Full home, Living room, Kitchen, Dining room, Primary
+   bedroom, Bedroom, Primary bathroom, Bathroom, Family/game room, Patio/deck, Other (with a description).
+
+## Earlier ruling — owner's changes, 23 December 2026
 
 These supersede earlier rulings below where they differ.
 

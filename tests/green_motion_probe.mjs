@@ -29,7 +29,7 @@ try{
   record(`${width}: Lato body text`,await p.locator('body').evaluate(e=>getComputedStyle(e).fontFamily.startsWith('Lato')&&document.fonts.check('400 16px Lato')));
   record(`${width}: bundled Radlush headings`,await p.locator('#services h2').evaluate(e=>getComputedStyle(e).fontFamily.includes('Radlush')&&document.fonts.check('700 32px Radlush')));
   record(`${width}: three About paragraphs`,await p.locator('#about .body-copy p').count()===3);
-  record(`${width}: six services`,JSON.stringify(await p.locator('#services .row-title').allTextContents())===JSON.stringify(['Room Refresh','Renovations','New Builds','Commercial Interiors','Decor & Styling','Hourly Consultation']));
+  record(`${width}: six services`,JSON.stringify(await p.locator('#services .row-title').allTextContents())===JSON.stringify(['Room Refresh','Renovations','New Builds','Commercial Interiors','Decor + Styling','Hourly Consultation']));
   record(`${width}: removed top location and hero captions`,await p.locator('.site-header .header-location,.kc-photo-hero figcaption').count()===0);
   record(`${width}: obsolete model labels removed`,!/architecture in miniature|architectural model/i.test(await p.locator('main').innerText()));
   const hero=await p.locator('.kc-cafe-stage').boundingBox();record(`${width}: café heading keeps its approved crop`,Math.abs(hero.width/hero.height-(width>650?1.82:1.13))<.01,hero);
