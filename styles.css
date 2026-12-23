@@ -181,7 +181,7 @@ body.kc-film h1,body.kc-film h2,body.kc-film h3,body.kc-film .section-title,body
 .kc-scene .hero-model::before {
   content:""; position:absolute; inset:-50px;
   background:url("assets/brief/architectural-model.webp") center / cover;
-  filter:blur(30px) contrast(.42) brightness(1.36) saturate(1.7);
+  filter:blur(30px);
 }
 /* The owner's drawing: its white paper takes on the colour behind it. */
 .kc-drawing { margin:0; background:color-mix(in srgb,var(--powder-blue) 42%,var(--ivory)) }
@@ -250,7 +250,8 @@ body.kc-film .accordion .row-title { font:700 clamp(19px,1.45vw,25px)/1.25 Lato,
 }
 @media(max-width:860px){
   .kc-film .kc-scene.kc-editorial { padding:min(58vw,45svh) var(--gutter) 6vw; justify-items:center }
-  /* On phones the text sits on the lightened blur alone, so the panel can be clearer. */
+  /* On phones the text sits on the blurred copy alone, so that is lightened and the panel can be clearer. */
+  .kc-scene .hero-model::before { filter:blur(30px) contrast(.42) brightness(1.36) saturate(1.7) }
   .kc-film .services .kc-glass { --glass-blur:5px; --glass-lift:brightness(1.1) }
   .kc-drawing img { top:1.5vw; right:2vw; width:96vw; transform:none }
   .services .hero-image-stage { top:0; left:50%; width:121vw; transform:translateX(-50%); mask-image:linear-gradient(#000 76%,transparent 100%); mask-composite:add }
@@ -264,11 +265,13 @@ body.kc-film .accordion .row-title { font:700 clamp(19px,1.45vw,25px)/1.25 Lato,
 @media(max-width:860px) and (min-aspect-ratio:3/4){
   .kc-film .services .kc-glass { --glass-blur:10px; --glass-lift:contrast(.5) brightness(1.75) }
 }
-/* Two rows of three. */
+/* Two rows of three; enlarged text wraps to more rows. */
 @media(max-width:640px){
-  .kc-film .site-header { min-height:0; padding-block:6px 2px }
-  .kc-film .site-nav { display:grid; grid-template-columns:repeat(3,auto); justify-content:space-between; gap:0 8px }
-  .kc-film .site-nav a { font-size:13px; line-height:1.15 }
+  .kc-film .site-header { min-height:0; padding-block:8px 2px }
+  .kc-film .site-nav { flex-wrap:wrap; gap:0 8px }
+  .kc-film .site-nav a { flex:1 0 33%; font-size:13px; line-height:1.15 }
+  .kc-film .site-nav a:nth-child(3n+1) { flex-basis:36% }
+  .kc-film .site-nav a:nth-child(3n+2) { flex-basis:20% }
   .kc-film .site-nav a:last-child { margin-left:0; border-bottom:0; gap:6px }
 }
 @media(max-width:650px){

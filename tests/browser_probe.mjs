@@ -625,7 +625,7 @@ async function smallScreenChecks() {
     const y = await page.evaluate((s) => document.querySelector(`#${s} h2`).getBoundingClientRect().bottom, id);
     check(y > 0 && y <= 390, `small screens: a phone held sideways opens #${id} with its heading in view`, y);
   }
-  for (const [width, scale] of [[320, 1.25], [360, 1.5], [390, 2]]) {
+  for (const [width, scale] of [[320, 1.25], [320, 2], [360, 1.5], [360, 2], [390, 2]]) {
     await page.setViewportSize({ width, height: 844 }); await page.goto(SITE_URL, { waitUntil: 'load' });
     const links = await page.evaluate(async (scale) => {
       await document.fonts.ready;
@@ -637,7 +637,22 @@ async function smallScreenChecks() {
   }
   await page.setViewportSize({ width: 390, height: 844 }); await page.goto(SITE_URL, { waitUntil: 'load' });
   const rows = await page.evaluate(() => { const tops = [...document.querySelectorAll('.site-nav a')].map((a) => a.getBoundingClientRect().top); return { tops, images: document.querySelectorAll('.site-header img').length }; });
-  check(new Set(rows.tops).size === 2 && rows.tops.filter((top) => top === rows.tops[0]).length === 3 && rows.images === 0, 'small screens: the menu is two rows of three, without a logo', rows);
+  check(new Set(rows.tops).size === 2 && rows.tops.filter((top) => top === rows.tops[0]).length === 3 && rows.images === 0 && rows.tops[0] >= 8, 'small screens: the menu is two rows of three, without a logo, with room for the focus ring', rows);
+  // Very long answers in any script are shortened to fit the email; a short note stays whole and an empty one is not called long.
+  for (const note of ['I like blue.', '']) {
+    await page.goto(`${SITE_URL}start-a-project.html`, { waitUntil: 'load' });
+    const draft = await page.evaluate((note) => {
+      const links = []; addEventListener('click', (e) => { const a = e.target.closest?.('a[href^="mailto:"]'); if (a) { links.push(a.href); e.preventDefault(); } }, true);
+      document.querySelectorAll('#form-fields input[type=checkbox], [name=projectType][value=Commercial]').forEach((box) => { if (!box.checked) box.click(); });
+      const fill = { 'rooms-commercial': '木'.repeat(200), 'rooms-other': '石'.repeat(200), name: '🌿'.repeat(75), email: 'a@b.co', location: '街'.repeat(200), details: note };
+      for (const [id, value] of Object.entries(fill)) document.getElementById(id).value = value;
+      document.querySelector('#form-fields button[type=submit]').click(); const summary = document.querySelector('#review-summary').innerText;
+      document.querySelector('#confirm-inquiry').click();
+      return { href: links[0], summary, status: document.querySelector('#delivery-status').textContent };
+    }, note);
+    const body = new URL(draft.href).searchParams.get('body');
+    check(draft.href.length <= 1900 && body.includes(`Space notes: ${note || 'Not specified'}\r\n`) && body.includes('Patio/deck') && draft.summary.includes('石'.repeat(200)) && draft.status.includes('Some answers were too long') , `inquiry: long answers fit the email and ${note ? 'a short note stays whole' : 'an empty note stays empty'}`, { length: draft.href.length, body, status: draft.status });
+  }
   await context.close();
 }
 

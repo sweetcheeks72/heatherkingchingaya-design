@@ -62,9 +62,9 @@ const form=document.querySelector('#inquiry-form');
   const syncRooms = () => rooms.forEach((box) => { if (fillIn(box)) fillIn(box).hidden = !box.checked; });
   form.addEventListener('change', syncRooms); syncRooms();
   window.addEventListener('pageshow', syncRooms); // Back restores the ticks only after this script has run.
-  const chosenRooms = () => rooms.filter((box) => box.checked).map((box) => {
+  const chosenRooms = (short = String) => rooms.filter((box) => box.checked).map((box) => {
     const text = fillIn(box)?.querySelector('input')?.value.trim();
-    return text ? `${box.value} (${text})` : box.value;
+    return text ? `${box.value} (${short(text)})` : box.value;
   });
 
   // Photos stay in this page until the visitor sends the inquiry. Large ones are made smaller, which also keeps the upload quick.
@@ -122,14 +122,15 @@ const form=document.querySelector('#inquiry-form');
     photos.forEach((photo, i) => data.append(`photo_${i + 1}`, photo.file, photo.file.name));
     return data;
   }
-  const answers = () => {
-    const values = new FormData(form);
+  // `short` lets the email shorten what visitors typed, never their choices.
+  const answers = (short = String) => {
+    const values = new FormData(form), typed = (name) => short(String(values.get(name)).trim()) || 'Not specified';
     return [
       ['Project type', values.get('projectType')], ['Support', values.getAll('services').join(', ') || 'Not specified'],
-      ['Spaces', chosenRooms().join(', ') || 'Not specified'],
+      ['Spaces', chosenRooms(short).join(', ') || 'Not specified'],
       ['Budget', values.get('budget') || 'Not specified'], ['Would like to begin', values.get('timeline') || 'Not specified'],
-      ['Name', String(values.get('name')).trim()], ['Email', String(values.get('email')).trim()],
-      ['Phone', values.get('phone') || 'Not specified'], ['Project location', values.get('location') || 'Not specified'], ['Space notes', values.get('details') || 'Not specified'],
+      ['Name', typed('name')], ['Email', String(values.get('email')).trim()],
+      ['Phone', typed('phone')], ['Project location', typed('location')], ['Space notes', typed('details')],
       ['Photos', photos.length ? `${photos.length} photo${photos.length === 1 ? '' : 's'}` : 'None']
     ];
   };
@@ -154,11 +155,21 @@ const form=document.querySelector('#inquiry-form');
     send.firstChild.data = 'Send inquiry ';
   }
   // Until a form service is connected, the visitor's own email app carries the inquiry. Some apps refuse links over about 2,000 characters.
+  // The longest answers are shortened first, so a short note always stays whole.
   function emailDraft() {
-    const items = answers(), notes = items.find(([label]) => label === 'Space notes'), letters = [...notes[1]];
-    const link = () => `mailto:heather@kingchingaya.com?subject=${encodeURIComponent(`Project inquiry from ${items.find(([label]) => label === 'Name')[1]}`)}&body=${encodeURIComponent(items.map(([label, value]) => `${label}: ${value}`).join('\r\n'))}`;
-    let href = link(); const shortened = href.length > 1900;
-    while (href.length > 1900 && letters.length) { letters.splice(-40); notes[1] = `${letters.join('')}…`; href = link(); }
+    let room = 1900, shortened = false;
+    const short = (text) => {
+      if (encodeURIComponent(text).length <= room) return text;
+      const letters = [...text]; shortened = true;
+      while (letters.length && encodeURIComponent(letters.join('')).length > room) letters.pop();
+      return `${letters.join('')}…`;
+    };
+    const link = () => {
+      const items = answers(short);
+      return `mailto:heather@kingchingaya.com?subject=${encodeURIComponent(`Project inquiry from ${items.find(([label]) => label === 'Name')[1]}`)}&body=${encodeURIComponent(items.map(([label, value]) => `${label}: ${value}`).join('\r\n'))}`;
+    };
+    let href = link();
+    while (href.length > 1900 && room > 50) { room -= 25; href = link(); }
     return { href, shortened };
   }
   let sending = false;
@@ -168,7 +179,7 @@ const form=document.querySelector('#inquiry-form');
     if (!configured) {
       const draft = emailDraft(), open = document.createElement('a');
       status.textContent = 'Your email app should open with these details. Nothing was sent yet: please press send in your email.'
-        + (photos.length ? ' Please attach your photos there too.' : '') + (draft.shortened ? ' Your note is long, so please paste the rest of it from this page.' : '')
+        + (photos.length ? ' Please attach your photos there too.' : '') + (draft.shortened ? ' Some answers were too long for the email, so please paste the rest from this page.' : '')
         + ' If no email opens, write to heather@kingchingaya.com. ';
       open.href = draft.href; open.textContent = 'Open the email again'; status.append(open); open.click();
       status.focus(); return;
