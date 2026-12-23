@@ -255,6 +255,18 @@
     }
    ]
   },
+  "assets/brief/heron-mural-section.jpg": {
+   "source_sha256": "179d37966c1ab59482a1074416bc9d0f0056312d3a4eb5afd61f7bc90d6c1e19",
+   "files": [
+    {
+     "file": "assets/web/brief/heron-mural-section.webp",
+     "x": 0,
+     "width": 1541,
+     "height": 924,
+     "sha256": "b14a8899b08be433d9d5ebd71e1706f559289bae6cf88d892cfa2fd171023dde"
+    }
+   ]
+  },
   "assets/brand/king-chingaya-graphite-sage.png": {
    "source_sha256": "0f1cdeefa4dfae9ed40bf0b3d0c34d7a67618919288facd90e1c0a0e68a98227",
    "files": [

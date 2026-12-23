@@ -54,7 +54,7 @@ const VIEWPORTS = [
   { width: 320, height: 700 },
 ];
 const EXPECTED_GALLERY = ["assets/web/film/rose-dining.webp", "assets/web/film/restaurant-booths.webp", "assets/web/film/back-entry.webp", "assets/web/film/sunken-living-room.webp", "assets/web/film/restaurant-window.webp", "assets/web/film/bedroom-terrace-sunny.webp", "assets/web/film/bedroom-artwork.webp", "assets/web/film/bathroom-wide.webp", "assets/web/film/restaurant-counter.webp", "assets/web/film/noel-living-room-soft.webp"];
-const PRIVACY_COPY = ['Online inquiries are being set up.', 'Your details stay in this page until you choose to send.'];
+const PRIVACY_COPY = ['an email to me opens with your details filled in.', 'Your details stay in this page until you choose to send.'];
 const SENT_CLAIM = /\b(has been sent|sent successfully|successfully sent|message sent|submitted successfully|we received your)\b/i;
 const PLAN_SVG = '/assets/brand/entry-floor-plan.svg';
 
@@ -558,7 +558,7 @@ async function ownerRequestChecks(page, label) {
     const box = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height }; };
     const links = [...document.querySelectorAll('.site-nav a')], header = box(document.querySelector('.site-header'));
     const text = links.map((a) => { const range = document.createRange(); range.selectNodeContents(a); return { name: a.textContent.trim(), ...box(a), textLeft: range.getBoundingClientRect().left, textRight: range.getBoundingClientRect().right }; });
-    const square = [...document.querySelectorAll('.kc-cafe-stage, .kc-cafe-stage img, .kc-editorial-image, .kc-editorial-image img, .kc-backdrop, .kc-backdrop img, .kc-hero-art, .kc-hero-art > img, .study-image, .study-image > img')].filter((el) => getComputedStyle(el).borderRadius !== '0px' || getComputedStyle(el).clipPath !== 'none').map((el) => el.className || el.src);
+    const square = [...document.querySelectorAll('.kc-cafe-stage, .kc-cafe-stage img, .kc-editorial-image, .kc-editorial-image img, .kc-drawing, .kc-drawing img, .kc-hero-art, .kc-hero-art > img, .study-image, .study-image > img')].filter((el) => getComputedStyle(el).borderRadius !== '0px' || getComputedStyle(el).clipPath !== 'none').map((el) => el.className || el.src);
     const pair = ['process', 'services'].map((id) => { const s = document.getElementById(id), g = s.querySelector('.kc-glass'), c = getComputedStyle(g); return { section: box(s), glass: box(g), padding: c.padding, radius: c.borderRadius, background: c.backgroundImage, heading: getComputedStyle(s.querySelector('h2')).fontSize }; });
     const portrait = document.querySelector('#about .kc-editorial-image img'), copy = document.querySelector('#about .kc-editorial-copy');
     return { header, text, square, pair, portrait: { src: portrait.getAttribute('src'), ...box(portrait) }, copy: box(copy), vw: innerWidth };
@@ -610,9 +610,9 @@ async function glassContrastChecks(vp) {
     }, [png, lines, id]);
     check(worst.ratio >= 4.5, `glass ${vp.width}: ${id} text ${open ? 'opened' : 'closed'} keeps 4.5:1 over the photo`, worst);
   }
-  // With every row open the section is at its tallest: the photo must still reach both edges, without a seam.
-  const seam = await page.evaluate(() => { const s = document.querySelector('#services').getBoundingClientRect(), i = document.querySelector('.kc-backdrop img').getBoundingClientRect(); return { top: i.top - s.top, bottom: s.bottom - i.bottom }; });
-  check(vp.width <= 860 || (seam.top <= 0.5 && seam.bottom <= 0.5), `glass ${vp.width}: the Services photo fills the section with every row open`, seam);
+  // The heron and the tables, the right half of the drawing, stay clear of the panel.
+  const art = await page.evaluate(() => { const i = document.querySelector('.kc-drawing img').getBoundingClientRect(), g = document.querySelector('#process .kc-glass').getBoundingClientRect(), s = document.querySelector('#process').getBoundingClientRect(); return { heron: i.left + i.width * .56, panel: g.right, right: i.right, width: innerWidth, top: i.top - s.top, bottom: i.bottom - s.top, panelTop: g.top - s.top }; });
+  check(art.right <= art.width && art.top >= 0 && (vp.width > 860 ? art.heron > art.panel : vp.width > vp.height || art.panelTop > art.bottom - 40), `glass ${vp.width}: the drawing is shown beside or above the Working Together panel`, art);
   await context.close();
 }
 
@@ -636,8 +636,8 @@ async function smallScreenChecks() {
     check(links.length === 6 && links.every(([, left, right]) => left >= 0 && right <= width), `small screens: every menu link stays on a ${width}px screen with text at ${scale * 100}%`, links);
   }
   await page.setViewportSize({ width: 390, height: 844 }); await page.goto(SITE_URL, { waitUntil: 'load' });
-  const row = await page.evaluate(() => ['.studio-mark', '.site-nav a:last-child'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.top, r.height]; }));
-  check(row[0][0] === row[1][0] && row[0][0] >= 8, 'small screens: the logo and Start a project line up, with room for the focus ring', row);
+  const rows = await page.evaluate(() => { const tops = [...document.querySelectorAll('.site-nav a')].map((a) => a.getBoundingClientRect().top); return { tops, images: document.querySelectorAll('.site-header img').length }; });
+  check(new Set(rows.tops).size === 2 && rows.tops.filter((top) => top === rows.tops[0]).length === 3 && rows.images === 0, 'small screens: the menu is two rows of three, without a logo', rows);
   await context.close();
 }
 
@@ -693,7 +693,7 @@ async function inquiryPhotoChecks() {
   check(rows.Spaces === 'Commercial (A small bakery), Patio/deck' && rows.Photos === '10 photos', 'inquiry spaces: the review lists the chosen spaces and photos', rows);
   await page.click('#confirm-inquiry');
   const note = await page.locator('#delivery-status').innerText();
-  check(note.includes('Nothing was sent') && note.includes('attach your photos') && !sent.length, 'inquiry photos: nothing leaves the page, and the visitor is told', { note, sent });
+  check(note.includes('Nothing was sent') && note.includes('attach your photos there') && !sent.length, 'inquiry photos: nothing leaves the page, and the visitor is told', { note, sent });
   await page.goto(SITE_URL, { waitUntil: 'load' }); await page.goBack({ waitUntil: 'load' }); await page.waitForTimeout(300);
   const restored = await page.evaluate(() => { const box = document.querySelector('[name=rooms][value=Commercial]'), line = document.querySelector('#rooms-commercial'); return { ticked: box.checked, shown: line.getClientRects().length > 0, text: line.value }; });
   check(restored.ticked && restored.shown && restored.text === 'A small bakery', 'inquiry spaces: after Back, a ticked space still shows its description', restored);
@@ -708,7 +708,7 @@ async function keyboardNavigation(context, label) {
   // The page answers the skip link once more on hashchange; let that finish before moving the focus on.
   await page.evaluate(()=>new Promise((done)=>requestAnimationFrame(()=>setTimeout(done,100))));
   check(await page.evaluate(()=>document.activeElement.id==='main'),`${label}: skip link focuses main`);
-  for(const name of ['King Chingaya Design home','Philosophy','Gallery','About','Working together','Services','Start a project']) {
+  for(const name of ['Philosophy','Gallery','About','Working together','Services','Start a project']) {
     await page.locator('.site-header').getByRole('link',{name}).focus();
     check(await page.evaluate(()=>{const r=document.activeElement.getBoundingClientRect();return !!document.activeElement.closest('.site-header')&&r.width>0&&r.left>=0&&r.right<=innerWidth}),`${label}: ${name} can be focused in the header`);
   }
@@ -908,7 +908,7 @@ async function inquiryChecks(context) {
   await page.check('input[name=services][value="Virtual design"]');
   await page.fill('#name', 'Preview Reviewer');
   await page.fill('#email', 'review@example.com');
-  await page.fill('#location', 'Dallas');
+  await page.fill('#location', 'Dallas'); await page.selectOption('#budget', '$15,000 to $50,000'); await page.selectOption('#timeline', 'Not sure yet');
   await page.fill('#details', '<img src=x onerror=alert(1)> ' + 'longword'.repeat(80));
   await page.click('#form-fields button[type=submit]');
   const review = await page.evaluate(() => ({
@@ -923,7 +923,10 @@ async function inquiryChecks(context) {
   await page.click('#edit-inquiry');
   check(await page.inputValue('#name') === 'Preview Reviewer', 'inquiry: edit preserves values');
   await page.click('#form-fields button[type=submit]');
+  await page.evaluate(() => { window.__mail = []; addEventListener('click', (e) => { const a = e.target.closest?.('a[href^="mailto:"]'); if (a) { window.__mail.push(a.href); e.preventDefault(); } }, true); });
   await page.click('#confirm-inquiry');
+  const mail = await page.evaluate(() => window.__mail), letter = new URL(mail[0]);
+  check(mail.length === 1 && letter.pathname === 'heather@kingchingaya.com' && mail[0].length <= 1900 && ['Project type: Residential', 'Virtual design', 'Budget: $15,000 to $50,000', 'Would like to begin: Not sure yet', 'Name: Preview Reviewer', 'Email: review@example.com', 'Project location: Dallas', 'longword'].every((part) => letter.searchParams.get('body').includes(part)), 'inquiry: an email to Heather opens with every answer', mail);
   const confirmation = await page.evaluate(() => ({ visible: !document.querySelector('#confirmation-panel').hidden, text: document.querySelector('#confirmation-panel').textContent }));
   check(!confirmation.visible && (await page.locator('#delivery-status').innerText()).includes('Nothing was sent'), 'inquiry: confirmation states nothing was sent');
   await shot(page, 'inquiry-confirmation-390');
@@ -1026,7 +1029,8 @@ async function sceneVisibilityChecks() {
     check(visible.active && !visible.paused && visible.animations.every(a=>a.state==='running'), 'scene visibility: visible house-model take starts and runs',visible);
     const frames=visible.animations.filter(a=>a.name==='scene-frames');
     check(frames.length===2 && frames[0].delay!==frames[1].delay && frames[0].duration!==frames[1].duration && frames.every(a=>a.delay+a.duration<=8801), 'scene pacing: house-model actors have distinct starts and durations with a finite shared budget',frames);
-    await page.locator('footer').scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
+    // The top of the page: from the footer part of Services, which holds the model, can still be on screen.
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await page.waitForTimeout(300);
     const hidden=await sample(); await page.waitForTimeout(250); const held=await sample();
     check(hidden.paused && held.animations.every((a,i)=>a.state==='paused' && Math.abs(a.time-hidden.animations[i].time)<30), 'scene visibility: offscreen take pauses in place', {hidden,held});
     await study.scrollIntoViewIfNeeded();
@@ -1174,6 +1178,7 @@ async function heroMotionChecks() {
       await new Promise((r) => setTimeout(r, 100));
       const hiddenClass = document.documentElement.classList.contains('document-hidden');
       const animsHidden = getAnims();
+      await Promise.all(animsHidden.map((a) => a.ready)); // a pause takes effect with the next frame, which a busy machine may delay
       const statesHidden = animsHidden.map((a) => a.playState);
       const timesHidden = animsHidden.map((a) => Number(a.currentTime));
       await new Promise((r) => setTimeout(r, 400));
@@ -1531,7 +1536,7 @@ try {
 
   }
 
-  const nonLocal = report.requests.filter((r) => !(r.method === 'GET' && (r.url.startsWith(ORIGIN + '/') || r.url.startsWith('data:') || r.url.startsWith(`blob:${ORIGIN}/`)))); // blob: is a chosen photo shown from the visitor's own device
+  const nonLocal = report.requests.filter((r) => !(r.method === 'GET' && (r.url.startsWith(ORIGIN + '/') || r.url.startsWith('data:') || r.url.startsWith(`blob:${ORIGIN}/`) || r.url.startsWith('mailto:heather@kingchingaya.com')))); // blob: is a chosen photo shown from the visitor's own device; mailto: opens the visitor's own email app
   check(!nonLocal.length, 'network: only same-origin GET requests across the whole run', nonLocal);
   check(!report.errors.length, 'browser: no page errors or console errors', report.errors);
 } catch (error) {

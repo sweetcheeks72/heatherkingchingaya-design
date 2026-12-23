@@ -4,7 +4,7 @@
     python3 scripts/pack_web_images.py --write   # re-encode everything into assets/web/ and refresh its manifest
     python3 scripts/pack_web_images.py --check   # exit 1 unless every derived file is current and faithful
 
-Masters are never modified: the film-direction PNGs in assets/film/, the portrait in assets/brand/ and the rendered RGBA
+Masters are never modified: the film-direction PNGs in assets/film/, the portrait in assets/brand/, the owner's drawing in assets/brief/ and the rendered RGBA
 strips of the one scene the site shows (study-1) in assets/people/scenes/. Photos keep their pixel size, saved as WebP;
 the monogram is reduced to LOGO_SIDE because it is never shown larger than 66 CSS px. Each strip is cut into consecutive
 segments of whole frames. Side by side the segments cover exactly the strip's own pixel space, so frame timing and
@@ -35,7 +35,7 @@ LOGO_SIDE = 264  # four device pixels per CSS pixel at the largest displayed siz
 PHOTOS = tuple(f"assets/film/{name}.png" for name in (
     "rose-dining", "restaurant-booths", "back-entry", "sunken-living-room", "restaurant-window", "bedroom-terrace-sunny",
     "bedroom-artwork", "bathroom-wide", "restaurant-counter", "noel-living-room-soft",
-)) + ("assets/brand/heather-king-chingaya.jpg",)
+)) + ("assets/brand/heather-king-chingaya.jpg", "assets/brief/heron-mural-section.jpg")
 Image.MAX_IMAGE_PIXELS = None  # trusted local renders, 30720 px wide
 
 

@@ -36,17 +36,17 @@ try{
   record(`${width}: reduced motion disables water and carousel`,await p.locator('#kc-motion-setting').isDisabled());
   const frames=await p.locator('.kc-gallery-track > :not([data-clone]) .study-image').evaluateAll(es=>es.map(e=>({w:e.offsetWidth,h:e.offsetHeight,fit:getComputedStyle(e.querySelector('img')).objectFit})));
   record(`${width}: all ten previews have equal frames and fill them`,frames.length===10&&frames.every(e=>Math.abs(e.w-frames[0].w)<1&&Math.abs(e.h-frames[0].h)<1&&e.fit==='cover'),frames);
-  const frame=p.locator('#process .kc-hero-art');
+  const frame=p.locator('#services .kc-hero-art');
   const measure=()=>frame.evaluate(e=>{const i=e.querySelector('img'),s=getComputedStyle(i);return{w:e.offsetWidth,h:e.offsetHeight,iw:i.offsetWidth,ih:i.offsetHeight,fit:s.objectFit,position:s.objectPosition}});
-  const before=await measure();for(const summary of await p.locator('#process summary').all())await summary.click();
-  record(`${width}: process image frame and crop stay fixed`,JSON.stringify(before)===JSON.stringify(await measure()),before);
-  for(const summary of await p.locator('#services summary').all())await summary.click();
+  const before=await measure();for(const summary of await p.locator('#services summary').all())await summary.click();
+  record(`${width}: Services image frame and crop stay fixed`,JSON.stringify(before)===JSON.stringify(await measure()),before);
+  for(const summary of await p.locator('#process summary').all())await summary.click();
   record(`${width}: requested service prices visible`,await p.getByText('Starting at $350',{exact:true}).isVisible()&&await p.getByText('$95 / hour',{exact:true}).isVisible());
   record(`${width}: compact graphite footer`,await p.locator('footer').evaluate(e=>e.offsetHeight<430&&getComputedStyle(e).backgroundColor==='rgb(60, 55, 68)'&&!e.innerText.includes('Thoughtful spaces')));
   record(`${width}: expanded sections do not overflow`,await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   if(width===1440){
    // Mutation control: restore the former stretch behavior on this disposable page only.
-   const fault=await p.addStyleTag({content:'.process .hero-image-stage,.process .kc-hero-art{aspect-ratio:auto!important;height:100%!important}'});
+   const fault=await p.addStyleTag({content:'.services .hero-image-stage,.services .kc-hero-art{aspect-ratio:auto!important;height:100%!important}'});
    const wrong=await measure();record('Fixed-image assertion detects former stretch behavior',JSON.stringify(before)!==JSON.stringify(wrong),{before,wrong});await fault.evaluate(e=>e.remove());
    record('Fixed-image frame restored after negative control',JSON.stringify(before)===JSON.stringify(await measure()));
   }

@@ -963,9 +963,11 @@ def main() -> int:
     check('name="name"' in INQUIRY and 'name="email"' in INQUIRY and 'name="phone"' in INQUIRY, "Name and contact information retained.")
     check('data-formspree-endpoint=' in INQUIRY and 'formspree' in INQUIRY_JS, "Formspree configuration available.")
     check("response.ok" in INQUIRY_JS and "result.ok !== true" in INQUIRY_JS, "Success requires confirmed service response.")
-    check("Online inquiries are not active yet. Nothing was sent." in INQUIRY_JS, "Unconfigured delivery is truthful.")
+    check("Nothing was sent yet: please press send in your email." in INQUIRY_JS and "mailto:heather@kingchingaya.com?subject=" in INQUIRY_JS, "Until a form service is connected, the visitor's own email carries the inquiry, and the page says so.")
     check("summary.replaceChildren()" in INQUIRY_JS and "dd.textContent = value" in INQUIRY_JS, "Input is rendered as text.")
-    check('name="budget"' not in INQUIRY, "No unrequested budget question.")
+    for question in ("budget", "timeline"):
+        choices = re.search(rf'<select id="{question}" name="{question}".*?</select>', INQUIRY, re.S)
+        check(choices is not None and "<option>Not sure yet</option>" in choices.group() and "required" not in choices.group(), f"The owner asked for an optional {question} question.")
     check('class="kc-footer-logo"' in HTML and "assets/web/brand/king-chingaya-graphite-sage.webp" in HTML and "assets/web/brand/king-chingaya-graphite-sage.webp" in INQUIRY, "Logo in the approved palette.")
     check("heather@kingchingaya.com" in HTML and "heather@kingchingaya.com" in INQUIRY, "Supplied contact preserved.")
     check("Starting at $350" in HTML and "$95 / hour" in HTML, "Supplied prices retained.")
@@ -1082,8 +1084,14 @@ def main() -> int:
     check(main_el is not None and "hidden" not in main_el.attrs, "Main content is immediately available.")
     first_child = next(c for c in main_el.children if isinstance(c, Node))
     photo_hero = doc.find("figure", "kc-photo-hero")
-    check(photo_hero is not None and first_child is photo_hero and photo_hero is not hero_fig, "The café photo heading is the first content in main; the house model sits in Working Together.")
-    check(sections["process"] in list(hero_fig.ancestors()), "The house model and its people stay in Working Together.")
+    check(photo_hero is not None and first_child is photo_hero and photo_hero is not hero_fig, "The café photo heading is the first content in main; the house model sits in Services.")
+    check(sections["services"] in list(hero_fig.ancestors()), "The owner moved the house model and its people to Services.")
+    drawing = sections["process"].find("figure", "kc-drawing").find("img")
+    check(drawing.attrs.get("src") == "assets/web/brief/heron-mural-section.webp" and (ROOT / "assets/brief/heron-mural-section.jpg").is_file() and "section" in drawing.attrs.get("alt", ""), "Working Together shows the owner's drawing.")
+    check("studio-mark" not in HTML + INQUIRY + CSS and doc.find("header", "site-header").find("img") is None, "No logo in the menu.")
+    check("I partner with people to design residential and commercial spaces that feel grounded, personal, and designed for the way people live, work, and gather." in HTML, "Introduction as worded by the owner.")
+    process_text = sections["process"].text()
+    check(all(word in process_text for word in ("floor plans", "sections", "elevations", "3D renderings", "furniture and finish selections")), "Working Together names what clients receive.")
     cafe = photo_hero.find("div", "kc-cafe-stage")
     cafe_images = photo_hero.find_all("img")
     check(cafe is not None and len(cafe_images) == 1 and cafe in list(cafe_images[0].ancestors()) and MASTER_OF.get(cafe_images[0].attrs.get("src")) == "assets/film/restaurant-window.png"
@@ -1345,8 +1353,8 @@ def main() -> int:
         | {f"assets/people/{name}" for name in provenance.get("outputs", {})}  # legacy hero sprites, if still recorded in provenance.json
         | {a["strip"] for s in scenes for a in s["actors"]}  # Blender-rendered scene strips listed in assets/people/scenes.json
     )
-    expected_rasters |= web_copies | {"assets/brand/heather-king-chingaya.jpg", "assets/brand/king-chingaya-graphite-sage.png"}  # copies derived by scripts/pack_web_images.py; portrait supplied by the owner
-    check({"assets/brand/heather-king-chingaya.jpg", "assets/brand/king-chingaya-graphite-sage.png", *EXPECTED_GALLERY} | {a["strip"] for a in scenes[0]["actors"]} == set(web_images), "Exactly the displayed images have web copies.")
+    expected_rasters |= web_copies | {"assets/brand/heather-king-chingaya.jpg", "assets/brand/king-chingaya-graphite-sage.png", "assets/brief/heron-mural-section.jpg"}  # copies derived by scripts/pack_web_images.py; portrait supplied by the owner
+    check({"assets/brand/heather-king-chingaya.jpg", "assets/brand/king-chingaya-graphite-sage.png", "assets/brief/heron-mural-section.jpg", *EXPECTED_GALLERY} | {a["strip"] for a in scenes[0]["actors"]} == set(web_images), "Exactly the displayed images have web copies.")
     actual_rasters = {p.relative_to(ROOT).as_posix() for p in (ROOT / "assets").rglob("*") if p.suffix.lower() in RASTER_SUFFIXES}
     check(actual_rasters == expected_rasters, f"Raster asset set changed: added {sorted(actual_rasters - expected_rasters)}, missing {sorted(expected_rasters - actual_rasters)}")
 

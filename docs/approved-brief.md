@@ -1,6 +1,21 @@
 # Website direction — 3 October 2026
 
-## Current ruling — owner's second list, 23 December 2026
+## Current ruling — owner's third list, 23 December 2026
+
+These supersede anything below where they differ.
+
+1. No logo in the menu.
+2. The introduction reads “I partner with people to design residential and commercial spaces that feel grounded, personal, and
+   designed for the way people live, work, and gather.”
+3. Working Together explains what clients can expect and receive: floor plans, sections, 3D renderings and more. The added
+   “What to expect” wording is a draft for the owner to check.
+4. The house model and its people move from Working Together to Services; the owner's section drawing with the heron mural
+   (`assets/brief/heron-mural-section.jpg`) takes their place.
+5. The inquiry form asks for a budget range and when the client would like to begin.
+6. Inquiries go to heather@kingchingaya.com. The owner agreed to Formspree; until its form address is set, the form opens an
+   email to that address with the answers filled in.
+
+## Earlier ruling — owner's second list, 23 December 2026
 
 These supersede anything below where they differ.
 

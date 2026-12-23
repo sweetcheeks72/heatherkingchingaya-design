@@ -133,8 +133,8 @@ body.kc-film h1,body.kc-film h2,body.kc-film h3,body.kc-film .section-title,body
 .kc-film .site-header { min-height:76px; padding-block:12px; justify-content:space-between }
 /* Every link stays in view at every width; the phone rows are set with the other phone rules below. */
 .kc-film .site-header { flex-wrap:nowrap }
-.studio-mark { display:grid; place-items:center; width:44px; height:44px }
-.studio-mark img { width:39px; height:39px; border-radius:50% }
+.kc-film .site-nav { flex:1 }
+.kc-film .site-nav a:last-child { margin-left:auto }
 .kc-film .site-nav a { font-size:clamp(12px,1vw,15px); font-weight:700 }
 .kc-film .site-nav a:last-child { gap:10px }
 .kc-cafe-stage { position:relative; aspect-ratio:1.82; overflow:hidden }
@@ -177,24 +177,28 @@ body.kc-film h1,body.kc-film h2,body.kc-film h3,body.kc-film .section-title,body
   min-height:52vw; margin:0; padding:clamp(44px,5vw,94px) var(--gutter);
   align-items:center; background:var(--paper);
 }
-.kc-scene .hero-model,.kc-backdrop { position:absolute; inset:0; z-index:-1; overflow:hidden; pointer-events:none }
-.kc-scene .hero-model::before,.kc-backdrop::before {
+.kc-scene .hero-model,.kc-drawing { position:absolute; inset:0; z-index:-1; overflow:hidden; pointer-events:none }
+.kc-scene .hero-model::before {
   content:""; position:absolute; inset:-50px;
   background:url("assets/brief/architectural-model.webp") center / cover;
-  filter:blur(30px);
+  filter:blur(30px) contrast(.42) brightness(1.36) saturate(1.7);
 }
-.kc-backdrop::before { background-image:url("assets/web/film/bedroom-terrace-sunny.webp") }
-.kc-backdrop img { position:absolute; top:50%; left:0; width:100%; min-width:1030px; height:auto; min-height:100%; object-fit:cover; transform:translateY(-50%) }
-.kc-film .kc-scene-mirror .kc-glass { --glass-blur:9px; --glass-lift:contrast(.54) brightness(1.83) }
+/* The owner's drawing: its white paper takes on the colour behind it. */
+.kc-drawing { margin:0; background:color-mix(in srgb,var(--powder-blue) 42%,var(--ivory)) }
+.kc-drawing img { position:absolute; top:50%; right:1.6vw; width:max(76vw,860px); max-width:none; height:auto; transform:translateY(-50%); mix-blend-mode:multiply }
+/* The house stands on dark ground, which is lightened behind the panel to keep the text readable. */
+.kc-film .services .kc-glass { --glass-blur:9px; --glass-lift:contrast(.6) brightness(1.45) }
+/* Ink lines need a softer blur than a photograph to stay out of the way of the text. */
+.kc-film .process .kc-glass { --glass-blur:16px; --glass-lift:brightness(1.02) }
 .kc-film .kc-scene-mirror.kc-editorial { justify-items:end; margin-top:clamp(56px,6vw,104px) }
-.process .hero-image-stage {
-  position:absolute; width:max(101vw,1030px); top:50%; left:68%;
+.services .hero-image-stage {
+  position:absolute; width:max(101vw,1030px); top:50%; left:32%;
   transform:translate(-50%,-50%); aspect-ratio:1800/1092;
-  mask-image:linear-gradient(90deg,transparent,#000 13%),linear-gradient(transparent,#000 8% 96%,transparent);
+  mask-image:linear-gradient(270deg,transparent,#000 13%),linear-gradient(transparent,#000 8% 96%,transparent);
   mask-composite:intersect;
 }
-.process .kc-hero-art { inset:0 }
-.process .kc-hero-art>img { width:100%; height:100%; min-height:0 }
+.services .kc-hero-art { inset:0 }
+.services .kc-hero-art>img { width:100%; height:100%; min-height:0 }
 .kc-film .kc-glass {
   --ink:var(--graphite); --header-ink:var(--ink);
   width:clamp(400px,40vw,654px); align-self:center; color:var(--ink);
@@ -240,37 +244,32 @@ body.kc-film .accordion .row-title { font:700 clamp(19px,1.45vw,25px)/1.25 Lato,
 .kc-film footer.kc-editorial-footer .footer-mark { margin-top:clamp(10px,1vw,16px) }
 
 @media(max-width:1050px){
-  .process .hero-image-stage { left:72%; width:1000px }
+  .services .hero-image-stage { left:28%; width:1000px }
   .kc-film .kc-editorial:not(.kc-scene) { gap:5vw }
   .kc-film .kc-glass { width:42vw; min-width:365px }
 }
 @media(max-width:860px){
   .kc-film .kc-scene.kc-editorial { padding:min(58vw,45svh) var(--gutter) 6vw; justify-items:center }
-  /* Even out and lighten the blurred scene under the text, not the panel, so the panel itself can stay clear. */
-  .kc-scene .hero-model::before { filter:blur(30px) contrast(.42) brightness(1.36) saturate(1.7) }
-  .kc-scene .kc-backdrop::before { filter:blur(30px) contrast(.42) brightness(1.5) saturate(1.2) }
-  .kc-film .kc-scene-mirror .kc-glass { --glass-lift:contrast(.8) brightness(1.3) }
-  .kc-backdrop img { top:0; min-width:0; min-height:0; transform:none; mask-image:linear-gradient(#000 62%,transparent 90%) }
-  .process .hero-image-stage { top:0; left:50%; width:121vw; transform:translateX(-50%); mask-image:linear-gradient(#000 76%,transparent 100%); mask-composite:add }
+  /* On phones the text sits on the lightened blur alone, so the panel can be clearer. */
+  .kc-film .services .kc-glass { --glass-blur:5px; --glass-lift:brightness(1.1) }
+  .kc-drawing img { top:1.5vw; right:2vw; width:96vw; transform:none }
+  .services .hero-image-stage { top:0; left:50%; width:121vw; transform:translateX(-50%); mask-image:linear-gradient(#000 76%,transparent 100%); mask-composite:add }
   .kc-film .kc-glass { width:100%; max-width:630px; min-width:0; padding:clamp(22px,6vw,50px); border-radius:48px 18px }
   .kc-film .kc-glass h2 { font-size:clamp(29px,7.5vw,44px) }
 }
 @media(max-width:800px){
   .kc-film .site-header { min-height:64px; padding-block:8px }
-  .studio-mark img { width:34px; height:34px }
 }
 /* In a short, wide window the panel starts over the sharp photo, so it needs the stronger lift there. */
 @media(max-width:860px) and (min-aspect-ratio:3/4){
-  .kc-film .kc-scene .kc-glass { --glass-blur:10px; --glass-lift:contrast(.5) brightness(1.75) }
+  .kc-film .services .kc-glass { --glass-blur:10px; --glass-lift:contrast(.5) brightness(1.75) }
 }
-/* The sections share one row under the logo and Start a project, and wrap only when a visitor enlarges the text. */
+/* Two rows of three. */
 @media(max-width:640px){
-  .kc-film .site-header { flex-wrap:wrap; gap:0; min-height:0; padding-block:8px 0 }
-  .kc-film .site-nav { flex:0 0 100%; flex-wrap:wrap; justify-content:space-between; gap:0 8px }
-  .kc-film .site-nav a { font-size:12px; line-height:1.15; text-align:center }
-  .kc-film .site-nav a:not(:last-child) { flex:0 0 min-content }
-  .kc-film .site-nav a:nth-child(4) { flex-grow:1; max-width:max-content }
-  .kc-film .site-nav a:last-child { position:absolute; top:8px; right:var(--gutter); border-bottom:0; font-size:13px }
+  .kc-film .site-header { min-height:0; padding-block:6px 2px }
+  .kc-film .site-nav { display:grid; grid-template-columns:repeat(3,auto); justify-content:space-between; gap:0 8px }
+  .kc-film .site-nav a { font-size:13px; line-height:1.15 }
+  .kc-film .site-nav a:last-child { margin-left:0; border-bottom:0; gap:6px }
 }
 @media(max-width:650px){
   .kc-cafe-stage { aspect-ratio:1.13 }
@@ -311,3 +310,8 @@ body.kc-film .accordion .row-title { font:700 clamp(19px,1.45vw,25px)/1.25 Lato,
 .photo-list img + span { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%) }
 .photo-list button { position:absolute; top:0; right:0; width:44px; height:44px; border:0; background:var(--ink); color:var(--paper); font-size:20px; line-height:1 }
 .photo-list button:focus-visible { outline:3px solid var(--paper); outline-offset:-6px }
+.field:has(select) { display:flex; flex-direction:column }
+.field select { margin-top:auto; width:100%; min-height:44px; padding:8px 2px; border:0; border-bottom:1px solid var(--ink); border-radius:0; background:var(--paper); color:var(--ink); font:inherit; font-size:16px }
+.field select:focus-visible { outline:3px solid var(--ink); outline-offset:5px }
+#delivery-status a { display:inline-block; padding-block:10px }
+.accordion-body p+p { margin-top:12px }

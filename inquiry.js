@@ -116,24 +116,27 @@ const form=document.querySelector('#inquiry-form');
   // One readable value per question, so nothing depends on how a form service treats repeated names.
   async function payload() {
     const values = new FormData(form), data = new FormData();
-    for (const name of ['projectType', 'name', 'email', 'phone', 'location', 'details']) data.append(name, values.get(name) || '');
+    for (const name of ['projectType', 'budget', 'timeline', 'name', 'email', 'phone', 'location', 'details']) data.append(name, values.get(name) || '');
     data.append('services', values.getAll('services').join(', ')); data.append('rooms', chosenRooms().join(', '));
     await Promise.all(photos.map((photo) => photo.ready));
     photos.forEach((photo, i) => data.append(`photo_${i + 1}`, photo.file, photo.file.name));
     return data;
   }
-  form.addEventListener('submit', (event) => {
-    event.preventDefault(); if (!validate()) return;
+  const answers = () => {
     const values = new FormData(form);
-    const items = [
+    return [
       ['Project type', values.get('projectType')], ['Support', values.getAll('services').join(', ') || 'Not specified'],
       ['Spaces', chosenRooms().join(', ') || 'Not specified'],
+      ['Budget', values.get('budget') || 'Not specified'], ['Would like to begin', values.get('timeline') || 'Not specified'],
       ['Name', String(values.get('name')).trim()], ['Email', String(values.get('email')).trim()],
       ['Phone', values.get('phone') || 'Not specified'], ['Project location', values.get('location') || 'Not specified'], ['Space notes', values.get('details') || 'Not specified'],
       ['Photos', photos.length ? `${photos.length} photo${photos.length === 1 ? '' : 's'}` : 'None']
     ];
+  };
+  form.addEventListener('submit', (event) => {
+    event.preventDefault(); if (!validate()) return;
     summary.replaceChildren();
-    items.forEach(([label, value]) => {
+    answers().forEach(([label, value]) => {
       const row = document.createElement('div'); const dt = document.createElement('dt'); const dd = document.createElement('dd');
       dt.textContent = label; dd.textContent = value; row.append(dt, dd); summary.append(row);
     });
@@ -147,13 +150,27 @@ const form=document.querySelector('#inquiry-form');
   const configured = /^https:\/\/formspree\.io\/f\/[a-zA-Z0-9]+$/.test(endpoint);
   if (configured) {
     document.querySelector('.preview-note p').textContent = 'Tell me about your space. Your inquiry will be sent to Heather through Formspree.';
+    document.querySelector('#review-note').textContent = 'Please check your details before sending. Your inquiry will go to Heather through Formspree.';
+    send.firstChild.data = 'Send inquiry ';
+  }
+  // Until a form service is connected, the visitor's own email app carries the inquiry. Some apps refuse links over about 2,000 characters.
+  function emailDraft() {
+    const items = answers(), notes = items.find(([label]) => label === 'Space notes'), letters = [...notes[1]];
+    const link = () => `mailto:heather@kingchingaya.com?subject=${encodeURIComponent(`Project inquiry from ${items.find(([label]) => label === 'Name')[1]}`)}&body=${encodeURIComponent(items.map(([label, value]) => `${label}: ${value}`).join('\r\n'))}`;
+    let href = link(); const shortened = href.length > 1900;
+    while (href.length > 1900 && letters.length) { letters.splice(-40); notes[1] = `${letters.join('')}…`; href = link(); }
+    return { href, shortened };
   }
   let sending = false;
   send.addEventListener('click', async () => {
     if (sending) return;
     status.hidden = false;
     if (!configured) {
-      status.textContent = 'Online inquiries are not active yet. Nothing was sent. Your details are still here; please email heather@kingchingaya.com' + (photos.length ? ' and attach your photos there.' : '.');
+      const draft = emailDraft(), open = document.createElement('a');
+      status.textContent = 'Your email app should open with these details. Nothing was sent yet: please press send in your email.'
+        + (photos.length ? ' Please attach your photos there too.' : '') + (draft.shortened ? ' Your note is long, so please paste the rest of it from this page.' : '')
+        + ' If no email opens, write to heather@kingchingaya.com. ';
+      open.href = draft.href; open.textContent = 'Open the email again'; status.append(open); open.click();
       status.focus(); return;
     }
     if (!navigator.onLine) {
