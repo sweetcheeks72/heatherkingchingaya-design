@@ -517,9 +517,13 @@ def main() -> int:
     check(nav is not None and nav.attrs.get("aria-label") == "Primary navigation", "Primary navigation must remain labelled.")
     nav_links = nav.find_all("a")
     nav_hrefs = [a.attrs.get("href") for a in nav_links]
-    check(nav_hrefs == ["#philosophy", "#projects", "#about", "#process", "#services", "start-a-project.html"], f"Primary navigation changed: {nav_hrefs}")
+    check(nav_hrefs == ["#top", "#philosophy", "#projects", "#about", "#process", "#services", "start-a-project.html"], f"Primary navigation changed: {nav_hrefs}")
     nav_text = [" ".join(a.text().replace("↗", "").split()) for a in nav_links]
-    check(nav_text == ["Philosophy", "Gallery", "About", "Working together", "Services", "Start a project"], f"Navigation labels changed (the work section is named Gallery): {nav_text}")
+    check(nav_text == ["Home", "Philosophy", "Gallery", "About", "Working togetherProcess", "Services", "Start a project"], f"Navigation labels changed (phones show Process and Start): {nav_text}")
+    check(re.search(r"<nav.*?</nav>", INQUIRY, re.S).group().replace("index.html#", "#") == re.search(r"<nav.*?</nav>", HTML, re.S).group(), "Both pages have the same menu.")
+    check(all(re.search(r'<body [^>]*id="top"', page) or 'id="top"' not in page for page in (HTML, INQUIRY)), "Home goes to the page itself: the sticky header is never out of view, so a link to it goes nowhere.")
+    about = re.search(r'<section class="about.*?</section>', HTML, re.S).group()
+    check(about.count("<p>") == 2 and "My curiosity about people led me" in about and "our surroundings influence our wellbeing" in about, "About Heather is two paragraphs, with the owner's passage on curiosity and wellbeing.")
 
     sections = {n.attrs.get("id"): n for n in doc.find_all("section") if n.attrs.get("id")}
     service_titles = [s.text().strip() for s in sections["services"].find_all("span", "row-title")]
@@ -599,7 +603,7 @@ def main() -> int:
     hero_cap = hero_fig.find("figcaption")
     check(hero_cap is None, "Approved hero captions are removed.")
     check("Architecture in miniature" not in HTML and "Architectural model" not in HTML, "Removed model labels must stay absent.")
-    check(len(sections["about"].find("div", "body-copy").find_all("p")) == 3, "About Heather must have three paragraphs.")
+    check(len(sections["about"].find("div", "body-copy").find_all("p")) == 2, "About Heather must have two paragraphs.")
     check("$95 / hour" in HTML, "Hourly Consultation keeps the supplied price.")
     check(doc.find("header").find("span", "header-location") is None, "No location label in the top header.")
     check((hero_img.attrs.get("width"), hero_img.attrs.get("height")) == ("1800", "1092"), "Hero image declares the raster's 1800x1092 size.")
@@ -971,13 +975,14 @@ def main() -> int:
     check("RECIPIENT = 'heather@kingchingaya.com'" in service and "to: RECIPIENT" in service, "Inquiries can only go to the owner's address.")
     check("access: 'private'" in service and "access: 'public'" not in service and "ttlDays: 1" in service, "Visitors' photos are stored privately and briefly.")
     package = json.loads((ROOT / "package.json").read_text())
-    check(set(package["dependencies"]) == {"nodemailer", "@vercel/blob"} and all(re.fullmatch(r"\d+\.\d+\.\d+", v) for v in package["dependencies"].values()) and "devDependencies" not in package, "Two packages, exact versions.")
+    check(set(package["dependencies"]) == {"nodemailer", "@vercel/blob", "@vercel/queue"} and all(re.fullmatch(r"\d+\.\d+\.\d+", v) for v in package["dependencies"].values()) and "devDependencies" not in package, "Three packages, exact versions.")
     check("if (response.ok && result.ok === true) return result;" in INQUIRY_JS, "Success requires confirmed service response.")
     check("Nothing was sent yet: please press send in your email." in INQUIRY_JS and "mailto:heather@kingchingaya.com?subject=" in INQUIRY_JS, "Until direct sending is connected, the visitor's own email carries the inquiry, and the page says so.")
     check("summary.replaceChildren()" in INQUIRY_JS and "dd.textContent = value" in INQUIRY_JS, "Input is rendered as text.")
-    for question in ("budget", "timeline"):
-        choices = re.search(rf'<select id="{question}" name="{question}".*?</select>', INQUIRY, re.S)
-        check(choices is not None and "<option>Not sure yet</option>" in choices.group() and "required" not in choices.group(), f"The owner asked for an optional {question} question.")
+    choices = re.search(r'<select id="timeline" name="timeline".*?</select>', INQUIRY, re.S)
+    check(choices is not None and "<option>Not sure yet</option>" in choices.group() and "required" not in choices.group(), "The owner asked for an optional timeline question.")
+    budget = re.search(r'<input id="budget" name="budget"[^>]*>', INQUIRY)
+    check(budget is not None and 'maxlength="100"' in budget.group() and "required" not in budget.group() and "['budget', 'Budget', 100]" in service, "Budget is an optional fill in the blank, and the email keeps all of it.")
     check('class="kc-footer-logo"' in HTML and "assets/web/brand/king-chingaya-graphite-sage.webp" in HTML and "assets/web/brand/king-chingaya-graphite-sage.webp" in INQUIRY, "Logo in the approved palette.")
     check("heather@kingchingaya.com" in HTML and "heather@kingchingaya.com" in INQUIRY, "Supplied contact preserved.")
     check("Starting at $350" in HTML and "$95 / hour" in HTML, "Supplied prices retained.")

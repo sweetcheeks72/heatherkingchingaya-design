@@ -7,11 +7,11 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, beforeEach, test } from 'node:test';
-import { inquiryHandler, limiter, photoHandler, photoType, PHOTO_BYTES, RECIPIENT } from '../server/inquiry.mjs';
-import { connectMail, connectStore, gmail, mailer } from '../server/services.mjs';
+import { inquiryHandler, limiter, photoHandler, photoType, progressHandler, unfinishedHandler, PHOTO_BYTES, RECIPIENT } from '../server/inquiry.mjs';
+import { connectMail, connectStore, gmail, mailer, onReminder } from '../server/services.mjs';
 import { fakeMailbox, fakeStorage, readLetter } from './inquiry_rig.mjs';
 
-let box, storage, upload, send, logged;
+let box, storage, upload, send, progress, wake, notes, logged;
 const realError = console.error;
 const wide = () => limiter(1000, 10);
 before(async () => { box = await fakeMailbox(); });
@@ -19,14 +19,15 @@ beforeEach(() => {
   storage?.close(); storage = fakeStorage(); box.letters.length = 0; box.mode = 'ok'; logged = [];
   console.error = (...parts) => logged.push(parts.join(' '));
   const store = connectStore(), mail = mailer(box.options, 'site@example.com');
-  upload = photoHandler({ store, limit: wide() }); send = inquiryHandler({ store, mail, limit: wide() });
+  upload = photoHandler({ store, limit: wide() }); send = inquiryHandler({ store, mail, limit: wide() }); notes = [];
+  progress = progressHandler({ store, remind: async (note) => { notes.push(note); }, limit: wide() }); wake = unfinishedHandler({ store, mail });
 });
 after(() => { console.error = realError; storage.close(); box.close(); });
 
 const post = (body, headers = {}) => new Request('https://kc.example/api/x', { method: 'POST', body, headers: { origin: 'https://kc.example', host: 'kc.example', ...headers } });
 const jpeg = (size = 500, seed = 1) => { const bytes = Buffer.alloc(size, seed); bytes.set([0xff, 0xd8, 0xff, 0xe0]); return bytes; };
 const full = {
-  projectType: 'Residential', services: 'Room Refresh, Decor + Styling', rooms: 'Living room, Other (Mudroom)', budget: '$15,000 to $50,000',
+  projectType: 'Residential', services: 'Room Refresh, Decor + Styling', rooms: 'Living room, Other (Mudroom)', budget: 'Somewhere between $15,000 and $50,000, depending on the scope and what we find behind the walls',
   timeline: 'Within 3 months', name: 'Zoë Müller-Øst 林', email: 'client@example.org', phone: '555-0100', location: 'Dallas', details: 'First line\r\nSecond “line” 🌿\n.\nAfter a lone dot',
 };
 const ask = async (input, headers) => { const answer = await send(post(JSON.stringify(input), headers)); return [answer.status, await answer.json()]; };
@@ -47,7 +48,7 @@ test('ten photos and every answer arrive whole in one email, and the stored copi
   assert.equal(letter.to, RECIPIENT); assert.ok(letter.from.includes('site@example.com')); assert.ok(!letter.names.includes('bcc') && !letter.names.includes('cc'));
   assert.ok(letter.replyTo.includes('client@example.org') && letter.replyTo.includes('Zoë Müller-Øst 林'), letter.replyTo);
   assert.equal(letter.subject, 'Project inquiry from Zoë Müller-Øst 林');
-  for (const part of ['Project type: Residential', 'Support: Room Refresh, Decor + Styling', 'Spaces: Living room, Other (Mudroom)', 'Budget: $15,000 to $50,000', 'Would like to begin: Within 3 months', 'Name: Zoë Müller-Øst 林', 'Email: client@example.org', 'Phone: 555-0100', 'Project location: Dallas', 'First line\nSecond “line” 🌿\n.\nAfter a lone dot', 'Photos: 10 attached']) assert.ok(letter.text.includes(part), part);
+  for (const part of ['Project type: Residential', 'Support: Room Refresh, Decor + Styling', 'Spaces: Living room, Other (Mudroom)', 'Budget: Somewhere between $15,000 and $50,000, depending on the scope and what we find behind the walls', 'Would like to begin: Within 3 months', 'Name: Zoë Müller-Øst 林', 'Email: client@example.org', 'Phone: 555-0100', 'Project location: Dallas', 'First line\nSecond “line” 🌿\n.\nAfter a lone dot', 'Photos: 10 attached']) assert.ok(letter.text.includes(part), part);
   assert.deepEqual(letter.files.map(({ sha }) => sha), originals.map((bytes) => createHash('sha256').update(bytes).digest('hex')), 'every photo is unchanged and in order');
   assert.ok(letter.files.every(({ type, name }, i) => type === 'image/jpeg' && name.startsWith(String(i + 1).padStart(2, '0')) && name.endsWith('.jpg') && !/[\\/"\r\n:]/.test(name)), JSON.stringify(letter.files.map(({ name }) => name)));
   assert.equal(storage.files.size, 0); assert.equal(storage.removed.length, 10); assert.deepEqual(logged, []);
@@ -184,4 +185,73 @@ test('the build switches direct sending on only when every part is connected', a
     const page = await readFile(path.join(folder, 'start-a-project.html'), 'utf8'); await rm(folder, { recursive: true });
     assert.equal(page.includes('data-inquiry-endpoint="/api/inquiry"'), on, JSON.stringify(settings)); assert.equal(page.includes('data-inquiry-endpoint=""'), !on);
   }
+});
+
+const draft = '0f8fad5b-d9cb-469f-a165-70867728950e';
+const keep = async (input, headers) => { const answer = await progress(post(JSON.stringify(input), headers)); return [answer.status, await answer.json()]; };
+const start = { projectType: 'Residential', name: 'Zoë', email: 'client@example.org', phone: '555-0100', draft };
+
+test('someone who stops after page 1 or page 2 is reported once, with everything up to there', async () => {
+  assert.deepEqual(await keep({ ...start, page: 1 }), [200, { ok: true }]);
+  assert.deepEqual(await keep({ ...start, services: 'Renovations', page: 2 }), [200, { ok: true }]);
+  assert.ok(!/Zoë|client@|555|Renovations/.test(JSON.stringify(notes)), 'the timer is given no answers');
+  assert.ok(storage.saves.every(({ headers }) => headers['x-vercel-blob-access'] === 'private' && Object.entries(headers).some(([key, value]) => /ttl/i.test(key) && value === '1')), 'kept privately, for a day at most');
+  assert.ok(storage.saves.some(({ headers }) => headers['x-allow-overwrite'] === '1'), JSON.stringify(storage.saves[1].headers));
+  assert.deepEqual([await wake(notes[0]), await wake(notes[1]), await wake(notes[1])], ['newer page', 'sent', 'finished'], 'one email, even when the timer repeats itself');
+  assert.equal(box.letters.length, 1); assert.deepEqual(box.letters[0].to, [RECIPIENT]); assert.equal(storage.files.size, 0);
+  const letter = await readLetter(box.letters[0].raw);
+  assert.equal(letter.subject, 'Unfinished inquiry from Zoë (page 2 of 3)'); assert.ok(letter.replyTo.includes('client@example.org'));
+  for (const part of ['page 1 to 2 of 3 and has not finished', 'Support: Renovations', 'Spaces: Not specified', 'Budget: Not completed', 'Phone: 555-0100']) assert.ok(letter.text.includes(part), letter.text);
+});
+
+test('a finished inquiry is never also reported as unfinished', async () => {
+  for (const page of [1, 2, 3]) await keep({ ...full, draft, page });
+  assert.equal((await ask({ ...full, draft }))[0], 200);
+  const left = [...storage.files]; assert.ok(left.length === 1 && /^sent\/[0-9a-f]{64}\.json$/.test(left[0][0]) && /^\{"when":\d+\}$/.test(left[0][1].bytes), 'only the time of sending is remembered');
+  for (const note of notes) assert.equal(await wake(note), 'finished');
+  assert.equal(box.letters.length, 1); assert.equal((await readLetter(box.letters[0].raw)).subject, 'Project inquiry from Zoë Müller-Øst 林');
+});
+
+test('when the finished inquiry could not be sent, the kept answers still reach Heather', async () => {
+  await keep({ ...full, draft, page: 3 }); box.mode = 'badlogin'; assert.equal((await ask({ ...full, draft }))[0], 502);
+  await assert.rejects(wake(notes[0]), 'tried again later'); assert.equal(storage.files.size, 1);
+  box.mode = 'ok'; assert.equal(await wake(notes[0]), 'sent');
+  assert.ok((await readLetter(box.letters[0].raw)).text.includes('filled in all 3 pages of the form, but the inquiry was not completed'));
+});
+
+test('nothing that happens out of order makes a false or a missing report', async () => {
+  const store = connectStore(), mail = mailer(box.options, 'site@example.com'), other = '0f8fad5b-d9cb-469f-a165-70867728950f';
+  // Page 1 is saved after page 2.
+  await keep({ ...start, services: 'Renovations', page: 2 }); await keep({ ...start, page: 1 });
+  assert.deepEqual([await wake(notes[1]), await wake(notes[0])], ['newer page', 'sent']); assert.ok((await readLetter(box.letters[0].raw)).text.includes('Renovations'));
+  // The timer cannot be set for page 2: page 1 is still reported.
+  notes.length = box.letters.length = 0; await keep({ ...start, page: 1 });
+  assert.equal((await progressHandler({ store, remind: async () => { throw new Error('down'); }, limit: wide() })(post(JSON.stringify({ ...start, page: 2 })))).status, 502);
+  assert.equal(await wake(notes[0]), 'sent');
+  // Page 2 is saved while page 1 is being emailed.
+  notes.length = box.letters.length = 0; await keep({ ...start, page: 1 });
+  const slow = unfinishedHandler({ store, mail: { ...mail, send: async (letter) => { await keep({ ...start, services: 'Renovations', page: 2 }); return mail.send(letter); } } });
+  assert.equal(await slow(notes[0]), 'sent'); assert.equal(await wake(notes[1]), 'sent'); assert.ok((await readLetter(box.letters[1].raw)).text.includes('Renovations'));
+  // Finished from a new page load; then a very slow save lands; then deleting fails.
+  notes.length = box.letters.length = 0; await keep({ ...start, page: 1 }); let release; const held = new Promise((done) => { release = done; });
+  const late = progressHandler({ store: { ...store, save: async (...all) => { await held; return store.save(...all); } }, remind: async (note) => { notes.push(note); }, limit: wide() })(post(JSON.stringify({ ...start, draft: other, page: 3 })));
+  while (notes.length < 2) await new Promise((next) => setTimeout(next, 5));
+  storage.stuck = true; assert.equal((await ask({ ...full, email: 'Client@Example.org', draft: other }))[0], 200); storage.stuck = false; release(); await late;
+  for (const note of notes) assert.equal(await wake(note), 'finished'); assert.equal(box.letters.length, 1);
+  // A later, new inquiry from the same person is reported again.
+  await new Promise((next) => setTimeout(next, 5)); notes.length = 0; await keep({ ...start, page: 1 }); assert.equal(await wake(notes[0]), 'sent');
+});
+
+test('the kept answers are checked like an inquiry', async () => {
+  for (const change of [{ draft: undefined }, { draft: '../inquiries/x' }, { draft: 5 }, { page: 0 }, { page: 4 }, { page: '1' }, { page: undefined }, { name: '' }, { email: 'nobody' }, { leaveEmpty: 'x' }]) assert.equal((await keep({ ...start, page: 1, ...change }))[0], 400, JSON.stringify(change));
+  assert.equal((await ask({ ...full, draft: 'x' }))[0], 400); assert.equal((await keep({ ...start, page: 1 }, { origin: 'https://other.example' }))[0], 403);
+  assert.equal((await progressHandler({ store: null, remind: async () => {} })(post(JSON.stringify({ ...start, page: 1 })))).status, 503);
+  assert.equal(notes.length + storage.saves.length + box.letters.length, 0);
+});
+
+test('only Vercel can wake the reminder, and vercel.json names the same subject as the code', async () => {
+  const settings = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8')), code = await readFile(new URL('../server/services.mjs', import.meta.url), 'utf8');
+  const [first] = Object.keys(settings.functions); assert.equal(first, 'api/unfinished.mjs', 'before the general rule, which would otherwise win');
+  const [{ type, topic }] = settings.functions[first].experimentalTriggers; assert.equal(type, 'queue/v2beta'); assert.ok(code.includes(`TOPIC = '${topic}'`));
+  let worked = 0; const answer = await onReminder(async () => { worked++; })(post(JSON.stringify({ draft, at: 'x' }))); assert.ok(answer.status >= 400); assert.equal(worked, 0);
 });

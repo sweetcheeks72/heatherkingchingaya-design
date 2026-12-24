@@ -139,7 +139,12 @@ async function openPage(context, hash = '') {
 }
 async function shot(page, name, locator, options = {}) {
   const file = path.join(output, `${name}.png`);
-  if (locator) await locator.screenshot({ path: file });
+  if (locator && await locator.evaluate((el) => !!el.closest('#kc-gallery-track'))) {
+    // Part of the moving gallery: photograph the place where it is now instead of waiting for it to stand still.
+    await locator.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }));
+    const { x, y, width, height } = await locator.boundingBox(), view = page.viewportSize(), left = Math.max(0, x), top = Math.max(0, y);
+    await page.screenshot({ path: file, clip: { x: left, y: top, width: Math.min(view.width, x + width) - left, height: Math.min(view.height, y + height) - top } });
+  } else if (locator) await locator.screenshot({ path: file });
   else await page.screenshot({ path: file, ...options });
   report.screenshots.push(path.relative(root, file));
 }
@@ -384,7 +389,8 @@ async function siteChecks(page, label, width) {
   // Scroll through all twelve studies to trigger real reveal/load
   const studiesCount = await page.locator('.featured-studies .study:not([data-clone])').count();
   for (let i = 0; i < studiesCount; i++) {
-    await page.locator('.featured-studies .study:not([data-clone])').nth(i).scrollIntoViewIfNeeded();
+    // The gallery keeps moving, so the tool's own wait for a still element would never end.
+    await page.locator('.featured-studies .study:not([data-clone])').nth(i).evaluate((el) => el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' }));
     await page.waitForTimeout(50);
   }
   await page.waitForFunction(() => {
@@ -464,7 +470,7 @@ async function narrowSiteChecks(page, label) {
   await sceneChecks(page, label);
   const studiesCount = await page.locator('.featured-studies .study:not([data-clone])').count();
   for (let i = 0; i < studiesCount; i++) {
-    await page.locator('.featured-studies .study:not([data-clone])').nth(i).scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
+    await page.locator('.featured-studies .study:not([data-clone])').nth(i).evaluate((el) => el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' }));
     await page.waitForTimeout(50);
   }
   await page.waitForFunction(() => {
@@ -559,15 +565,15 @@ async function ownerRequestChecks(page, label) {
     scrollTo({ top: 0, behavior: 'instant' });
     const box = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height }; };
     const links = [...document.querySelectorAll('.site-nav a')], header = box(document.querySelector('.site-header'));
-    const text = links.map((a) => { const range = document.createRange(); range.selectNodeContents(a); return { name: a.textContent.trim(), ...box(a), textLeft: range.getBoundingClientRect().left, textRight: range.getBoundingClientRect().right }; });
+    const text = links.map((a) => { const range = document.createRange(); range.selectNodeContents(a); return { name: a.innerText.trim(), ...box(a), textLeft: range.getBoundingClientRect().left, textRight: range.getBoundingClientRect().right }; });
     const square = [...document.querySelectorAll('.kc-cafe-stage, .kc-cafe-stage img, .kc-editorial-image, .kc-editorial-image img, .kc-drawing, .kc-drawing img, .kc-hero-art, .kc-hero-art > img, .study-image, .study-image > img')].filter((el) => getComputedStyle(el).borderRadius !== '0px' || getComputedStyle(el).clipPath !== 'none').map((el) => el.className || el.src);
     const pair = ['process', 'services'].map((id) => { const s = document.getElementById(id), g = s.querySelector('.kc-glass'), c = getComputedStyle(g); return { section: box(s), glass: box(g), padding: c.padding, radius: c.borderRadius, background: c.backgroundImage, heading: getComputedStyle(s.querySelector('h2')).fontSize }; });
     const portrait = document.querySelector('#about .kc-editorial-image img'), copy = document.querySelector('#about .kc-editorial-copy');
     return { header, text, square, pair, portrait: { src: portrait.getAttribute('src'), ...box(portrait) }, copy: box(copy), vw: innerWidth };
   });
   const apart = m.text.every((a, i) => m.text.every((b, k) => k <= i || a.textRight + 4 <= b.textLeft || b.textRight + 4 <= a.textLeft || a.bottom <= b.top + 1 || b.bottom <= a.top + 1));
-  check(m.text.length === 6 && apart && m.text.every((l) => l.height >= 44 && l.left >= 0 && l.right <= m.vw + 1 && l.bottom <= m.header.bottom + 1) && m.header.height <= 110 && await page.locator('.site-header button').count() === 0,
-    `${label}: all six menu links are displayed across the top without a drop-down`, { header: m.header, links: m.text });
+  check(m.text.length === 7 && new Set(m.text.map((l) => l.top)).size === 1 && apart && m.text.every((l) => l.height >= 44 && l.left >= 0 && l.right <= m.vw + 1 && l.bottom <= m.header.bottom + 1) && m.header.height <= (m.vw <= 560 ? 56 : 110) && await page.locator('.site-header button').count() === 0,
+    `${label}: all seven menu links are displayed on one line across the top without a drop-down`, { header: m.header, links: m.text });
   check(!m.square.length, `${label}: photographs are rectangular`, m.square);
   const [a, b] = m.pair;
   check(a.padding === b.padding && a.radius === b.radius && a.background === b.background && a.heading === b.heading && Math.abs(a.glass.width - b.glass.width) < 1
@@ -635,20 +641,32 @@ async function smallScreenChecks() {
       all.forEach(([el, size]) => el.style.setProperty('font-size', `${size * scale}px`, 'important'));
       return [...document.querySelectorAll('.site-nav a')].map((a) => { const r = a.getBoundingClientRect(); return [a.textContent.trim(), Math.round(r.left), Math.round(r.right)]; });
     }, scale);
-    check(links.length === 6 && links.every(([, left, right]) => left >= 0 && right <= width), `small screens: every menu link stays on a ${width}px screen with text at ${scale * 100}%`, links);
+    check(links.length === 7 && links.every(([, left, right]) => left >= 0 && right <= width) && await page.evaluate(() => new Promise((done) => setTimeout(() => done(parseFloat(document.documentElement.style.scrollPaddingTop) >= document.querySelector('.site-header').offsetHeight + 16), 100))), `small screens: links stop below the menu and every menu link stays on a ${width}px screen with text at ${scale * 100}%`, links);
   }
-  await page.setViewportSize({ width: 390, height: 844 }); await page.goto(SITE_URL, { waitUntil: 'load' });
-  const rows = await page.evaluate(() => { const tops = [...document.querySelectorAll('.site-nav a')].map((a) => a.getBoundingClientRect().top); return { tops, images: document.querySelectorAll('.site-header img').length }; });
-  check(new Set(rows.tops).size === 2 && rows.tops.filter((top) => top === rows.tops[0]).length === 3 && rows.images === 0 && rows.tops[0] >= 8, 'small screens: the menu is two rows of three, without a logo, with room for the focus ring', rows);
+  // One line at every width, with a clear space between the names, on both pages.
+  for (const path of ['', 'start-a-project.html']) {
+    await page.goto(`${SITE_URL}${path}`, { waitUntil: 'load' }); const wrong = [];
+    for (const width of [320, 340, 360, 375, 390, 414, 430, 480, 560, 561, 600, 640, 700, 800, 801, 900, 1050, 1051, 1200, 1600]) {
+      await page.setViewportSize({ width, height: 844 });
+      const row = await page.evaluate(async () => {
+        await document.fonts.ready;
+        const names = [...document.querySelectorAll('.site-nav a')].map((a) => { const range = document.createRange(); range.selectNodeContents(a); const r = range.getBoundingClientRect(); return { name: a.innerText.trim(), left: r.left, right: r.right, height: r.height, top: a.getBoundingClientRect().top, tall: a.getBoundingClientRect().height, wide: a.getBoundingClientRect().width }; });
+        return { names, size: parseFloat(getComputedStyle(document.querySelector('.site-nav a')).fontSize), images: document.querySelectorAll('.site-header img').length, sideways: document.documentElement.scrollWidth > innerWidth };
+      });
+      const n = row.names;
+      if (n.length !== 7 || new Set(n.map((a) => a.top)).size !== 1 || n.some((a, i) => a.left < 6 || a.right > width - 6 || a.height > 30 || a.tall < 44 || a.wide < 24 || (i && a.left - n[i - 1].right < 5)) || row.size < 11.5 || row.images || row.sideways) wrong.push({ width, ...row });
+    }
+    check(!wrong.length, `small screens: the menu of ${path || 'the home page'} is one line at every width from 320 to 1600px, without a logo`, wrong[0]);
+  }
   // Very long answers in any script are shortened to fit the email; a short note stays whole and an empty one is not called long.
   for (const note of ['I like blue.', '']) {
     await page.goto(`${SITE_URL}start-a-project.html`, { waitUntil: 'load' });
     const draft = await page.evaluate((note) => {
       const links = []; addEventListener('click', (e) => { const a = e.target.closest?.('a[href^="mailto:"]'); if (a) { links.push(a.href); e.preventDefault(); } }, true);
       document.querySelectorAll('#form-fields input[type=checkbox], [name=projectType][value=Commercial]').forEach((box) => { if (!box.checked) box.click(); });
-      const fill = { 'rooms-commercial': '木'.repeat(200), 'rooms-other': '石'.repeat(200), name: '🌿'.repeat(75), email: 'a@b.co', location: '街'.repeat(200), details: note };
+      const fill = { 'rooms-commercial': '木'.repeat(200), 'rooms-other': '石'.repeat(200), budget: '金'.repeat(100), name: '🌿'.repeat(75), email: 'a@b.co', location: '街'.repeat(200), details: note };
       for (const [id, value] of Object.entries(fill)) document.getElementById(id).value = value;
-      document.querySelector('#form-fields button[type=submit]').click(); const summary = document.querySelector('#review-summary').innerText;
+      for (let i = 0; i < 3; i++) document.querySelector('#form-fields button[type=submit]').click(); const summary = document.querySelector('#review-summary').innerText;
       document.querySelector('#confirm-inquiry').click();
       return { href: links[0], summary, status: document.querySelector('#delivery-status').textContent };
     }, note);
@@ -668,15 +686,83 @@ async function galleryTouchChecks() {
   const moves = async () => { const from = await position(); return page.waitForFunction((x) => Math.abs(document.querySelector('#kc-gallery-track').scrollLeft - x) > 20, from, { timeout: 6000 }).then(() => true, () => false); };
   check(await moves(), 'gallery touch: scrolls by itself');
   const touch = await context.newCDPSession(page);
+  // Two fingers, one beside the gallery: lifting the one on the photo first must not leave the gallery waiting.
+  const title = await page.locator('#work-title').evaluate((h) => { h.scrollIntoView({ block: 'start', behavior: 'instant' }); const r = h.getBoundingClientRect(); return { x: r.left + 20, y: r.top + r.height / 2 }; });
+  const photoY = await page.locator('#kc-gallery-track').evaluate((t) => t.getBoundingClientRect().top + 60);
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...title, id: 0 }] });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...title, id: 0 }, { x: 200, y: photoY, id: 1 }] });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ ...title, id: 0 }] });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  check(await moves(), 'gallery touch: goes on after two fingers of which one was beside it');
+  await page.locator('#kc-gallery-track').evaluate((track) => track.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 150, y: 422 }] });
-  await page.waitForTimeout(200); const held = await position(); await page.waitForTimeout(3300);
+  await page.waitForTimeout(200); const held = await position(); await page.waitForTimeout(2000);
   check(Math.abs(await position() - held) < 1, 'gallery touch: stays still under a resting finger');
   await touch.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
   check(await moves(), 'gallery touch: scrolls again once the finger is lifted');
+  // A swipe is followed, not fought: the gallery carries on from where the swipe ended.
+  const before = await position(); await page.locator('#kc-gallery-track').evaluate((track) => { track.scrollLeft += 500; }); await page.waitForTimeout(300);
+  const swiped = await position(); check(Math.abs(swiped - before - 500) < 60 && await moves() && await position() > swiped, 'gallery touch: carries on from where a swipe ended', { before, swiped });
   await page.touchscreen.tap(150, 422); await page.locator('#study-viewer[open]').waitFor();
   await page.locator('.viewer-close').tap(); await page.waitForFunction(() => !document.querySelector('#study-viewer').open);
   check(await moves(), 'gallery touch: scrolls again after a photo was opened and closed');
   await context.close();
+}
+
+// A second click at the same spot within half a second is ignored on purpose, so a check waits like a reader would.
+const turnPage = async (page) => { await page.waitForTimeout(520); await page.click('#form-next'); };
+const nextPage = async (page, title) => { await turnPage(page); check(await page.locator('#form-page-title').innerText() === title, `inquiry pages: ${title} opens`); };
+
+// Three pages: how far along you are, going back without losing anything, and the keyboard.
+async function inquiryPagesChecks() {
+  for (const width of [320, 1440]) {
+    const context = await newContext({ viewport: { width, height: 800 }, reducedMotion: 'reduce' }), page = await context.newPage(), label = `inquiry pages ${width}`;
+    await page.goto(new URL('start-a-project.html', SITE_URL).href, { waitUntil: 'load' });
+    const state = () => page.evaluate(() => { const q = (s) => document.querySelector(s), t = q('#form-page-title').getBoundingClientRect(), bar = q('#form-progress'); return {
+      title: q('#form-page-title').innerText, done: bar.value, of: bar.max, named: bar.getAttribute('aria-labelledby') === 'form-page-title', barWide: bar.getBoundingClientRect().width, open: [...document.querySelectorAll('.form-page')].map((p) => p.getClientRects().length > 0), back: q('#form-back').getClientRects().length > 0, button: q('#form-next').innerText.trim(),
+      focus: document.activeElement.id, clear: t.top >= q('.site-header').getBoundingClientRect().bottom && t.bottom <= innerHeight, sideways: document.documentElement.scrollWidth > innerWidth, small: [...document.querySelectorAll('#form-fields button')].filter((b) => b.getClientRects().length && b.getBoundingClientRect().height < 44).length }; });
+    const is = (s, n) => s.title.startsWith(`Page ${n} of 3: `) && s.done === n && s.of === 3 && s.named && s.barWide > 200 && s.open.every((o, i) => o === (i === n - 1)) && s.back === (n > 1) && s.button.startsWith(n === 3 ? 'Review inquiry' : 'Next') && !s.sideways && !s.small;
+    let s = await state(); check(is(s, 1), `${label}: opens on page 1 of 3`, s);
+    await turnPage(page); check((await state()).title.startsWith('Page 1') && await page.locator('#form-error').isVisible(), `${label}: an unanswered required question keeps page 1 open`);
+    await page.locator('[name=projectType][value=Residential]').check(); await page.fill('#name', 'Reviewer'); await page.fill('#email', 'review@example.com');
+    await page.press('#email', 'Enter'); s = await state(); check(is(s, 2) && s.focus === 'form-page-title' && s.clear, `${label}: Enter opens page 2 at its heading`, s);
+    await page.locator('[name=rooms][value=Bedroom]').check(); await shot(page, `inquiry-page2-${width}`);
+    await turnPage(page); s = await state(); check(is(s, 3) && s.clear, `${label}: page 3`, s);
+    await page.fill('#budget', 'Not sure yet'); await page.click('#form-back'); s = await state(); check(is(s, 2) && s.focus === 'form-page-title' && await page.locator('[name=rooms][value=Bedroom]').isChecked(), `${label}: Back keeps the answers`, s);
+    await page.goBack(); check(is(await state(), 3) && await page.inputValue('#budget') === 'Not sure yet', `${label}: the browser's Back returns to the page seen before`);
+    await page.goBack(); await page.goBack(); check(is(await state(), 1) && await page.inputValue('#name') === 'Reviewer', `${label}: and on to page 1, still on this site`);
+    await page.fill('#name', ''); for (let i = 0; i < 2; i++) await page.goForward(); await turnPage(page);
+    s = await state(); check(is(s, 1) && s.focus === 'name' && await page.locator('#form-error').isVisible(), `${label}: something missing on an earlier page opens that page`, s);
+    await page.fill('#name', 'Reviewer'); for (let i = 0; i < 3; i++) await turnPage(page);
+    check(await page.locator('#review-panel').isVisible() && await page.locator('#form-fields').isHidden(), `${label}: the last look follows page 3`);
+    await page.click('#edit-inquiry'); check(is(await state(), 3), `${label}: Edit details returns to page 3`);
+    // Reloading starts afresh; the browser's Back then leaves the form instead of opening pages from before.
+    await page.goto(SITE_URL); await page.goto(new URL('start-a-project.html', SITE_URL).href); await page.locator('[name=projectType][value=Residential]').check(); await page.fill('#name', 'Reviewer'); await page.fill('#email', 'review@example.com');
+    await turnPage(page); await turnPage(page); await page.reload(); await page.evaluate(() => history.back()); await page.waitForURL((url) => !url.href.includes('start-a-project'), { timeout: 4000 }).catch(() => {});
+    check(!page.url().includes('start-a-project'), `${label}: after a reload, Back leaves the form at once`, page.url());
+    await context.close();
+  }
+  // A double click turns one page and chooses nothing on the next one.
+  for (const [width, height] of [[390, 844], [768, 1024], [820, 1180], [1440, 900]]) {
+    const context = await newContext({ viewport: { width, height }, reducedMotion: 'reduce' }), page = await context.newPage(), seen = [];
+    await page.goto(new URL('start-a-project.html', SITE_URL).href, { waitUntil: 'load' });
+    await page.locator('[name=projectType][value=Residential]').check(); await page.fill('#name', 'Reviewer'); await page.fill('#email', 'review@example.com');
+    for (const n of [2, 3]) {
+      await page.waitForTimeout(520); const at = await page.locator('#form-next').evaluate((b) => { b.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+      await page.mouse.click(...at); await page.waitForTimeout(150); await page.mouse.click(...at);
+      seen.push(await page.evaluate((n) => document.querySelector('#form-page-title').innerText.startsWith(`Page ${n} of 3`) && document.querySelector('#review-panel').hidden && !document.querySelector('.check-list :checked') && document.activeElement.id === 'form-page-title', n));
+    }
+    check(seen.every(Boolean), `inquiry pages: a double click on Next at ${width}px turns one page`, seen); await context.close();
+  }
+  // High contrast still shows how far along the visitor is; and older browsers without randomUUID can use the form.
+  {
+    const context = await newContext({ viewport: { width: 390, height: 844 }, forcedColors: 'active', reducedMotion: 'reduce' }), page = await context.newPage(), bars = new Set();
+    await page.addInitScript(() => { delete Crypto.prototype.randomUUID; });
+    await page.goto(new URL('start-a-project.html', SITE_URL).href, { waitUntil: 'load' });
+    check(await page.locator('#form-fields').isEnabled(), 'inquiry pages: the form works in a browser without randomUUID');
+    for (const value of [1, 2, 3]) { await page.locator('#form-progress').evaluate((bar, v) => { bar.value = v; }, value); bars.add((await page.locator('#form-progress').screenshot()).toString('base64')); }
+    check(bars.size === 3, 'inquiry pages: the bar fills up in forced colours too'); await context.close();
+  }
 }
 
 // Spaces with a line to describe them, and photos that stay in the page.
@@ -688,9 +774,12 @@ async function inquiryPhotoChecks() {
   const photo = await page.evaluate(async () => { const c = Object.assign(document.createElement('canvas'), { width: 3000, height: 1500 }); const g = c.getContext('2d'); for (let i = 0; i < 400; i++) { g.fillStyle = `hsl(${i * 7} 60% 60%)`; g.fillRect((i % 20) * 150, Math.floor(i / 20) * 75, 150, 75); } return c.toDataURL('image/png').split(',')[1]; });
   const file = (name, mimeType = 'image/png') => ({ name, mimeType, buffer: Buffer.from(photo, 'base64') });
   check(await page.locator('#rooms-commercial').isHidden() && await page.locator('#rooms-other').isHidden(), 'inquiry spaces: description lines start closed');
-  await page.getByLabel('Commercial', { exact: true }).last().check(); await page.fill('#rooms-commercial', 'A small bakery');
+  await page.locator('[name=projectType][value=Commercial]').check(); await page.fill('#name', 'Preview Reviewer'); await page.fill('#email', 'review@example.com');
+  await nextPage(page, 'Page 2 of 3: Your space');
+  await page.locator('[name=rooms][value=Commercial]').check(); await page.fill('#rooms-commercial', 'A small bakery');
   await page.locator('[name=rooms][value=Other]').check(); await page.fill('#rooms-other', 'Mudroom'); await page.locator('[name=rooms][value=Other]').uncheck();
   await page.getByLabel('Patio/deck', { exact: true }).check();
+  await nextPage(page, 'Page 3 of 3: The details');
   await page.setInputFiles('#photos', [file('one.png'), file('notes.txt', 'text/plain'), file('two.png')]);
   check(await page.locator('.photo-list li').count() === 2 && /2 photos added\. notes\.txt is not a photo\./.test(await page.locator('#photos-status').innerText()), 'inquiry photos: photos are listed and other files are refused');
   await page.waitForFunction(() => [...document.querySelectorAll('.photo-list img')].every((i) => i.naturalWidth > 0));
@@ -704,14 +793,14 @@ async function inquiryPhotoChecks() {
   await page.setInputFiles('#photos', Array.from({ length: 12 }, (_, i) => file(`more-${i}.png`)));
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'inquiry photos: the page does not become wider than the screen');
   check(await page.locator('.photo-list li').count() === 10 && (await page.locator('#photos-status').innerText()).includes('Only the first 10'), 'inquiry photos: ten at most');
-  await page.locator('[name=projectType][value=Commercial]').check(); await page.fill('#name', 'Preview Reviewer'); await page.fill('#email', 'review@example.com');
-  await page.click('#form-fields button[type=submit]');
+  await turnPage(page);
   const rows = await page.locator('#review-summary > div').evaluateAll((divs) => Object.fromEntries(divs.map((d) => [...d.children].map((c) => c.textContent))));
   check(rows.Spaces === 'Commercial (A small bakery), Patio/deck' && rows.Photos === '10 photos', 'inquiry spaces: the review lists the chosen spaces and photos', rows);
   await page.click('#confirm-inquiry');
   const note = await page.locator('#delivery-status').innerText();
   check(note.includes('Nothing was sent') && note.includes('attach your photos there') && !sent.length, 'inquiry photos: nothing leaves the page, and the visitor is told', { note, sent });
   await page.goto(SITE_URL, { waitUntil: 'load' }); await page.goBack({ waitUntil: 'load' }); await page.waitForTimeout(300);
+  await page.evaluate(() => { document.querySelector('#form-next').click(); }); // Page 2, where the spaces are.
   const restored = await page.evaluate(() => { const box = document.querySelector('[name=rooms][value=Commercial]'), line = document.querySelector('#rooms-commercial'); return { ticked: box.checked, shown: line.getClientRects().length > 0, text: line.value }; });
   check(restored.ticked && restored.shown && restored.text === 'A small bakery', 'inquiry spaces: after Back, a ticked space still shows its description', restored);
   await context.close();
@@ -725,7 +814,7 @@ async function keyboardNavigation(context, label) {
   // The page answers the skip link once more on hashchange; let that finish before moving the focus on.
   await page.evaluate(()=>new Promise((done)=>requestAnimationFrame(()=>setTimeout(done,100))));
   check(await page.evaluate(()=>document.activeElement.id==='main'),`${label}: skip link focuses main`);
-  for(const name of ['Philosophy','Gallery','About','Working together','Services','Start a project']) {
+  for(const name of ['Home','Philosophy','Gallery','About',/^(Working together|Process)$/,'Services','Start a project']) {
     await page.locator('.site-header').getByRole('link',{name}).focus();
     check(await page.evaluate(()=>{const r=document.activeElement.getBoundingClientRect();return !!document.activeElement.closest('.site-header')&&r.width>0&&r.left>=0&&r.right<=innerWidth}),`${label}: ${name} can be focused in the header`);
   }
@@ -922,12 +1011,13 @@ async function inquiryChecks(context) {
   check(validation.badEmail.error === 'Enter a valid email address.' && validation.badEmail.focus === 'email', 'inquiry: email validation', validation.badEmail);
 
   await page.check('input[name=projectType][value=Residential]');
-  await page.check('input[name=services][value="Virtual design"]');
   await page.fill('#name', 'Preview Reviewer');
   await page.fill('#email', 'review@example.com');
-  await page.fill('#location', 'Dallas'); await page.selectOption('#budget', '$15,000 to $50,000'); await page.selectOption('#timeline', 'Not sure yet');
+  await page.fill('#location', 'Dallas'); await turnPage(page);
+  await page.check('input[name=services][value="Virtual design"]'); await turnPage(page);
+  await page.fill('#budget', 'About $40,000, flexible'); await page.selectOption('#timeline', 'Not sure yet');
   await page.fill('#details', '<img src=x onerror=alert(1)> ' + 'longword'.repeat(80));
-  await page.click('#form-fields button[type=submit]');
+  await turnPage(page);
   const review = await page.evaluate(() => ({
     visible: !document.querySelector('#review-panel').hidden, focused: document.activeElement.id === 'review-panel',
     summary: document.querySelector('#review-summary').textContent, injected: document.querySelector('#review-summary img') !== null,
@@ -939,11 +1029,11 @@ async function inquiryChecks(context) {
   await shot(page, 'inquiry-preview-390');
   await page.click('#edit-inquiry');
   check(await page.inputValue('#name') === 'Preview Reviewer', 'inquiry: edit preserves values');
-  await page.click('#form-fields button[type=submit]');
+  await turnPage(page);
   await page.evaluate(() => { window.__mail = []; addEventListener('click', (e) => { const a = e.target.closest?.('a[href^="mailto:"]'); if (a) { window.__mail.push(a.href); e.preventDefault(); } }, true); });
   await page.click('#confirm-inquiry');
   const mail = await page.evaluate(() => window.__mail), letter = new URL(mail[0]);
-  check(mail.length === 1 && letter.pathname === 'heather@kingchingaya.com' && mail[0].length <= 1900 && ['Project type: Residential', 'Virtual design', 'Budget: $15,000 to $50,000', 'Would like to begin: Not sure yet', 'Name: Preview Reviewer', 'Email: review@example.com', 'Project location: Dallas', 'longword'].every((part) => letter.searchParams.get('body').includes(part)), 'inquiry: an email to Heather opens with every answer', mail);
+  check(mail.length === 1 && letter.pathname === 'heather@kingchingaya.com' && mail[0].length <= 1900 && ['Project type: Residential', 'Virtual design', 'Budget: About $40,000, flexible', 'Would like to begin: Not sure yet', 'Name: Preview Reviewer', 'Email: review@example.com', 'Project location: Dallas', 'longword'].every((part) => letter.searchParams.get('body').includes(part)), 'inquiry: an email to Heather opens with every answer', mail);
   const confirmation = await page.evaluate(() => ({ visible: !document.querySelector('#confirmation-panel').hidden, text: document.querySelector('#confirmation-panel').textContent }));
   check(!confirmation.visible && (await page.locator('#delivery-status').innerText()).includes('Nothing was sent'), 'inquiry: confirmation states nothing was sent');
   await shot(page, 'inquiry-confirmation-390');
@@ -993,7 +1083,7 @@ async function inquiryVisibilityChecks(vp) {
   await page.fill('#name', 'Preview Reviewer');
   await expectError('Enter a valid email address.', '#email', 'email');
   await page.fill('#email', 'review@example.com');
-  await submit.click(); await settle();
+  for (let i = 0; i < 3; i++) { await page.waitForTimeout(520); await submit.click(); await settle(); }
   const title = await visible('#review-title');
   check(title.ok, `${label}: the review opens at its heading`, title);
   await context.close();
@@ -1305,7 +1395,6 @@ async function heroMotionChecks() {
 
     // Capture every selected study, excluding visual-only loop copies.
     for (const [i, studyImage] of (await page.locator('[data-lightbox]').all()).entries()) {
-      await studyImage.scrollIntoViewIfNeeded();
       await shot(page, `scene-study-${i + 1}`, studyImage);
     }
 
@@ -1383,7 +1472,14 @@ try {
     check(page.url().endsWith('#about'),'touch: one tap on the displayed menu goes to About, clear of the header');
     await page.locator('#site-footer').scrollIntoViewIfNeeded();
     await page.getByRole('link',{name:'Back to top',exact:true}).click();
-    check(!await page.locator('#main').getAttribute('hidden'),'back to top retains visible website');
+    await page.waitForFunction(()=>scrollY===0,null,{timeout:6000}).catch(()=>{});
+    check(await page.evaluate(()=>scrollY)===0&&!await page.locator('#main').getAttribute('hidden'),'the footer logo goes back to the top');
+    for(const [from,tall] of [['','bottom of the home page'],['start-a-project.html','inquiry page']]) {
+      await page.goto(`${SITE_URL}${from}`,{waitUntil:'load'}); await page.evaluate(()=>scrollTo({top:document.body.scrollHeight,behavior:'instant'}));
+      await page.getByRole('link',{name:'Home',exact:true}).tap();
+      await page.waitForFunction(()=>scrollY===0&&location.hash==='#top'&&document.querySelector('.kc-photo-hero'),null,{timeout:6000}).catch(()=>{});
+      check(await page.evaluate(()=>scrollY===0&&!!document.querySelector('.kc-photo-hero')),`touch: Home goes to the top of the home page from the ${tall}`,await page.evaluate(()=>[location.href,scrollY]));
+    }
     await context.close();
   });
 
@@ -1540,6 +1636,7 @@ try {
   await section('small screens', smallScreenChecks);
   await section('small screens: gallery touch', galleryTouchChecks);
   await section('small screens: inquiry photos', inquiryPhotoChecks);
+  await section('small screens: inquiry pages', inquiryPagesChecks);
 
   await section('page weight', pageWeightChecks);
 

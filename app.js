@@ -8,6 +8,10 @@
   const syncHidden = () => root.classList.toggle('document-hidden', document.hidden);
   syncHidden(); document.addEventListener('visibilitychange', syncHidden);
 
+  // Enlarged text can give the menu a second line; places a link leads to must still stop below it.
+  const header = document.querySelector('.site-header');
+  new ResizeObserver(() => { root.style.scrollPaddingTop = `${header.offsetHeight + 16}px`; }).observe(header);
+
   // Native fragment navigation stays available without JavaScript; enhance its keyboard focus.
   const focusHashTarget = () => {
     const target = document.getElementById(location.hash.slice(1));
@@ -153,13 +157,18 @@
 
 })();
 
-(()=>{const track=document.querySelector('#kc-gallery-track'),reduced=matchMedia('(prefers-reduced-motion: reduce)'),dialog=document.querySelector('#study-viewer');let hover=false,focus=false,visible=false,heroVisible=false,last=0,x=0;
+(()=>{const track=document.querySelector('#kc-gallery-track'),reduced=matchMedia('(prefers-reduced-motion: reduce)'),dialog=document.querySelector('#study-viewer');let focus=false,visible=false,heroVisible=false,last=0,x=0;
 const originals=[...track.children];for(const [i,el] of originals.entries()){const copy=el.cloneNode(true);copy.classList.remove('reveal');copy.classList.add('is-visible');copy.setAttribute('aria-hidden','true');copy.dataset.clone='true';copy.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));copy.querySelectorAll('svg.scene-overlay').forEach(n=>n.remove());copy.querySelectorAll('a').forEach(a=>{a.tabIndex=-1;a.removeAttribute('data-lightbox');a.addEventListener('click',e=>{e.preventDefault();originals[i].querySelector('a').click()})});track.append(copy)}
-// The gallery waits under a mouse, under a finger (and for a moment after), and while the keyboard is in it. A tap never stops it for good.
-let resume=0;track.addEventListener('pointerenter',e=>hover=e.pointerType==='mouse');track.addEventListener('pointerleave',()=>hover=false);
-let touching=false;const touched=e=>{touching=e.touches.length>0;resume=performance.now()+2500};for(const type of ['touchstart','touchmove','touchend','touchcancel'])track.addEventListener(type,touched,{passive:true});
-let keyboard=true;addEventListener('keydown',()=>keyboard=true,true);addEventListener('pointerdown',e=>{keyboard=!track.contains(e.target)&&!dialog.contains(e.target);if(!keyboard)focus=false},true);
-track.addEventListener('focusin',()=>focus=keyboard);track.addEventListener('focusout',()=>focus=false);
-new IntersectionObserver(e=>visible=e[0].isIntersecting).observe(track);new IntersectionObserver(e=>heroVisible=e[0].isIntersecting).observe(document.querySelector('.kc-breeze'));
-const leaf=document.querySelector('#kc-leaf-wind feDisplacementMap'),water=document.querySelector('#kc-water-wind feDisplacementMap'),noise=document.querySelector('#kc-water-wind feTurbulence');let phase=0;function frame(t){const dt=Math.min((t-last)/1000,.05);last=t;const run=!reduced.matches&&!document.hidden&&!dialog.open;if(run&&visible&&!hover&&!focus&&!touching&&t>resume){if(Math.abs(track.scrollLeft-x)>2)x=track.scrollLeft;x+=dt*40;const span=track.children[originals.length].offsetLeft-track.firstElementChild.offsetLeft;if(x>=span)x-=span;track.scrollLeft=x;}if(run&&heroVisible){phase+=dt;leaf.setAttribute('scale',String(7+Math.sin(phase*1.1)*3));water.setAttribute('scale',String(4+Math.sin(phase*1.3)*1.7));document.querySelector('#kc-leaf-wind feTurbulence').setAttribute('baseFrequency',`.018 ${.025+Math.sin(phase*.55)*.003}`);noise.setAttribute('baseFrequency',`.045 ${.09+Math.sin(phase*.6)*.009}`)}requestAnimationFrame(frame)}requestAnimationFrame(frame);
+// The gallery keeps circling, also under a mouse, until a photo is opened. It waits only while a finger holds or swipes it
+// and while the Tab key has brought the focus into it.
+let resume=0,touching=false;for(const type of ['touchstart','touchend','touchcancel'])track.addEventListener(type,e=>touching=[...e.touches].some(finger=>track.contains(finger.target)),{passive:true});
+// Gentle sideways scrolling on a trackpad moves too little per frame to be noticed below.
+track.addEventListener('wheel',e=>{if(Math.abs(e.deltaX)>Math.abs(e.deltaY))resume=performance.now()+1200},{passive:true});
+let keyboard=true;addEventListener('keydown',e=>{if(e.key==='Tab')keyboard=true},true);addEventListener('pointerdown',()=>keyboard=focus=false,true);
+track.addEventListener('focusin',e=>{focus=keyboard;if(focus)e.target.scrollIntoView({block:'nearest',inline:'nearest'})});track.addEventListener('focusout',()=>focus=false);
+// Several reports can arrive together on a busy phone; the last one is how things are now.
+new IntersectionObserver(e=>visible=e.at(-1).isIntersecting).observe(track);new IntersectionObserver(e=>heroVisible=e.at(-1).isIntersecting).observe(document.querySelector('.kc-breeze'));
+const leaf=document.querySelector('#kc-leaf-wind feDisplacementMap'),water=document.querySelector('#kc-water-wind feDisplacementMap'),noise=document.querySelector('#kc-water-wind feTurbulence');let phase=0;function frame(t){const dt=Math.min((t-last)/1000,.05);last=t;const run=!reduced.matches&&!document.hidden&&!dialog.open;if(run&&visible){const at=track.scrollLeft;
+// Someone is swiping, or the swipe is still gliding: follow it, then carry on from there.
+if(Math.abs(at-x)>2){x=at;resume=t+1200}else if(!focus&&!touching&&t>resume){const span=track.children[originals.length].offsetLeft-track.firstElementChild.offsetLeft;x+=dt*span/originals.length*.13;if(x>=span)x-=span;track.scrollLeft=x;}}if(run&&heroVisible){phase+=dt;leaf.setAttribute('scale',String(7+Math.sin(phase*1.1)*3));water.setAttribute('scale',String(4+Math.sin(phase*1.3)*1.7));document.querySelector('#kc-leaf-wind feTurbulence').setAttribute('baseFrequency',`.018 ${.025+Math.sin(phase*.55)*.003}`);noise.setAttribute('baseFrequency',`.045 ${.09+Math.sin(phase*.6)*.009}`)}requestAnimationFrame(frame)}requestAnimationFrame(frame);
 })();

@@ -8,6 +8,10 @@
   const syncHidden = () => root.classList.toggle('document-hidden', document.hidden);
   syncHidden(); document.addEventListener('visibilitychange', syncHidden);
 
+  // Enlarged text can give the menu a second line; places a link leads to must still stop below it.
+  const header = document.querySelector('.site-header');
+  new ResizeObserver(() => { root.style.scrollPaddingTop = `${header.offsetHeight + 16}px`; }).observe(header);
+
   // Native fragment navigation stays available without JavaScript; enhance its keyboard focus.
   const focusHashTarget = () => {
     const target = document.getElementById(location.hash.slice(1));
@@ -32,6 +36,31 @@ const form=document.querySelector('#inquiry-form');
     form.querySelectorAll('[aria-invalid]').forEach((el) => { el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); });
     error.hidden = true; error.textContent = '';
   };
+  // The form opens one page at a time. Going back or forward, also with the browser's own buttons, keeps every answer.
+  const pages = [...form.querySelectorAll('.form-page')], REVIEW = pages.length;
+  const pageTitle = document.querySelector('#form-page-title'), back = document.querySelector('#form-back'), next = document.querySelector('#form-next');
+  // One inquiry, from its first page until it is sent. The number lives only in this page.
+  const newId = () => '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16));
+  let page = 0, draft = newId();
+  function show(to) {
+    page = to; review.hidden = to !== REVIEW; fields.hidden = to === REVIEW; status.hidden = true;
+    if (to === REVIEW) { showPanel(review); return; }
+    pages.forEach((part, i) => { part.hidden = i !== to; });
+    pageTitle.textContent = `Page ${to + 1} of ${pages.length}: ${pages[to].dataset.title}`;
+    document.querySelector('#form-progress').value = to + 1; back.hidden = to === 0;
+    const [label, arrow] = next.children, last = to === pages.length - 1;
+    label.textContent = last ? 'Review inquiry' : 'Next'; arrow.textContent = last ? '↗' : '→';
+    pageTitle.focus({ preventScroll: true }); pageTitle.scrollIntoView({ block: 'start' });
+  }
+  const go = (to) => { show(to); history.pushState({ formPage: to, draft }, ''); };
+  history.replaceState({ formPage: 0, draft }, '');
+  window.addEventListener('popstate', ({ state }) => {
+    if (!Number.isInteger(state?.formPage) || sending) return;
+    // Left over from an inquiry that was sent, or from before a reload: those pages are gone, so step past them.
+    if (state.draft !== draft) { history.back(); return; }
+    if (state.formPage === REVIEW) { if (validate()) { fillSummary(); show(REVIEW); } } else show(state.formPage);
+  });
+  // Checks the pages up to the open one; a problem on an earlier page opens that page.
   function validate() {
     clearInvalid();
     const rules = [
@@ -41,6 +70,8 @@ const form=document.querySelector('#inquiry-form');
     ];
     for (const [field, valid, message] of rules) {
       if (!valid()) {
+        const at = pages.indexOf(field.closest('.form-page'));
+        if (at !== page) show(at);
         // The message sits with the field it is about, and both are scrolled into view together.
         const group = field.closest('.field, fieldset');
         group.append(error);
@@ -119,8 +150,8 @@ const form=document.querySelector('#inquiry-form');
   const clearPhotos = () => { photos.forEach((photo) => URL.revokeObjectURL(photo.url)); photos = []; photoList.replaceChildren(); photoStatus.textContent = ''; };
 
   // The answers go as one short message; the photos have already gone ahead of it, one at a time.
-  const message = (sentPhotos) => {
-    const values = new FormData(form), data = { services: values.getAll('services').join(', '), rooms: chosenRooms().join(', '), photos: sentPhotos };
+  const message = (extra) => {
+    const values = new FormData(form), data = { services: values.getAll('services').join(', '), rooms: chosenRooms().join(', '), draft, ...extra };
     for (const name of ['projectType', 'budget', 'timeline', 'name', 'email', 'phone', 'location', 'details', 'leaveEmpty']) data[name] = values.get(name) || '';
     return JSON.stringify(data);
   };
@@ -130,22 +161,34 @@ const form=document.querySelector('#inquiry-form');
     return [
       ['Project type', values.get('projectType')], ['Support', values.getAll('services').join(', ') || 'Not specified'],
       ['Spaces', chosenRooms(short).join(', ') || 'Not specified'],
-      ['Budget', values.get('budget') || 'Not specified'], ['Would like to begin', values.get('timeline') || 'Not specified'],
+      ['Budget', typed('budget')], ['Would like to begin', values.get('timeline') || 'Not specified'],
       ['Name', typed('name')], ['Email', String(values.get('email')).trim()],
       ['Phone', typed('phone')], ['Project location', typed('location')], ['Space notes', typed('details')],
       ['Photos', photos.length ? `${photos.length} photo${photos.length === 1 ? '' : 's'}` : 'None']
     ];
   };
-  form.addEventListener('submit', (event) => {
-    event.preventDefault(); if (!validate()) return;
+  function fillSummary() {
     summary.replaceChildren();
     answers().forEach(([label, value]) => {
       const row = document.createElement('div'); const dt = document.createElement('dt'); const dd = document.createElement('dd');
       dt.textContent = label; dd.textContent = value; row.append(dt, dd); summary.append(row);
     });
-    fields.hidden = true; showPanel(review);
+  }
+  form.addEventListener('submit', (event) => {
+    event.preventDefault(); if (page === REVIEW || !validate()) return;
+    share(page + 1);
+    if (page + 1 === REVIEW) fillSummary();
+    go(page + 1);
   });
-  document.querySelector('#edit-inquiry').addEventListener('click', () => { if (sending) return; review.hidden = true; fields.hidden = false; status.hidden = true; form.querySelector('#name').focus(); });
+  // The second half of a double click would land on whatever the new page has at that spot.
+  let turned = null;
+  for (const type of ['mousedown', 'click']) form.addEventListener(type, (event) => {
+    if (type === 'click' && !event.detail) return; // From the keyboard.
+    if (turned && event.timeStamp - turned.timeStamp < 500 && Math.hypot(event.clientX - turned.clientX, event.clientY - turned.clientY) < 30) { event.preventDefault(); event.stopPropagation(); }
+    else if (type === 'click') turned = event.target.closest('#form-next, #form-back, #edit-inquiry') ? event : null;
+  }, true);
+  back.addEventListener('click', () => { clearInvalid(); go(page - 1); });
+  document.querySelector('#edit-inquiry').addEventListener('click', () => { if (!sending) go(REVIEW - 1); });
   const send = document.querySelector('#confirm-inquiry');
   const edit = document.querySelector('#edit-inquiry');
   const status = document.querySelector('#delivery-status');
@@ -156,6 +199,19 @@ const form=document.querySelector('#inquiry-form');
     document.querySelector('.preview-note p').textContent = 'When you send the form, it comes straight to my inbox. You can also email me directly.';
     document.querySelector('#review-note').textContent = 'Please check your details. When you send your inquiry, it comes straight to my inbox.';
     send.firstChild.data = 'Send inquiry ';
+    document.querySelector('#form-footnote').textContent = 'When you press the button, your answers so far are shared with me, even if you don’t finish the form. Photos are shared only when you send it.';
+  }
+  // A finished page is kept on the server, so Heather hears about an inquiry that is never sent (server/inquiry.mjs).
+  // It never holds the visitor up, and nothing is said about it when it fails: only the finished inquiry is confirmed.
+  let reached = 0, lastShared = '', shared = Promise.resolve();
+  function share(finished) {
+    if (!configured) return;
+    reached = Math.max(reached, finished);
+    const body = message({ page: reached });
+    if (body === lastShared) return;
+    lastShared = body;
+    const request = post('/api/progress', body, 'application/json', 10000, true).catch(() => { if (lastShared === body) lastShared = ''; });
+    shared = Promise.all([shared, request]);
   }
   // Until direct sending is connected, the visitor's own email app carries the inquiry. Some apps refuse links over about 2,000 characters.
   // The longest answers are shortened first, so a short note always stays whole.
@@ -178,8 +234,8 @@ const form=document.querySelector('#inquiry-form');
   // Used only when nothing can have reached Heather, so the page never leaves that open without reason.
   class Unsent extends Error {}
   const named = (list) => `${list.map((photo) => `“${photo.file.name}”`).join(', ')} ${list.length === 1 ? 'is' : 'are'}`;
-  async function post(to, body, type, patience) {
-    const response = await fetch(to, { method: 'POST', body, headers: { 'Content-Type': type, Accept: 'application/json' }, signal: AbortSignal.timeout(patience) });
+  async function post(to, body, type, patience, keepalive = false) {
+    const response = await fetch(to, { method: 'POST', body, headers: { 'Content-Type': type, Accept: 'application/json' }, keepalive, signal: AbortSignal.timeout(patience) });
     const result = await response.json();
     if (response.ok && result.ok === true) return result;
     throw Object.assign(result.sent === false ? new Unsent() : new Error('Delivery not confirmed'), { status: response.status });
@@ -217,8 +273,10 @@ const form=document.querySelector('#inquiry-form');
         sentPhotos.push({ photo: stored, name: photo.file.name });
       }
       status.textContent = 'Sending your inquiry…';
-      await post(endpoint, message(sentPhotos), 'application/json', 75000);
+      await shared; // Otherwise a slow page could arrive after the finished inquiry and look unfinished.
+      await post(endpoint, message({ photos: sentPhotos }), 'application/json', 75000);
       status.hidden = true; status.textContent = ''; review.hidden = true; showPanel(confirmation);
+      draft = newId(); reached = 0; lastShared = '';
     } catch (e) {
       status.textContent = e instanceof Unsent
         ? `Your inquiry was not sent, and your details are still here. ${e.message || 'Please try again in a moment, or write to heather@kingchingaya.com.'}`
@@ -228,6 +286,6 @@ const form=document.querySelector('#inquiry-form');
       sending = false; [send, edit].forEach((button) => button.removeAttribute('aria-disabled'));
     }
   });
-  document.querySelector('#start-over').addEventListener('click', () => { form.reset(); clearPhotos(); syncRooms(); clearInvalid(); confirmation.hidden = true; fields.hidden = false; form.querySelector('[name="projectType"]').focus(); });
+  document.querySelector('#start-over').addEventListener('click', () => { form.reset(); clearPhotos(); syncRooms(); clearInvalid(); confirmation.hidden = true; go(0); });
   fields.disabled = false;
 })();

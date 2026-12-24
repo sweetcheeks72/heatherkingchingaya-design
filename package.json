@@ -9,6 +9,8 @@
   },
   "dependencies": {
     "@vercel/blob": "3.0.1",
+    "@vercel/queue": "0.12.1",
     "nodemailer": "11.1.0"
-  }
+  },
+  "overrides": { "minimatch": "11.0.22" }
 }

@@ -24,6 +24,19 @@ The form tool must be open source, well reviewed and well maintained, and run on
 Gmail account, and Vercel Blob for photos, to be built and tested without going live; this replaces Formspree above.
 The links to the email address, Instagram and Substack have no underline. The footer's “Reduce motion” button is removed.
 
+Later on 24 December, after a real inquiry with photos reached the owner through the protected Vercel test copy:
+
+1. On phones the menu is one line. To fit, phones show “Process” for “Working together” and “Start” for “Start a project”.
+2. The menu begins with Home, which goes to the top of the home page.
+3. The budget question is a fill in the blank instead of a list of ranges.
+4. About Heather is two paragraphs of the owner's own text. The passage on curiosity and wellbeing, first cut, is back whole.
+5. The gallery circles continuously, on phones too and also under a mouse, until a photo is opened. It still waits while a
+   finger holds it, while the keyboard is in it, and for visitors whose device asks for reduced motion.
+6. The inquiry form has three pages, each saying “Page 1 of 3” with a progress bar. The owner wants the answers of people who
+   stop after page 1 or 2. The answers so far are kept privately at each “Next”, and are emailed as “Unfinished inquiry” when
+   the inquiry is not finished within 30 minutes. The page tells visitors this next to the button. This replaces “your details
+   stay in this page” only where direct sending is connected.
+
 ## Earlier ruling — owner's second list, 23 December 2026
 
 These supersede anything below where they differ.

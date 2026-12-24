@@ -32,7 +32,7 @@ try{
   const p=await pageAt(width);await p.evaluate(()=>Promise.all([...document.images].filter(i=>i.src).map(i=>{i.loading='eager';return i.decode()})));
   record(`${width}: Lato body text`,await p.locator('body').evaluate(e=>getComputedStyle(e).fontFamily.startsWith('Lato')&&document.fonts.check('400 16px Lato')));
   record(`${width}: bundled Radlush headings`,await p.locator('#services h2').evaluate(e=>getComputedStyle(e).fontFamily.includes('Radlush')&&document.fonts.check('700 32px Radlush')));
-  record(`${width}: three About paragraphs`,await p.locator('#about .body-copy p').count()===3);
+  record(`${width}: two About paragraphs`,await p.locator('#about .body-copy p').count()===2);
   record(`${width}: six services`,JSON.stringify(await p.locator('#services .row-title').allTextContents())===JSON.stringify(['Room Refresh','Renovations','New Builds','Commercial Interiors','Decor + Styling','Hourly Consultation']));
   record(`${width}: removed top location and hero captions`,await p.locator('.site-header .header-location,.kc-photo-hero figcaption').count()===0);
   record(`${width}: obsolete model labels removed`,!/architecture in miniature|architectural model/i.test(await p.locator('main').innerText()));
@@ -86,8 +86,18 @@ try{
  const start=await measure();await p.waitForFunction(x=>document.querySelector('#kc-gallery-track').scrollLeft>x+12,start,{timeout:3000});
  record('Gallery glides automatically on the real clock',true);
  record('No motion button',await p.getByRole('button',{name:/motion/i}).count()===0);
- await p.locator('#kc-gallery-track').hover();await noAdvance(p,await measure(),800);
- record('Gallery waits under the mouse',true);await p.mouse.move(1,1);
+ await p.locator('#kc-gallery-track').hover();const under=await measure();await p.waitForFunction(x=>document.querySelector('#kc-gallery-track').scrollLeft>x+30,under,{timeout:3000});
+ record('Gallery keeps circling under the mouse',true);
+ const photo=await p.locator('[data-lightbox]').nth(1).boundingBox();await p.mouse.click(photo.x+photo.width/2,photo.y+photo.height/2,{delay:120});
+ record('A moving photo opens with a click',await p.locator('#study-viewer').isVisible());await noAdvance(p,await measure(),800);record('Gallery is still while a photo is open',true);
+ await p.keyboard.press('Escape');const closed=await measure();await p.waitForFunction(x=>document.querySelector('#kc-gallery-track').scrollLeft>x+30,closed,{timeout:3000});
+ record('Gallery circles again after a photo is closed, also with Escape',true);
+ const drift=await measure();for(let i=0;i<60;i++){await p.mouse.wheel(-1,0);await p.waitForTimeout(16)}
+ record('Gentle sideways scrolling is followed',Math.abs(await measure()-drift+60)<20,{drift,now:await measure()});
+ const again=await p.locator('[data-lightbox]').nth(1).evaluate(e=>{const v=[...document.querySelectorAll('.kc-gallery-track .study-image')].map(a=>a.getBoundingClientRect()).find(r=>r.left>100&&r.right<innerWidth);return{x:v.left+v.width/2,y:v.top+v.height/2}});
+ await p.mouse.click(again.x,again.y);await p.locator('.viewer-close').focus();await p.keyboard.press('Tab');await p.locator('.viewer-close').focus();await p.keyboard.press('Enter');await p.waitForFunction(()=>!document.querySelector('#study-viewer').open);
+ await noAdvance(p,await measure(),800);record('A photo closed with the keyboard stays in view',await p.evaluate(()=>{const r=document.activeElement.getBoundingClientRect();return document.activeElement.matches('[data-lightbox]')&&r.right>0&&r.left<innerWidth}));
+ await p.evaluate(()=>document.activeElement.blur());await p.mouse.move(1,1);
  await p.locator('#kc-gallery-track').evaluate(t=>t.scrollLeft=t.children[10].offsetLeft-t.firstElementChild.offsetLeft-5);
  await p.waitForFunction(()=>document.querySelector('#kc-gallery-track').scrollLeft<20,null,{timeout:3000});
  record('Gallery wraps continuously at the duplicate seam',true);
@@ -95,7 +105,7 @@ try{
  const visibleCopies=()=>p.locator('[data-clone]').evaluateAll(es=>es.every(e=>getComputedStyle(e).opacity==='1'));
  const fault=await p.addStyleTag({content:'.kc-film .kc-gallery-track>[data-clone]{transition:none!important;opacity:0!important}'});
  record('Loop visibility assertion rejects blank repeated frames',!(await visibleCopies()));await fault.evaluate(e=>e.remove());await p.waitForFunction(()=>[...document.querySelectorAll('[data-clone]')].every(e=>getComputedStyle(e).opacity==='1'));record('Loop frames recover after fault removal',await visibleCopies());
- await p.locator('[data-lightbox]').first().focus();await noAdvance(p,await measure(),800);
+ await p.keyboard.press('Tab');await p.locator('[data-lightbox]').first().focus();await noAdvance(p,await measure(),800);
  record('Keyboard focus holds gallery still',true);
  await p.keyboard.press('Enter');record('Keyboard opens image viewer',await p.locator('#study-viewer').isVisible());await p.keyboard.press('Escape');
  await p.emulateMedia({reducedMotion:'reduce'});await p.locator('body').evaluate(()=>document.activeElement.blur());await p.mouse.move(1,1);await noAdvance(p,await measure(),800);record('Live reduced-motion setting stops the gallery',true);

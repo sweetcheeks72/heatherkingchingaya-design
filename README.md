@@ -6,11 +6,11 @@ The homepage opens on the café photograph with the studio name cut out of it; t
 in Working Together and the house model with its two people is in Services. Where the older sections below describe another heading, colour, menu, layout, footer or image
 size, this section wins.
 
-- **Inquiry form.** Services, spaces, budget, timing and up to ten photos (made smaller in the browser). Sending is
+- **Inquiry form.** Three pages with a progress bar (`.form-page`): contact, spaces, details. Services, spaces, budget, timing and up to ten photos (made smaller in the browser). Sending is
   described under "Inquiry sending" below. Where it is not connected, the form opens an email to Heather with the answers.
 - **Palette.** Dry Sage `#A9B18F`, Stone Brown `#5C574F`, Ivory `#FBFFF1`, Powder Blue `#B4C5E4`, Graphite `#3C3744`, set
   once in `:root` of `styles.css`. `scripts/recolor_logo.py` makes the logo in these colours from the untouched original.
-- **Layout.** The menu is always displayed (two rows on phones, no logo, no drop-down). Photographs are plain rectangles; only the
+- **Layout.** The menu is always displayed (one line on phones, no logo, no drop-down). Photographs are plain rectangles; only the
   café heading and the closing band have a wave. Working Together and Services share `.kc-scene` and `.kc-glass`; text on
   the glass must keep 4.5:1 over the photo, which `browser_probe` measures.
 - **Lightweight images.** Pages show the WebP copies in `assets/web/`, never the masters in `assets/film/`,
@@ -28,11 +28,17 @@ size, this section wins.
 ### Inquiry sending
 
 Built and tested locally on 24 December 2026; **not yet public.** A login-protected test copy runs in the Vercel project
-`king-chingaya-design`; a real inquiry through it has still to be confirmed. The browser makes photos
+`king-chingaya-design`, and the owner confirmed a real inquiry through it that day. The browser makes photos
 smaller and sends them one at a time to `api/photo.mjs`, which keeps each in private Vercel Blob storage. `api/inquiry.mjs`
 then sends one email to heather@kingchingaya.com through Gmail with Nodemailer, photos attached and the visitor as the reply
 address, and deletes the stored copies. The storage deletes anything forgotten after a day. The recipient is fixed in
 `server/inquiry.mjs`. Limits: 10 photos, 4 MB each after shrinking, 18 MB together.
+
+At each "Next", `api/progress.mjs` keeps the answers so far in the same private storage and sets a 30-minute timer
+(`PATIENCE_MINUTES`, Vercel Queues). When it runs out, `api/unfinished.mjs` emails them to Heather as "Unfinished inquiry …
+(page 1 of 3)", unless the inquiry was finished or a newer page was saved meanwhile. A finished inquiry also leaves the time of sending under the
+hashed address for a day, so answers kept before a reload are not reported. The timer's note holds no answers. Photos
+go only with a finished inquiry. If keeping the answers fails, the visitor is not held up and nothing is claimed.
 
 `scripts/build_site.mjs` copies only the files the pages use to `public/` and switches direct sending on when the project has
 all of these settings; otherwise the form keeps opening the visitor's own email:
@@ -68,14 +74,14 @@ image/text sections carry the site. The 2:1 hero preserves the original model an
 subtle tree distortion and original water texture across the full L-shaped pool.
 
 Ten image-only gallery frames glide continuously: three across on desktop, two on tablet,
-and a swipe preview on phones. Hover, keyboard focus, a modal, a hidden or offscreen gallery
+and a swipe preview on phones. A resting finger, keyboard focus, a modal, a hidden or offscreen gallery
 or reduced motion pauses animation. The owner had the footer motion button removed on 24 December 2026. The full-image viewer
 retains keyboard navigation and uncropped images. Film-style images are AI-edited derivatives
 of supplied renders, not claims of completed-project photography; provenance is in
 `assets/film/provenance.json`. The later warmth and bedroom-crop refinements are recorded
 in the owning drawing. Kind Words from Clients was removed for now on 23 December 2026.
 
-About Heather has three paragraphs. Working Together keeps its image fixed. Services are
+About Heather has two paragraphs. Working Together keeps its image fixed. Services are
 Room Refresh (from $350), Renovations, New Builds, Commercial Interiors, Decor + Styling,
 and Hourly Consultation ($95/hour). Start a project opens `start-a-project.html`.
 
