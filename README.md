@@ -83,8 +83,8 @@ of supplied renders, not claims of completed-project photography; provenance is 
 in the owning drawing. Kind Words from Clients was removed for now on 23 December 2026.
 
 About Heather has two paragraphs. Working Together keeps its image fixed. Services are
-Room Refresh (from $350), Renovations, New Builds, Commercial Interiors, Decor + Styling,
-and Hourly Consultation ($95/hour). Start a project opens `start-a-project.html`.
+Room Refresh, Renovations, New Builds, Commercial Interiors, Decor + Styling,
+and Hourly Consultation. The owner had all prices removed on 24 December 2026. Start a project opens `start-a-project.html`.
 
 The design registry is `.git/design-current.json`; `docs/design/rulings.json` records the owner’s
 approval and later direct asset/color instructions. `python3 docs/design/check.py` verifies shared
