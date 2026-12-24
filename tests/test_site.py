@@ -956,9 +956,9 @@ def main() -> int:
         check(token not in HTML and token not in css_no_comments and token not in js_no_comments, f"Removed control remains: {token}")
     for phrase in ("full floor plan", "pause motion", "resume motion"):
         check(phrase not in lower_html, f"Removed control text/state remains in index.html: {phrase}")
-    check('id="kc-motion-setting"' in HTML and "aria-pressed" in JS, "Footer motion preference remains accessible.")
+    check("kc-motion-setting" not in HTML + CSS + JS and "!reduced.matches" in JS, "The owner removed the motion button; the visitor's own reduced-motion setting still stops everything.")
 
-    # Approved separate inquiry page, configured Formspree transport and truthful failure states.
+    # Separate inquiry page, sending through the site's own service, and truthful failure states.
     inquiry_parser = SiteParser(); inquiry_parser.feed(INQUIRY)
     check(not parser.forms and len(inquiry_parser.forms) == 1, "Inquiry is on its own page.")
     for control in inquiry_parser.controls:
@@ -966,9 +966,14 @@ def main() -> int:
             check(control["id"] in inquiry_parser.labels_for, f"Unlabelled inquiry control: {control['id']}")
     check('id="form-fields" disabled' in INQUIRY, "No-JS form must not leak data through GET.")
     check('name="name"' in INQUIRY and 'name="email"' in INQUIRY and 'name="phone"' in INQUIRY, "Name and contact information retained.")
-    check('data-formspree-endpoint=' in INQUIRY and 'formspree' in INQUIRY_JS, "Formspree configuration available.")
-    check("response.ok" in INQUIRY_JS and "result.ok !== true" in INQUIRY_JS, "Success requires confirmed service response.")
-    check("Nothing was sent yet: please press send in your email." in INQUIRY_JS and "mailto:heather@kingchingaya.com?subject=" in INQUIRY_JS, "Until a form service is connected, the visitor's own email carries the inquiry, and the page says so.")
+    check('data-inquiry-endpoint=""' in INQUIRY and "endpoint === '/api/inquiry'" in INQUIRY_JS and "formspree" not in (INQUIRY + INQUIRY_JS).lower(), "Direct sending stays off in the repository; only the Vercel build switches it on.")
+    service = (ROOT / "server/inquiry.mjs").read_text() + (ROOT / "server/services.mjs").read_text()
+    check("RECIPIENT = 'heather@kingchingaya.com'" in service and "to: RECIPIENT" in service, "Inquiries can only go to the owner's address.")
+    check("access: 'private'" in service and "access: 'public'" not in service and "ttlDays: 1" in service, "Visitors' photos are stored privately and briefly.")
+    package = json.loads((ROOT / "package.json").read_text())
+    check(set(package["dependencies"]) == {"nodemailer", "@vercel/blob"} and all(re.fullmatch(r"\d+\.\d+\.\d+", v) for v in package["dependencies"].values()) and "devDependencies" not in package, "Two packages, exact versions.")
+    check("if (response.ok && result.ok === true) return result;" in INQUIRY_JS, "Success requires confirmed service response.")
+    check("Nothing was sent yet: please press send in your email." in INQUIRY_JS and "mailto:heather@kingchingaya.com?subject=" in INQUIRY_JS, "Until direct sending is connected, the visitor's own email carries the inquiry, and the page says so.")
     check("summary.replaceChildren()" in INQUIRY_JS and "dd.textContent = value" in INQUIRY_JS, "Input is rendered as text.")
     for question in ("budget", "timeline"):
         choices = re.search(rf'<select id="{question}" name="{question}".*?</select>', INQUIRY, re.S)
@@ -1006,8 +1011,8 @@ def main() -> int:
     check("motion-ready" in JS.lower(), "Reveal styling must be gated on a class the script adds, so content is never hidden when the script fails.")
     check("@import" not in lower_css, "External style imports are not allowed.")
     check("animation-iteration-count" not in lower_css, "Looping motion is declared only in the two controlled pool animations.")
-    check('id="kc-water-toggle"' not in HTML and 'id="kc-gallery-toggle"' not in HTML and 'id="kc-motion-setting"' in HTML, "Approved footer motion control replaces separate controls.")
-    check("setting.disabled=reduced.matches" in JS and "!paused&&!reduced.matches" in JS, "All motion respects the shared preference.")
+    check('id="kc-water-toggle"' not in HTML and 'id="kc-gallery-toggle"' not in HTML, "No separate motion controls.")
+    check("const run=!reduced.matches&&!document.hidden&&!dialog.open" in JS, "All motion respects the visitor's reduced-motion setting.")
     check("jasmine-sway" not in lower_css, "The continuous vine sway was removed; motion settles.")
 
     blocks = css_blocks()
@@ -1380,7 +1385,7 @@ def main() -> int:
     check("section-wrap" in inner.classes, "Footer content keeps the page gutter.")
     inner_hrefs = [a.attrs.get("href") for a in inner.find_all("a")]
     check("mailto:heather@kingchingaya.com" in inner_hrefs and "#top" in inner_hrefs, "Footer keeps email and back-to-top.")
-    check(inner.find("div", "footer-bottom") is None and inner.find("button", "kc-motion-setting") is not None, "The café layout keeps one compact footer row: monogram, contact and the motion preference.")
+    check(inner.find("div", "footer-bottom") is None and inner.find("button") is None, "The café layout keeps one compact footer row: monogram and contact.")
     check("@king_chingaya_design" in inner.text() and "@heatherkingchingaya" in inner.text(), "Footer keeps the supplied social handles.")
     mark_text = mark.find("p", "footer-mark-text")
     check(mark_text is not None, "Footer needs p.footer-mark-text.")
@@ -1396,7 +1401,7 @@ def main() -> int:
 
     summary = (f"structure, approved unnumbered section headings, image-only gallery, removed controls, white header {nav_ratio:.2f}:1, "
                f"photo-cutout heading, direct entry, finite scene motion, {sum(actor_counts.values())} Blender people in model + hero (generator --check), floor-plan.html, footer, "
-               f"separate inquiry with gated Formspree delivery, asset integrity, {ratio:.2f}:1 core contrast")
+               f"separate inquiry with gated direct sending, asset integrity, {ratio:.2f}:1 core contrast")
     if PENDING:
         print(f"PASS (current UI): {summary}")
         print("INTEGRATION PENDING (not verified, not failed):")

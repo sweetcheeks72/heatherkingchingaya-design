@@ -20,7 +20,9 @@ and selections with you and your team, answer questions, and help keep the detai
 “What to expect” line.
 
 24 December: the Instagram and Substack names in the footer link to the owner's pages. These two are the only outside links.
-The form tool must be open source, well reviewed and well maintained, and run on Vercel; no tool has been connected yet.
+The form tool must be open source, well reviewed and well maintained, and run on Vercel. The owner chose Nodemailer with their
+Gmail account, and Vercel Blob for photos, to be built and tested without going live; this replaces Formspree above.
+The links to the email address, Instagram and Substack have no underline. The footer's “Reduce motion” button is removed.
 
 ## Earlier ruling — owner's second list, 23 December 2026
 

@@ -1,49 +1,100 @@
-// Transport mechanism fault injection only. This does NOT prove Formspree delivery.
-// The primary browser gate exercises the actual unconfigured page without network mocks.
+// The built page in a real browser, sending through the real handlers, Nodemailer and @vercel/blob to local stand-ins.
+// No email leaves this machine, so a pass is NOT proof that a real inbox received anything.
 import assert from 'node:assert/strict';
-import {pathToFileURL} from 'node:url';
-const {chromium}=await import(process.env.PLAYWRIGHT_MODULE?pathToFileURL(process.env.PLAYWRIGHT_MODULE).href:'playwright');
-const browser=await chromium.launch({chromiumSandbox:true,...(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{})});
-const deadline=setTimeout(()=>browser.close(),30000);
-let checks=0;
+import { execFileSync } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { inquiryHandler, limiter, photoHandler } from '../server/inquiry.mjs';
+import { connectStore, mailer } from '../server/services.mjs';
+import { fakeMailbox, fakeStorage, readLetter, serveSite } from './inquiry_rig.mjs';
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : 'playwright');
+
+const folder = await mkdtemp(path.join(tmpdir(), 'site-'));
+execFileSync(process.execPath, [path.join(import.meta.dirname, '../scripts/build_site.mjs'), folder], { env: { ...process.env, GMAIL_USER: 'x', GMAIL_APP_PASSWORD: 'x', BLOB_STORE_ID: 'x' } });
+const browser = await chromium.launch({ chromiumSandbox: true, ...(process.env.BROWSER_PATH ? { executablePath: process.env.BROWSER_PATH } : {}) });
+const deadline = setTimeout(() => browser.close(), 55000);
+const wide = () => limiter(1000, 10);
+let checks = 0;
+const ok = (value, note) => { assert.ok(value, note); checks++; };
+const storage = fakeStorage(), boxes = [], sites = [];
+
+async function open() {
+  const box = await fakeMailbox(), store = connectStore();
+  const site = await serveSite(folder, { '/api/photo': photoHandler({ store, limit: wide() }), '/api/inquiry': inquiryHandler({ store, mail: mailer(box.options, 'site@example.com'), limit: wide() }) });
+  boxes.push(box); sites.push(site);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }), page = await context.newPage();
+  const strangers = []; page.on('request', (request) => { if (!/^(blob:|data:)/.test(request.url()) && !request.url().startsWith(site.url)) strangers.push(request.url()); });
+  await page.goto(`${site.url}start-a-project.html`);
+  await page.getByLabel('Residential', { exact: true }).check();
+  await page.getByLabel('Name (required)', { exact: true }).fill('Mechanism Test');
+  await page.getByLabel('Email (required)', { exact: true }).fill('test@example.org');
+  return { box, context, page, strangers };
+}
+const review = (page) => page.getByRole('button', { name: 'Review inquiry' }).click();
+const send = (page) => page.getByRole('button', { name: 'Send inquiry' }).click();
+const outcome = async (page, words) => { await page.waitForFunction(() => /was not sent|could not confirm|offline/.test(document.querySelector('#delivery-status').textContent)); const text = await page.locator('#delivery-status').innerText(); ok(words.test(text), text); ok(!(await page.locator('#confirmation-panel').isVisible()), 'no confirmation'); };
+const noise = (page, width, height) => page.evaluate(([w, h]) => { const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d'), d = g.createImageData(w, h); for (let i = 0; i < d.data.length; i++) d.data[i] = i % 4 === 3 ? 255 : Math.random() * 256; g.putImageData(d, 0, 0); return c.toDataURL('image/png').split(',')[1]; }, [width, height]);
+
 try {
- for(const scenario of ['offline','rejected','malformed','unconfirmed','success']){
-  const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
-  const page=await context.newPage();let sent=0,payload='';
-  await page.route('**/start-a-project.html',async route=>{
-   const response=await route.fetch();const body=(await response.text()).replace('data-formspree-endpoint=""','data-formspree-endpoint="https://formspree.io/f/testendpoint"');
-   await route.fulfill({response,body});
-  });
-  await page.route('https://formspree.io/f/testendpoint',async route=>{
-   sent++;payload=(route.request().postDataBuffer()||'').toString('latin1');
-   await route.fulfill({status:scenario==='rejected'?422:200,contentType:'application/json',body:scenario==='malformed'?'broken json':JSON.stringify({ok:scenario==='success'})});
-  });
-  await page.goto(new URL('start-a-project.html',process.env.SITE_URL||'http://127.0.0.1:4184/').href);
-  await page.getByLabel('Residential',{exact:true}).check();
-  await page.getByLabel('Name (required)',{exact:true}).fill('Mechanism Test');
-  await page.getByLabel('Email (required)',{exact:true}).fill('test@example.invalid');
-  await page.getByLabel('Phone (optional)',{exact:true}).fill('555-0100');
-  await page.getByLabel('Living room',{exact:true}).check();await page.getByLabel('Decor + Styling',{exact:true}).check();
-  await page.locator('[name=rooms][value=Other]').check();await page.getByLabel('Describe the space',{exact:true}).fill('Mudroom');
-  const png=await page.evaluate(()=>{const c=Object.assign(document.createElement('canvas'),{width:2400,height:1200}),g=c.getContext('2d'),d=g.createImageData(2400,1200);for(let i=0;i<d.data.length;i++)d.data[i]=i%4===3?255:Math.random()*256;g.putImageData(d,0,0);return c.toDataURL('image/png').split(',')[1]});
-  const tall=await page.evaluate(()=>{const c=Object.assign(document.createElement('canvas'),{width:450,height:4500}),g=c.getContext('2d'),d=g.createImageData(450,4500);for(let i=0;i<d.data.length;i++)d.data[i]=i%4===3?255:Math.random()*256;g.putImageData(d,0,0);return c.toDataURL('image/png').split(',')[1]});
-  await page.setInputFiles('#photos',[{name:'room.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')},{name:'long.png',mimeType:'image/png',buffer:Buffer.from(tall,'base64')}]);
-  await page.getByRole('button',{name:'Review inquiry'}).click();
-  if(scenario==='offline')await context.setOffline(true);
-  await page.getByRole('button',{name:'Send inquiry'}).click();
-  if(scenario==='success'){
-   await page.locator('#confirmation-panel').waitFor({state:'visible'});
-   assert.equal(sent,1);assert.ok(payload.includes('test@example.invalid')&&payload.includes('555-0100'));checks+=2;
-   assert.ok(payload.includes('Living room, Other (Mudroom)')&&payload.includes('Decor + Styling'));assert.ok(/name="photo_1"; filename="room\.jpg"/.test(payload)&&payload.includes('image/jpeg')&&payload.length<(Buffer.from(png,'base64').length+Buffer.from(tall,'base64').length)/2,'photo is sent, made smaller');checks+=2;
-   const part=payload.slice(payload.indexOf('name="photo_2"'));const bytes=Buffer.from(part.slice(part.indexOf('\r\n\r\n')+4,part.lastIndexOf('\r\n--',part.length-6)),'latin1').toString('base64');
-   assert.equal(await page.evaluate(async b=>(await createImageBitmap(new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))]))).width,bytes),450,'a long screenshot keeps its width');checks++;
-   await page.getByRole('button',{name:'Start over'}).click();assert.equal(await page.getByLabel('Name (required)',{exact:true}).inputValue(),'');assert.equal(await page.locator('.photo-list li').count(),0);checks+=2;
-  } else {
-   await page.waitForFunction(()=>/offline|could not confirm/.test(document.querySelector('#delivery-status').textContent));
-   assert.equal(await page.locator('#confirmation-panel').isVisible(),false);assert.equal(sent,scenario==='offline'?0:1);checks+=2;
-   await page.getByRole('button',{name:'Edit details'}).click();assert.equal(await page.getByLabel('Name (required)',{exact:true}).inputValue(),'Mechanism Test');checks++;
-  }
-  await context.close();
- }
- console.log(`PASS: ${checks} inquiry transport mechanism checks; external delivery remains UNVERIFIED`);
-}finally{clearTimeout(deadline);await browser.close()}
+  await Promise.all([
+    // Everything arrives, once, with photos made smaller; then the page is ready for another inquiry.
+    (async () => {
+      const { box, context, page, strangers } = await open();
+      ok((await page.locator('.preview-note p').first().innerText()).includes('straight to my inbox') || (await page.locator('.preview-note').innerText()).includes('straight to my inbox'), 'the page explains direct sending');
+      await page.getByLabel('Phone (optional)', { exact: true }).fill('555-0100');
+      await page.getByLabel('Living room', { exact: true }).check(); await page.getByLabel('Decor + Styling', { exact: true }).check();
+      await page.locator('[name=rooms][value=Other]').check(); await page.getByLabel('Describe the space', { exact: true }).fill('Mudroom');
+      await page.selectOption('#budget', '$15,000 to $50,000'); await page.selectOption('#timeline', 'Within 3 months');
+      await page.fill('#details', 'Line one\nLine two');
+      const wideOne = Buffer.from(await noise(page, 2400, 1200), 'base64'), tall = Buffer.from(await noise(page, 450, 4500), 'base64');
+      await page.setInputFiles('#photos', [{ name: 'room.png', mimeType: 'image/png', buffer: wideOne }, { name: 'long.png', mimeType: 'image/png', buffer: tall }]);
+      await review(page);
+      ok(!(await page.locator('#review-panel').innerText()).includes('Leave this empty'), 'the trap is not shown');
+      await page.locator('#confirm-inquiry').dblclick();
+      await page.locator('#confirmation-panel').waitFor({ state: 'visible' });
+      ok(box.letters.length === 1, 'one email, even after a double click');
+      const letter = await readLetter(box.letters[0].raw);
+      for (const part of ['Phone: 555-0100', 'Spaces: Living room, Other (Mudroom)', 'Support: Decor + Styling', 'Budget: $15,000 to $50,000', 'Would like to begin: Within 3 months', 'Line one\nLine two']) ok(letter.text.includes(part), `${part} missing in ${letter.text}`);
+      ok(letter.to === 'heather@kingchingaya.com' && letter.replyTo.includes('test@example.org'), 'to Heather, reply to the visitor');
+      ok(JSON.stringify(letter.files.map(({ name, type }) => [name, type])) === JSON.stringify([['01 room.jpg', 'image/jpeg'], ['02 long.jpg', 'image/jpeg']]), JSON.stringify(letter.files));
+      ok(letter.files.every(({ size }) => size <= 1_700_000), 'photos fit ten to an email');
+      ok(!strangers.length, `the page contacted ${strangers}`);
+      await page.getByRole('button', { name: 'Start over' }).click();
+      ok(await page.getByLabel('Name (required)', { exact: true }).inputValue() === '' && await page.locator('.photo-list li').count() === 0, 'cleared');
+      await context.close();
+    })(),
+    // Ten photos.
+    (async () => {
+      const { box, context, page } = await open(), one = Buffer.from(await noise(page, 700, 700), 'base64');
+      await page.setInputFiles('#photos', Array.from({ length: 10 }, (_, i) => ({ name: `p${i}.png`, mimeType: 'image/png', buffer: one })));
+      await review(page); await send(page); await page.locator('#confirmation-panel').waitFor({ state: 'visible' });
+      ok((await readLetter(box.letters[0].raw)).files.length === 10, 'ten attached'); await context.close();
+    })(),
+    // The mailbox refuses, then works: honest message, nothing lost, one email in the end.
+    (async () => {
+      const { box, context, page } = await open(); box.mode = 'badlogin';
+      await review(page); await send(page); await outcome(page, /was not sent.*heather@kingchingaya\.com/);
+      box.mode = 'hangup'; await send(page); await page.waitForFunction(() => /could not confirm/.test(document.querySelector('#delivery-status').textContent)); await outcome(page, /could not confirm/);
+      box.mode = 'ok'; await page.getByRole('button', { name: 'Edit details' }).click(); ok(await page.getByLabel('Name (required)', { exact: true }).inputValue() === 'Mechanism Test', 'answers kept');
+      await review(page); await send(page); await page.locator('#confirmation-panel').waitFor({ state: 'visible' }); ok(box.letters.length === 1, 'sent once'); await context.close();
+    })(),
+    (async () => {
+      const { box, context, page } = await open(); await review(page); await context.setOffline(true); await send(page);
+      await outcome(page, /offline\. Nothing was sent/); ok(!box.letters.length, 'nothing sent offline'); await context.close();
+    })(),
+    // Photos that cannot go are named, and the inquiry is not sent without them unnoticed.
+    (async () => {
+      const { box, context, page } = await open();
+      await page.setInputFiles('#photos', { name: 'IMG_9.HEIC', mimeType: 'image/heic', buffer: Buffer.alloc(4_100_000, 7) });
+      await review(page); await send(page); await outcome(page, /was not sent.*“IMG_9\.HEIC” is too large to send/);
+      await page.getByRole('button', { name: 'Edit details' }).click(); await page.getByRole('button', { name: 'Remove photo IMG_9.HEIC' }).click();
+      await page.setInputFiles('#photos', { name: 'drawing.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg/>') });
+      await review(page); await send(page); await page.waitForFunction(() => /drawing/.test(document.querySelector('#delivery-status').textContent)); await outcome(page, /“drawing\.svg” is not a photo I can receive/);
+      ok(!box.letters.length, 'nothing sent'); await context.close();
+    })(),
+  ]);
+  ok(storage.saves.length === 12 && storage.files.size === 0, `no stored copies remain (${storage.saves.length} saved, ${storage.files.size} left)`);
+  console.log(`PASS: ${checks} inquiry sending checks with local stand-ins; delivery to a real inbox remains UNVERIFIED`);
+} finally { clearTimeout(deadline); await browser.close(); storage.close(); boxes.forEach((box) => box.close()); sites.forEach((site) => site.close()); await rm(folder, { recursive: true, force: true }); }

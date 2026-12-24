@@ -81,7 +81,12 @@ const form=document.querySelector('#inquiry-form');
       const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(image.width * scale), height: Math.round(image.height * scale) });
       const pen = canvas.getContext('2d'); pen.fillStyle = '#fff'; pen.fillRect(0, 0, canvas.width, canvas.height);
       pen.drawImage(image, 0, 0, canvas.width, canvas.height); image.close();
-      const blob = await new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.85));
+      let blob;
+      // Ten photos have to fit in one email, so a very detailed one is compressed a little more.
+      for (const quality of [0.85, 0.7, 0.5]) {
+        blob = await new Promise((done) => canvas.toBlob(done, 'image/jpeg', quality));
+        if (!blob || blob.size <= 1_700_000) break;
+      }
       if (blob && blob.size < photo.file.size) photo.file = new File([blob], photo.file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
     } catch (e) { /* A format this browser cannot open is sent as it is. */ }
   }
@@ -113,15 +118,12 @@ const form=document.querySelector('#inquiry-form');
   });
   const clearPhotos = () => { photos.forEach((photo) => URL.revokeObjectURL(photo.url)); photos = []; photoList.replaceChildren(); photoStatus.textContent = ''; };
 
-  // One readable value per question, so nothing depends on how a form service treats repeated names.
-  async function payload() {
-    const values = new FormData(form), data = new FormData();
-    for (const name of ['projectType', 'budget', 'timeline', 'name', 'email', 'phone', 'location', 'details']) data.append(name, values.get(name) || '');
-    data.append('services', values.getAll('services').join(', ')); data.append('rooms', chosenRooms().join(', '));
-    await Promise.all(photos.map((photo) => photo.ready));
-    photos.forEach((photo, i) => data.append(`photo_${i + 1}`, photo.file, photo.file.name));
-    return data;
-  }
+  // The answers go as one short message; the photos have already gone ahead of it, one at a time.
+  const message = (sentPhotos) => {
+    const values = new FormData(form), data = { services: values.getAll('services').join(', '), rooms: chosenRooms().join(', '), photos: sentPhotos };
+    for (const name of ['projectType', 'budget', 'timeline', 'name', 'email', 'phone', 'location', 'details', 'leaveEmpty']) data[name] = values.get(name) || '';
+    return JSON.stringify(data);
+  };
   // `short` lets the email shorten what visitors typed, never their choices.
   const answers = (short = String) => {
     const values = new FormData(form), typed = (name) => short(String(values.get(name)).trim()) || 'Not specified';
@@ -147,14 +149,15 @@ const form=document.querySelector('#inquiry-form');
   const send = document.querySelector('#confirm-inquiry');
   const edit = document.querySelector('#edit-inquiry');
   const status = document.querySelector('#delivery-status');
-  const endpoint = form.dataset.formspreeEndpoint.trim();
-  const configured = /^https:\/\/formspree\.io\/f\/[a-zA-Z0-9]+$/.test(endpoint);
+  // Set by the build on Vercel once the mailbox and the photo storage are connected (scripts/build_site.mjs).
+  const endpoint = form.dataset.inquiryEndpoint;
+  const configured = endpoint === '/api/inquiry';
   if (configured) {
-    document.querySelector('.preview-note p').textContent = 'Tell me about your space. Your inquiry will be sent to Heather through Formspree.';
-    document.querySelector('#review-note').textContent = 'Please check your details before sending. Your inquiry will go to Heather through Formspree.';
+    document.querySelector('.preview-note p').textContent = 'When you send the form, it comes straight to my inbox. You can also email me directly.';
+    document.querySelector('#review-note').textContent = 'Please check your details. When you send your inquiry, it comes straight to my inbox.';
     send.firstChild.data = 'Send inquiry ';
   }
-  // Until a form service is connected, the visitor's own email app carries the inquiry. Some apps refuse links over about 2,000 characters.
+  // Until direct sending is connected, the visitor's own email app carries the inquiry. Some apps refuse links over about 2,000 characters.
   // The longest answers are shortened first, so a short note always stays whole.
   function emailDraft() {
     let room = 1900, shortened = false;
@@ -171,6 +174,15 @@ const form=document.querySelector('#inquiry-form');
     let href = link();
     while (href.length > 1900 && room > 50) { room -= 25; href = link(); }
     return { href, shortened };
+  }
+  // Used only when nothing can have reached Heather, so the page never leaves that open without reason.
+  class Unsent extends Error {}
+  const named = (list) => `${list.map((photo) => `“${photo.file.name}”`).join(', ')} ${list.length === 1 ? 'is' : 'are'}`;
+  async function post(to, body, type, patience) {
+    const response = await fetch(to, { method: 'POST', body, headers: { 'Content-Type': type, Accept: 'application/json' }, signal: AbortSignal.timeout(patience) });
+    const result = await response.json();
+    if (response.ok && result.ok === true) return result;
+    throw Object.assign(result.sent === false ? new Unsent() : new Error('Delivery not confirmed'), { status: response.status });
   }
   let sending = false;
   send.addEventListener('click', async () => {
@@ -190,18 +202,29 @@ const form=document.querySelector('#inquiry-form');
     }
     sending = true; send.disabled = true; edit.disabled = true; review.setAttribute('aria-busy', 'true');
     status.textContent = 'Sending your inquiry…';
-    const controller = new AbortController();
-    const deadline = setTimeout(() => controller.abort(), photos.length ? 45000 : 20000);
     try {
-      const response = await fetch(endpoint, {method: 'POST', body: await payload(), headers: {'Accept': 'application/json'}, signal: controller.signal});
-      const result = await response.json();
-      if (!response.ok || result.ok !== true) throw new Error('Delivery not confirmed');
+      await Promise.all(photos.map((photo) => photo.ready));
+      const tooLarge = photos.filter((photo) => photo.file.size > 4_000_000);
+      if (tooLarge.length) throw new Unsent(`${named(tooLarge)} too large to send. Please remove ${tooLarge.length === 1 ? 'it' : 'them'} here and email ${tooLarge.length === 1 ? 'it' : 'them'} to me instead.`);
+      if (photos.reduce((total, photo) => total + photo.file.size, 0) > 18_000_000) throw new Unsent('Together these photos are too large for one email. Please remove a few and send those to me by email.');
+      const sentPhotos = [];
+      for (const [i, photo] of photos.entries()) {
+        status.textContent = `Sending photo ${i + 1} of ${photos.length}…`;
+        const { photo: stored } = await post('/api/photo', photo.file, 'application/octet-stream', 90000).catch((e) => {
+          throw new Unsent(e.status === 415 ? `“${photo.file.name}” is not a photo I can receive. Please remove it here and email it to me instead.` : '');
+        });
+        sentPhotos.push({ photo: stored, name: photo.file.name });
+      }
+      status.textContent = 'Sending your inquiry…';
+      await post(endpoint, message(sentPhotos), 'application/json', 75000);
       review.hidden = true; showPanel(confirmation);
     } catch (e) {
-      status.textContent = 'We could not confirm delivery. Your details are still here. Please email Heather, or check before trying again to avoid a duplicate inquiry.';
+      status.textContent = e instanceof Unsent
+        ? `Your inquiry was not sent, and your details are still here. ${e.message || 'Please try again in a moment, or write to heather@kingchingaya.com.'}`
+        : 'I could not confirm that your inquiry arrived. Your details are still here. Please write to heather@kingchingaya.com so it does not get lost.';
       status.focus();
     } finally {
-      clearTimeout(deadline); sending = false; send.disabled = false; edit.disabled = false; review.removeAttribute('aria-busy');
+      sending = false; send.disabled = false; edit.disabled = false; review.removeAttribute('aria-busy');
     }
   });
   document.querySelector('#start-over').addEventListener('click', () => { form.reset(); clearPhotos(); syncRooms(); clearInvalid(); confirmation.hidden = true; fields.hidden = false; form.querySelector('[name="projectType"]').focus(); });

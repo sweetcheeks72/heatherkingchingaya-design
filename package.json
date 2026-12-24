@@ -1,0 +1,14 @@
+{
+  "name": "king-chingaya-design",
+  "private": true,
+  "description": "Only the inquiry form's sending service uses these packages. The pages themselves have no dependencies.",
+  "engines": { "node": "24.x" },
+  "scripts": {
+    "build": "node scripts/build_site.mjs",
+    "test:inquiry": "node --test tests/inquiry_api.test.mjs"
+  },
+  "dependencies": {
+    "@vercel/blob": "3.0.1",
+    "nodemailer": "11.1.0"
+  }
+}

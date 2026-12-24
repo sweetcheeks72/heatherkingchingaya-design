@@ -5,3 +5,9 @@ __pycache__/
 # Throwaway browser profiles from local verification runs
 verification/edge-profile-*/
 
+
+# Site build, packages and Vercel settings
+node_modules/
+public/
+.vercel/
+.env*

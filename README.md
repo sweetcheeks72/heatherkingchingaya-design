@@ -6,8 +6,8 @@ The homepage opens on the café photograph with the studio name cut out of it; t
 in Working Together and the house model with its two people is in Services. Where the older sections below describe another heading, colour, menu, layout, footer or image
 size, this section wins.
 
-- **Inquiry form.** Services, spaces, budget, timing and up to ten photos (made smaller in the browser). Until a Formspree
-  address is set in `data-formspree-endpoint`, it opens an email to Heather with the answers; photos also need a paid Formspree plan (10 files, 25 MB each, 30 seconds).
+- **Inquiry form.** Services, spaces, budget, timing and up to ten photos (made smaller in the browser). Sending is
+  described under "Inquiry sending" below. Where it is not connected, the form opens an email to Heather with the answers.
 - **Palette.** Dry Sage `#A9B18F`, Stone Brown `#5C574F`, Ivory `#FBFFF1`, Powder Blue `#B4C5E4`, Graphite `#3C3744`, set
   once in `:root` of `styles.css`. `scripts/recolor_logo.py` makes the logo in these colours from the untouched original.
 - **Layout.** The menu is always displayed (two rows on phones, no logo, no drop-down). Photographs are plain rectangles; only the
@@ -20,10 +20,34 @@ size, this section wins.
 - **Walking people.** Only each person's seated pose loads with the page. `app.js` requests the walking frames once the
   page has loaded, and never under reduced motion or data saving. If they arrive while the couple is already in view, the
   couple stays seated and the walk plays the next time the scene comes into view.
-- **Inquiry messages** appear inside the field they are about and are scrolled into view. Delivery is still not connected:
-  `data-formspree-endpoint` in `start-a-project.html` is empty, and the page says so.
+- **Inquiry messages** appear inside the field they are about and are scrolled into view. The page only says an inquiry
+  arrived after the mail server accepted it.
 - **Cache versions.** After editing `styles.css`, `app.js` or `inquiry.js`, update its `?v=` (first 12 characters of its
   SHA-256) in both pages; `tests/test_site.py` names the expected value.
+
+### Inquiry sending
+
+Built and tested locally on 24 December 2026; **not yet live, and no real email has been sent.** The browser makes photos
+smaller and sends them one at a time to `api/photo.mjs`, which keeps each in private Vercel Blob storage. `api/inquiry.mjs`
+then sends one email to heather@kingchingaya.com through Gmail with Nodemailer, photos attached and the visitor as the reply
+address, and deletes the stored copies. The storage deletes anything forgotten after a day. The recipient is fixed in
+`server/inquiry.mjs`. Limits: 10 photos, 4 MB each after shrinking, 18 MB together.
+
+`scripts/build_site.mjs` copies only the files the pages use to `public/` and switches direct sending on when the project has
+all of these settings; otherwise the form keeps opening the visitor's own email:
+
+| Setting on Vercel | What it is |
+| --- | --- |
+| `GMAIL_USER` | The Gmail or Google Workspace address that sends the messages |
+| `GMAIL_APP_PASSWORD` | An app password for that account (needs 2-Step Verification). Never put it in this repository or a chat |
+| `BLOB_STORE_ID` or `BLOB_READ_WRITE_TOKEN` | Added by Vercel when a **private** Blob store is connected to the project |
+
+Changing a setting needs a new deployment. Before opening the form to the public, add a firewall rate limit for `/api/` in the
+project (the limit in the code only covers one running copy) and send yourself a real inquiry with photos. Vercel's free plan
+is for non-commercial use. Dependabot proposes package updates once `.github/dependabot.yml` is on the default branch.
+
+`npm ci`, then `npm run test:inquiry` and `node tests/inquiry_delivery_probe.mjs` run the real code against local stand-ins for
+Gmail and the storage. Passing them is not evidence that an email reached a real inbox.
 
 Checks, with `python3 scripts/preview_server.py --port 4184` running and `PLAYWRIGHT_MODULE` set to an installed
 Playwright `index.mjs` if it is not found on its own: `python3 tests/test_site.py`, `python3 tests/test_latest_layout.py`,
@@ -31,7 +55,7 @@ Playwright `index.mjs` if it is not found on its own: `python3 tests/test_site.p
 `latest_feedback_probe` and `inquiry_delivery_probe`. `docs/design/check.py` compares the site with the approved drawings
 and needs the local registry `.git/design-current.json`; the café layout is newer than the last drawing in this repository.
 
-A dependency-free HTML/CSS/JavaScript website, updated from Heather’s supplied PDF
+An HTML/CSS/JavaScript website whose pages have no dependencies, updated from Heather’s supplied PDF
 and subsequent feedback. The visual direction is **Feedback 1** (`Feedback 1.pdf`, 3 October 2026),
 which supersedes Feedback 3 and Feedback 2 by explicit user confirmation. It is
 recorded, with the earlier rounds, in [`docs/approved-brief.md`](docs/approved-brief.md).
@@ -42,8 +66,8 @@ image/text sections carry the site. The 2:1 hero preserves the original model an
 subtle tree distortion and original water texture across the full L-shaped pool.
 
 Ten image-only gallery frames glide continuously: three across on desktop, two on tablet,
-and a swipe preview on phones. Hover, keyboard focus, a modal, hidden/offscreen state,
-reduced motion, or the footer motion preference pauses animation. The full-image viewer
+and a swipe preview on phones. Hover, keyboard focus, a modal, a hidden or offscreen gallery
+or reduced motion pauses animation. The owner had the footer motion button removed on 24 December 2026. The full-image viewer
 retains keyboard navigation and uncropped images. Film-style images are AI-edited derivatives
 of supplied renders, not claims of completed-project photography; provenance is in
 `assets/film/provenance.json`. The later warmth and bedroom-crop refinements are recorded
@@ -216,7 +240,7 @@ from executing an incompatible cached entrance controller.
   spaces. The kitchen island seats three stools; the plan workflow maintains the aisle and clearance measurements.
   Dimensional flexibility confirmed by the user resolves prior measurement blockers.
 - **Inquiry delivery (supersedes local-preview-only behavior).** The separate page reviews
-  name, email, optional phone, project type and details. Formspree is approved but unconfigured.
+  name, email, optional phone, project type and details. (Superseded on 24 December 2026: see "Inquiry sending".)
   Until activation, it refuses to claim delivery and retains a direct email fallback.
 
 
@@ -313,19 +337,7 @@ checks (`verification/feedback-2/`).
 
 ## Inquiry and content status
 
-Formspree is the selected service. The account owner must create a form, verify
-`heather@kingchingaya.com` as recipient, and provide its public `https://formspree.io/f/…`
-endpoint. No API key belongs in the site. Set `data-formspree-endpoint` in the owning
-inquiry drawing and carry it to `start-a-project.html`; keep both identical. The current
-empty endpoint deliberately blocks sends with an honest message. Once configured, submission
-uses POST only after review, handles offline/error states, retains inputs on failure, prevents
-double clicks, and shows success only after a successful JSON response with `ok: true`.
-Before launch, verify a real inquiry arrives in Heather’s inbox and configure the production
-origin in Formspree. Account activation, real delivery, and public hosting remain unverified.
-
-`tests/inquiry_delivery_probe.mjs` injects service responses to test transport/error handling;
-its success is mechanism evidence only, never evidence of an email received. The main browser
-gate uses the real local site without mocked network responses.
+See "Inquiry sending" at the top. Real delivery and public hosting remain unverified.
 
 Gallery descriptions are accessible alt text. The floor plan is
 a dimensioned architectural concept drawn from a feet-based model; no code compliance or

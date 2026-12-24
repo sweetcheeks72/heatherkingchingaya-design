@@ -545,7 +545,9 @@ async function footerChecks(page, label) {
   check(f.colours.every(c=>c==='rgb(251, 255, 241)'), `${label}: footer mark is ivory on the dark brand background`, f.colours);
   check(f.innerBottom <= f.wrapTop + 1, `${label}: contact/nav block sits above the mark`, { innerBottom: f.innerBottom, wrapTop: f.wrapTop });
   const hidden = f.items.filter((i) => !i.inViewportX || !i.insideFooter || !i.aboveMark || i.notOverlapped === false);
-  check(f.items.length === 5 && !hidden.length, `${label}: footer monogram, contacts and motion preference fully visible and unobstructed`, hidden.length ? hidden : f.items.length);
+  const contacts = await page.locator('#site-footer .socials>a').evaluateAll((links) => links.map((a) => getComputedStyle(a).textDecorationLine));
+  check(contacts.length === 3 && contacts.every((line) => line === 'none') && !(await page.locator('#site-footer button').count()), `${label}: footer links have no underline and there is no motion button`, contacts);
+  check(f.items.length === 4 && !hidden.length, `${label}: footer monogram and contacts fully visible and unobstructed`, hidden.length ? hidden : f.items.length);
   await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
   await shot(page, `footer-viewport-${label}`);
   await shot(page, `footer-${label}`, page.locator('#site-footer'));

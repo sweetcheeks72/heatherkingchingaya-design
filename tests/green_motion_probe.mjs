@@ -33,7 +33,7 @@ try{
   record(`${width}: removed top location and hero captions`,await p.locator('.site-header .header-location,.kc-photo-hero figcaption').count()===0);
   record(`${width}: obsolete model labels removed`,!/architecture in miniature|architectural model/i.test(await p.locator('main').innerText()));
   const hero=await p.locator('.kc-cafe-stage').boundingBox();record(`${width}: café heading keeps its approved crop`,Math.abs(hero.width/hero.height-(width>650?1.82:1.13))<.01,hero);
-  record(`${width}: reduced motion disables water and carousel`,await p.locator('#kc-motion-setting').isDisabled());
+  record(`${width}: reduced motion disables water and carousel`,await p.evaluate(()=>new Promise(r=>{const s=()=>document.querySelector('#kc-gallery-track').scrollLeft+document.querySelector('#kc-water-wind feDisplacementMap').getAttribute('scale'),a=s();setTimeout(()=>r(a===s()),300)})));
   const frames=await p.locator('.kc-gallery-track > :not([data-clone]) .study-image').evaluateAll(es=>es.map(e=>({w:e.offsetWidth,h:e.offsetHeight,fit:getComputedStyle(e.querySelector('img')).objectFit})));
   record(`${width}: all ten previews have equal frames and fill them`,frames.length===10&&frames.every(e=>Math.abs(e.w-frames[0].w)<1&&Math.abs(e.h-frames[0].h)<1&&e.fit==='cover'),frames);
   const frame=p.locator('#services .kc-hero-art');
@@ -80,10 +80,9 @@ try{
  await p.locator('#projects').scrollIntoViewIfNeeded();await p.mouse.move(1,1);
  const start=await measure();await p.waitForFunction(x=>document.querySelector('#kc-gallery-track').scrollLeft>x+12,start,{timeout:3000});
  record('Gallery glides automatically on the real clock',true);
- await p.locator('#kc-motion-setting').click();await p.locator('#projects').scrollIntoViewIfNeeded();
- await noAdvance(p,await measure(),800);
- record('Shared preference pauses all motion',await p.locator('html').evaluate(e=>e.classList.contains('kc-motion-off')));
- await p.locator('#kc-motion-setting').click();await p.locator('#projects').scrollIntoViewIfNeeded();await p.mouse.move(1,1);
+ record('No motion button',await p.getByRole('button',{name:/motion/i}).count()===0);
+ await p.locator('#kc-gallery-track').hover();await noAdvance(p,await measure(),800);
+ record('Gallery waits under the mouse',true);await p.mouse.move(1,1);
  await p.locator('#kc-gallery-track').evaluate(t=>t.scrollLeft=t.children[10].offsetLeft-t.firstElementChild.offsetLeft-5);
  await p.waitForFunction(()=>document.querySelector('#kc-gallery-track').scrollLeft<20,null,{timeout:3000});
  record('Gallery wraps continuously at the duplicate seam',true);
@@ -94,7 +93,7 @@ try{
  await p.locator('[data-lightbox]').first().focus();await noAdvance(p,await measure(),800);
  record('Keyboard focus holds gallery still',true);
  await p.keyboard.press('Enter');record('Keyboard opens image viewer',await p.locator('#study-viewer').isVisible());await p.keyboard.press('Escape');
- await p.emulateMedia({reducedMotion:'reduce'});await p.waitForFunction(()=>document.querySelector('#kc-motion-setting').disabled);record('Live reduced-motion setting disables all automatic effects',await p.locator('#kc-motion-setting').isDisabled());
+ await p.emulateMedia({reducedMotion:'reduce'});await p.locator('body').evaluate(()=>document.activeElement.blur());await p.mouse.move(1,1);await noAdvance(p,await measure(),800);record('Live reduced-motion setting stops the gallery',true);
  const before=await water.getAttribute('scale');await showModel();
  await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
  record('Reduced motion freezes water',before===await water.getAttribute('scale'));
