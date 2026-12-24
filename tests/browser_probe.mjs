@@ -823,7 +823,7 @@ async function keyboardNavigation(context, label) {
   // The page answers the skip link once more on hashchange; let that finish before moving the focus on.
   await page.evaluate(()=>new Promise((done)=>requestAnimationFrame(()=>setTimeout(done,100))));
   check(await page.evaluate(()=>document.activeElement.id==='main'),`${label}: skip link focuses main`);
-  for(const name of ['Home','Philosophy','Gallery','About',/^(Working together|Process)$/,'Services','Start a project']) {
+  for(const name of ['Home','Philosophy','Gallery','About',/^(Working together|Process)$/,'Services',/^(Get in touch|Contact)/]) {
     await page.locator('.site-header').getByRole('link',{name}).focus();
     check(await page.evaluate(()=>{const r=document.activeElement.getBoundingClientRect();return !!document.activeElement.closest('.site-header')&&r.width>0&&r.left>=0&&r.right<=innerWidth}),`${label}: ${name} can be focused in the header`);
   }
@@ -1001,7 +1001,7 @@ async function lightboxChecks(page, label, exhaustiveKeyboard) {
 }
 
 async function inquiryChecks(context) {
-  const page = await openPage(context); await page.getByRole('link',{name:'Start a project',exact:false}).last().click(); await page.waitForURL('**/start-a-project.html');
+  const page = await openPage(context); await page.getByRole('link',{name:'Get in touch',exact:false}).last().click(); await page.waitForURL('**/start-a-project.html');
   const before = report.requests.length;
   check(await page.evaluate(() => !document.querySelector('#entrance')), 'inquiry: deep link bypasses the entrance');
   const text = await page.evaluate(() => document.body.innerText + document.body.textContent);

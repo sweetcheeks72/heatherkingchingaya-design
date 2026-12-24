@@ -84,7 +84,7 @@ in the owning drawing. Kind Words from Clients was removed for now on 23 Decembe
 
 About Heather has two paragraphs. Working Together keeps its image fixed. Services are
 Room Refresh, Renovations, New Builds, Commercial Interiors, Decor + Styling,
-and Hourly Consultation. The owner had all prices removed on 24 December 2026. Start a project opens `start-a-project.html`.
+and Hourly Consultation. The owner had all prices removed on 24 December 2026. Get in touch (Contact in the phone menu) opens `start-a-project.html`.
 
 The design registry is `.git/design-current.json`; `docs/design/rulings.json` records the owner’s
 approval and later direct asset/color instructions. `python3 docs/design/check.py` verifies shared

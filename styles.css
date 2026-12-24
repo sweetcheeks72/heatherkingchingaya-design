@@ -271,6 +271,10 @@ body.kc-film .accordion .row-title { font:700 clamp(19px,1.45vw,25px)/1.25 Lato,
   .kc-film .site-nav a:last-child { margin-left:0; border-bottom:0 }
   .kc-film .site-nav a:focus-visible { outline-offset:-3px }
 }
+/* The longer "Contact" needs a hair more room on the smallest phones. */
+@media(max-width:340px){
+  .kc-film .site-nav a { letter-spacing:-.01em }
+}
 @media(max-width:650px){
   .kc-cafe-stage { aspect-ratio:1.13 }
   .kc-cafe-stage img { object-position:31% center }

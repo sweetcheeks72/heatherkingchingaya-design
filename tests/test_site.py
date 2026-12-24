@@ -519,7 +519,7 @@ def main() -> int:
     nav_hrefs = [a.attrs.get("href") for a in nav_links]
     check(nav_hrefs == ["#top", "#philosophy", "#projects", "#about", "#process", "#services", "start-a-project.html"], f"Primary navigation changed: {nav_hrefs}")
     nav_text = [" ".join(a.text().replace("↗", "").split()) for a in nav_links]
-    check(nav_text == ["Home", "Philosophy", "Gallery", "About", "Working togetherProcess", "Services", "Start a project"], f"Navigation labels changed (phones show Process and Start): {nav_text}")
+    check(nav_text == ["Home", "Philosophy", "Gallery", "About", "Working togetherProcess", "Services", "Get in touchContact"], f"Navigation labels changed (phones show Process and Contact): {nav_text}")
     check(re.search(r"<nav.*?</nav>", INQUIRY, re.S).group().replace("index.html#", "#") == re.search(r"<nav.*?</nav>", HTML, re.S).group(), "Both pages have the same menu.")
     check(all(re.search(r'<body [^>]*id="top"', page) or 'id="top"' not in page for page in (HTML, INQUIRY)), "Home goes to the page itself: the sticky header is never out of view, so a link to it goes nowhere.")
     about = re.search(r'<section class="about.*?</section>', HTML, re.S).group()
