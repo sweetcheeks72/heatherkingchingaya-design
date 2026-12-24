@@ -119,14 +119,14 @@ body.kc-film h1,body.kc-film h2,body.kc-film h3,body.kc-film .section-title,body
 /* 8 November, 9:59 PM refinements: shared footer and image framing. */
 .kc-film .kc-editorial-footer .socials{grid-template-columns:1fr;justify-content:start;gap:8px;max-width:360px}
 .kc-film .kc-editorial-footer .footer-top{grid-template-columns:88px minmax(0,360px);justify-content:start;gap:32px;align-items:center}
-.kc-film .kc-editorial-footer .socials>a,.kc-film .kc-editorial-footer .socials>span{font-size:14px;line-height:1.5;min-height:24px}
+.kc-film .kc-editorial-footer .socials>a{font-size:14px;line-height:1.5}
 .kc-film .kc-editorial-footer .socials b{font-weight:400}
 .kc-film .kc-editorial-footer .footer-mark{padding:0;margin-top:16px;line-height:0}
 .kc-film .kc-editorial-footer .footer-mark-text{font-size:inherit;line-height:0}
 .kc-film .kc-footer-full-name{width:100%;height:auto;display:block;fill:var(--ivory);font-family:Radlush,Arial,sans-serif;font-weight:700}
 .kc-film .study-4 .study-image>img{object-position:52% 62%}
 .kc-film .study-noel .study-image>img{object-position:55% 65%}
-@media(max-width:650px){.kc-film .kc-editorial-footer .footer-top{grid-template-columns:60px minmax(0,1fr);gap:18px}.kc-film .kc-editorial-footer .kc-footer-logo{width:60px;height:60px}.kc-film .kc-editorial-footer .socials>a,.kc-film .kc-editorial-footer .socials>span{font-size:12px}.kc-film .kc-editorial-footer .footer-bottom{gap:12px;margin-top:14px}}
+@media(max-width:650px){.kc-film .kc-editorial-footer .footer-top{grid-template-columns:60px minmax(0,1fr);gap:18px}.kc-film .kc-editorial-footer .kc-footer-logo{width:60px;height:60px}.kc-film .kc-editorial-footer .socials>a{font-size:12px}.kc-film .kc-editorial-footer .footer-bottom{gap:12px;margin-top:14px}}
 .kc-film .kc-editorial-footer .socials>a{min-height:44px;display:flex;align-items:center}
 
 /* Café and portrait. Keep the window and the edges of the tables in view. */
@@ -233,8 +233,7 @@ body.kc-film .accordion .row-title { font:700 clamp(19px,1.45vw,25px)/1.25 Lato,
 .kc-film footer .footer-wordmark { align-self:center }
 .kc-film footer.kc-editorial-footer .kc-footer-logo { width:66px; height:66px }
 .kc-film footer.kc-editorial-footer .socials { gap:1px; max-width:none; align-content:center }
-.kc-film footer.kc-editorial-footer .socials>span { font-size:13px; min-height:20px }
-.kc-film footer.kc-editorial-footer .socials>a { gap:10px; width:max-content; max-width:100%; margin-block:-5px -3px }
+.kc-film footer.kc-editorial-footer .socials>a { gap:10px; width:max-content; max-width:100%; margin-block:-2px }
 .kc-film footer .kc-motion-setting { display:inline-flex; align-items:center; gap:9px; border:0; padding-inline:0 }
 .kc-motion-setting::before { content:""; width:8px; height:11px; border-inline:2px solid; box-sizing:border-box }
 .kc-motion-setting[aria-pressed=true]::before { border:6px solid transparent; border-left:9px solid currentColor; width:0; height:0 }
@@ -284,7 +283,6 @@ body.kc-film .accordion .row-title { font:700 clamp(19px,1.45vw,25px)/1.25 Lato,
   .kc-film .kc-inquiry-cta h2 br { display:none }
   .kc-film footer.kc-editorial-footer .footer-top { grid-template-columns:auto minmax(0,1fr); gap:14px }
   .kc-film footer.kc-editorial-footer .kc-footer-logo { width:49px; height:49px }
-  .kc-film footer.kc-editorial-footer .socials>span { font-size:12px }
   .kc-film footer.kc-editorial-footer .socials>a { font-size:clamp(12px,3.3vw,14px); gap:5px }
   .kc-film footer .kc-motion-setting { grid-column:2; justify-self:start; margin-top:-15px }
   .kc-film footer.kc-editorial-footer .footer-mark { margin-top:0 }

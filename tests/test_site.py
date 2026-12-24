@@ -138,6 +138,7 @@ EXPECTED_GALLERY = ['assets/film/rose-dining.png', 'assets/film/restaurant-booth
 # The site shows lightweight copies (scripts/pack_web_images.py); the approved film masters stay unmodified.
 DISPLAYED_GALLERY = [re.sub(r"^assets/film/(.+)\.png$", r"assets/web/film/\1.webp", path) for path in EXPECTED_GALLERY]
 MASTER_OF = dict(zip(DISPLAYED_GALLERY, EXPECTED_GALLERY))
+SOCIAL_LINKS = ("https://www.instagram.com/king_chingaya_design/", "https://substack.com/@heatherkingchingaya")  # links requested by the owner
 PROJECT_MANIFEST = json.loads((ROOT / "assets/projects/manifest.json").read_text())
 
 
@@ -479,6 +480,10 @@ def main() -> int:
     lower_html = HTML.lower()
     # Inline SVG roots legitimately carry the SVG namespace URI; that is not a network reference.
     html_no_ns = re.sub(r"\sxmlns(?::\w+)?=\"http://www\.w3\.org/[^\"]*\"", "", HTML)
+    for link in SOCIAL_LINKS:
+        for page in (HTML, INQUIRY):
+            check(page.count(f'<a href="{link}" target="_blank" rel="noopener">') == 1, f"The footer links to {link}.")
+        html_no_ns = html_no_ns.replace(f'href="{link}"', "")
 
     # ---- Semantic structure and navigation ----
     for asset in ("app.js", "styles.css"):
@@ -499,14 +504,14 @@ def main() -> int:
     check(required_ids <= parser.ids, f"Missing required landmarks: {sorted(required_ids - parser.ids)}")
     for href in parser.links:
         check(bool(href), "Every link needs a destination.")
-        check(not re.match(r"(?:https?:)?//", href), f"External destination is not cleared: {href}")
+        check(href in SOCIAL_LINKS or not re.match(r"(?:https?:)?//", href), f"External destination is not cleared: {href}")
         if href.startswith("#"):
             check(href[1:] in parser.ids, f"Broken internal link: {href}")
         elif ":" not in href:
             check((ROOT / href.split("#", 1)[0]).is_file(), f"Relative link points to a missing file: {href}")
     for href in parser.links:
         if ":" in href:
-            check(href == "mailto:heather@kingchingaya.com", f"Only the supplied mailto may leave the page: {href}")
+            check(href == "mailto:heather@kingchingaya.com" or href in SOCIAL_LINKS, f"Only the supplied mailto and social pages may leave the page: {href}")
 
     nav = doc.find("nav")
     check(nav is not None and nav.attrs.get("aria-label") == "Primary navigation", "Primary navigation must remain labelled.")
@@ -1031,7 +1036,7 @@ def main() -> int:
             check(secs and secs[0] * iterations + (secs[1] if len(secs) > 1 else 0) <= (8.8 if "scene-frames" in shorthand else MAX_REVEAL_SECONDS),
                   f"Animation must end within {MAX_REVEAL_SECONDS}s (duration x iterations + delay): {head} {{animation:{shorthand}}}")
     # ---- No external resources ----
-    check(not re.search(r"https?://", html_no_ns), "HTML must not reference external URLs (mailto only).")
+    check(not re.search(r"https?://", html_no_ns), "HTML must not reference external URLs (only mailto and the two social pages).")
     check(not re.search(r"https?://", CSS), "CSS must not reference external URLs.")
     check(not re.search(r"url\(\s*['\"]?(?:https?:)?//", CSS), "CSS must not load protocol-relative resources.")
     for match in re.findall(r"url\(\s*['\"]?([^'\")]+)", CSS):

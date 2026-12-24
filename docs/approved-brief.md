@@ -19,6 +19,9 @@ Follow-up, the same day: “wonder” uses the same font as the rest of its sent
 and selections with you and your team, answer questions, and help keep the details true to the design.” The Live step has no
 “What to expect” line.
 
+24 December: the Instagram and Substack names in the footer link to the owner's pages. These two are the only outside links.
+The form tool must be open source, well reviewed and well maintained, and run on Vercel; no tool has been connected yet.
+
 ## Earlier ruling — owner's second list, 23 December 2026
 
 These supersede anything below where they differ.
