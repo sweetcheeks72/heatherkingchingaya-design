@@ -63,13 +63,22 @@ try {
       ok(!strangers.length, `the page contacted ${strangers}`);
       await page.getByRole('button', { name: 'Start over' }).click();
       ok(await page.getByLabel('Name (required)', { exact: true }).inputValue() === '' && await page.locator('.photo-list li').count() === 0, 'cleared');
+      await page.getByLabel('Residential', { exact: true }).check(); await page.fill('#name', 'Second'); await page.fill('#email', 'second@example.org'); await review(page);
+      ok(!(await page.locator('#delivery-status').isVisible()), 'a second inquiry does not start with an old message');
       await context.close();
     })(),
     // Ten photos.
     (async () => {
       const { box, context, page } = await open(), one = Buffer.from(await noise(page, 700, 700), 'base64');
       await page.setInputFiles('#photos', Array.from({ length: 10 }, (_, i) => ({ name: `p${i}.png`, mimeType: 'image/png', buffer: one })));
-      await review(page); await send(page); await page.locator('#confirmation-panel').waitFor({ state: 'visible' });
+      await review(page);
+      // The keyboard keeps its place and nothing holds back the progress messages.
+      await page.route('**/api/photo', async (route) => { await new Promise((next) => setTimeout(next, 100)); await route.continue(); });
+      await page.locator('#confirm-inquiry').focus(); await page.keyboard.press('Enter');
+      await page.waitForFunction(() => /photo 2 of 10/.test(document.querySelector('#delivery-status').textContent));
+      ok(await page.evaluate(() => document.activeElement.id === 'confirm-inquiry' && !document.querySelector('[aria-busy]')), 'focus stays and progress is announced');
+      await page.keyboard.press('Enter'); await page.locator('#edit-inquiry').click({ force: true }); ok(await page.locator('#review-panel').isVisible(), 'editing waits until sending ends');
+      await page.locator('#confirmation-panel').waitFor({ state: 'visible' }); ok(box.letters.length === 1, 'one email');
       ok((await readLetter(box.letters[0].raw)).files.length === 10, 'ten attached'); await context.close();
     })(),
     // The mailbox refuses, then works: honest message, nothing lost, one email in the end.
@@ -90,6 +99,10 @@ try {
       await page.setInputFiles('#photos', { name: 'IMG_9.HEIC', mimeType: 'image/heic', buffer: Buffer.alloc(4_100_000, 7) });
       await review(page); await send(page); await outcome(page, /was not sent.*“IMG_9\.HEIC” is too large to send/);
       await page.getByRole('button', { name: 'Edit details' }).click(); await page.getByRole('button', { name: 'Remove photo IMG_9.HEIC' }).click();
+      await page.setViewportSize({ width: 320, height: 700 }); const long = '472345678_1234567890123456_1234567890123456789_n', fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+      await page.setInputFiles('#photos', [{ name: `${long}.mp4`, mimeType: 'video/mp4', buffer: Buffer.from('x') }, { name: `${long}.heic`, mimeType: 'image/heic', buffer: Buffer.alloc(4_100_000, 7) }]);
+      ok(await fits(), 'a long file name fits a small phone'); await review(page); await send(page); await page.waitForFunction((name) => document.querySelector('#delivery-status').textContent.includes(name), long); ok(await fits(), 'and so does the message about it');
+      await page.getByRole('button', { name: 'Edit details' }).click(); await page.getByRole('button', { name: `Remove photo ${long}.heic` }).click();
       await page.setInputFiles('#photos', { name: 'drawing.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg/>') });
       await review(page); await send(page); await page.waitForFunction(() => /drawing/.test(document.querySelector('#delivery-status').textContent)); await outcome(page, /“drawing\.svg” is not a photo I can receive/);
       ok(!box.letters.length, 'nothing sent'); await context.close();

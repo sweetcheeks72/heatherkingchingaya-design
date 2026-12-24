@@ -285,6 +285,8 @@ body.kc-film .accordion .row-title { font:700 clamp(19px,1.45vw,25px)/1.25 Lato,
 
 /* Automatic form fillers complete this; people never meet it. */
 .kc-trap{display:none}
+#delivery-status,#photos-status{overflow-wrap:anywhere}
+.review-panel button[aria-disabled]{opacity:.55;cursor:default}
 
 /* The inquiry message appears inside the field or question it is about. */
 .field .form-error,fieldset fieldset .form-error{margin:12px 0 0}

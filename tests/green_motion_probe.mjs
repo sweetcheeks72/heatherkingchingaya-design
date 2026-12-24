@@ -17,6 +17,10 @@ async function pageAt(width,reducedMotion='reduce'){
  p.on('requestfailed',r=>result.errors.push(r.url()+': '+r.failure()?.errorText));
  await p.goto(url);await p.evaluate(()=>document.fonts.ready);return p;
 }
+// Each effect runs only while it is on screen, so each is brought there first.
+async function moves(p){return p.evaluate(async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms)),track=document.querySelector('#kc-gallery-track'),water=document.querySelector('#kc-water-wind feDisplacementMap');
+ track.scrollIntoView({block:'center',behavior:'instant'});await wait(150);let a=track.scrollLeft;await wait(300);let moved=track.scrollLeft!==a;
+ document.querySelector('.kc-breeze').scrollIntoView({block:'center',behavior:'instant'});await wait(150);a=water.getAttribute('scale');await wait(300);moved=moved||water.getAttribute('scale')!==a;scrollTo({top:0,behavior:'instant'});return moved})}
 async function noAdvance(p,start,duration=4700){
  // Real elapsed interval beyond one rotation, without mocked clocks or timers.
  let advanced=false;try{await p.waitForFunction(x=>Math.abs(document.querySelector('#kc-gallery-track').scrollLeft-x)>3,start,{timeout:duration});advanced=true}catch(e){if(e.name!=='TimeoutError')throw e}
@@ -33,7 +37,7 @@ try{
   record(`${width}: removed top location and hero captions`,await p.locator('.site-header .header-location,.kc-photo-hero figcaption').count()===0);
   record(`${width}: obsolete model labels removed`,!/architecture in miniature|architectural model/i.test(await p.locator('main').innerText()));
   const hero=await p.locator('.kc-cafe-stage').boundingBox();record(`${width}: café heading keeps its approved crop`,Math.abs(hero.width/hero.height-(width>650?1.82:1.13))<.01,hero);
-  record(`${width}: reduced motion disables water and carousel`,await p.evaluate(()=>new Promise(r=>{const s=()=>document.querySelector('#kc-gallery-track').scrollLeft+document.querySelector('#kc-water-wind feDisplacementMap').getAttribute('scale'),a=s();setTimeout(()=>r(a===s()),300)})));
+  record(`${width}: reduced motion disables water and carousel`,!await moves(p));
   const frames=await p.locator('.kc-gallery-track > :not([data-clone]) .study-image').evaluateAll(es=>es.map(e=>({w:e.offsetWidth,h:e.offsetHeight,fit:getComputedStyle(e.querySelector('img')).objectFit})));
   record(`${width}: all ten previews have equal frames and fill them`,frames.length===10&&frames.every(e=>Math.abs(e.w-frames[0].w)<1&&Math.abs(e.h-frames[0].h)<1&&e.fit==='cover'),frames);
   const frame=p.locator('#services .kc-hero-art');
@@ -56,6 +60,7 @@ try{
   await p.close();
  }
  const p=await pageAt(1440,'no-preference');
+ record('The same measurement sees motion when it is allowed',await moves(p));
  const leaf=p.locator('#kc-leaf-wind feDisplacementMap'),water=p.locator('#kc-water-wind feDisplacementMap');
  // The breeze and water run only while the model, now in Working Together, is on screen.
  const showModel=()=>p.locator('.kc-hero-art').evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}));await showModel();

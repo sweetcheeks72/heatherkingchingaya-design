@@ -73,7 +73,7 @@ const handle = (step, work) => async (request) => {
   }
 };
 
-/** store: { save(name, bytes, type), read(name) -> Buffer|null, remove(names) } */
+/** store: { save(name, bytes, type), read(name, abortSignal) -> Buffer|null, remove(names) } */
 export function photoHandler({ store, limit = limiter(60, 10) }) {
   return handle('photo', async (request) => {
     sameSite(request);
@@ -145,10 +145,11 @@ export function inquiryHandler({ store, mail, limit = limiter(8, 10) }) {
     const inquiry = readInquiry(input), names = inquiry.photos.map(({ photo }) => photo);
     if (names.length && !store) throw new Refusal(503, 'not connected');
     try {
-      const files = []; let total = 0;
+      // All photos together get 20 of the function's 60 seconds, which leaves time for the email and an answer.
+      const files = [], patience = AbortSignal.timeout(20_000); let total = 0;
       for (const name of names) {
         let bytes;
-        try { bytes = await store.read(name); } catch (error) { throw Object.assign(error, { notSent: true }); }
+        try { bytes = await store.read(name, patience); } catch (error) { throw Object.assign(error, { notSent: true }); }
         if (!bytes) throw new Refusal(409, 'photo missing');
         total += bytes.length;
         if (total > TOTAL_BYTES) throw new Refusal(413, 'photos too large');

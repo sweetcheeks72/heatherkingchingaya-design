@@ -26,9 +26,9 @@ export async function fakeMailbox() {
         const line = pending.subarray(0, end).toString(); pending = pending.subarray(end + 2);
         const command = line.slice(0, 4).toUpperCase();
         if (command === 'EHLO') { say('250-rig'); say('250-8BITMIME'); say('250 AUTH PLAIN'); }
-        else if (command === 'AUTH') { box.login = Buffer.from(line.split(' ')[2] || '', 'base64').toString().split('\0').slice(1); say(box.mode === 'badlogin' ? '535 no' : '235 ok'); }
+        else if (command === 'AUTH') { box.login = Buffer.from(line.split(' ')[2] || '', 'base64').toString().split('\0').slice(1); say(box.mode === 'badlogin' ? '535 no rig-password' : '235 ok'); }
         else if (command === 'MAIL') { envelope.from = line.match(/<(.*?)>/)[1]; say('250 ok'); }
-        else if (command === 'RCPT') { if (box.mode === 'refuse') say('550 no'); else { envelope.to.push(line.match(/<(.*?)>/)[1]); say('250 ok'); } }
+        else if (command === 'RCPT') { if (box.mode === 'refuse') say('550 no <client@example.org> Zoë'); else { envelope.to.push(line.match(/<(.*?)>/)[1]); say('250 ok'); } }
         else if (command === 'DATA') { data = true; say('354 go'); }
         else if (command === 'QUIT') { say('221 bye'); socket.end(); }
         else say('250 ok');
@@ -43,14 +43,15 @@ export async function fakeMailbox() {
 
 /** Answers the storage package's own requests; everything else is refused, so a test can never reach the internet. */
 export function fakeStorage() {
-  const real = globalThis.fetch, storage = { files: new Map(), saves: [], removed: [], down: false };
-  process.env.BLOB_READ_WRITE_TOKEN = 'vercel_blob_rw_rigstore_secret';
+  const real = globalThis.fetch, storage = { files: new Map(), saves: [], removed: [], down: false, stuck: false, key: 'vercel_blob_rw_rigstore_secret' };
+  process.env.BLOB_READ_WRITE_TOKEN = storage.key;
   globalThis.fetch = async (input, init = {}) => {
     const request = new Request(input, { ...init, ...(init.body && { duplex: 'half' }) }), url = new URL(request.url);
     if (url.hostname === '127.0.0.1') return real(request);
     // Refused access is reported at once; the package retries other failures for as long as it is allowed to.
+    if (storage.stuck && url.pathname.endsWith('/delete')) return new Promise((_, stop) => request.signal.addEventListener('abort', () => stop(request.signal.reason)));
     if (storage.down) return Response.json({ error: { code: 'forbidden' } }, { status: 403 });
-    if (request.headers.get('authorization') !== 'Bearer vercel_blob_rw_rigstore_secret') return new Response('no', { status: 403 });
+    if (request.headers.get('authorization') !== `Bearer ${storage.key}`) return new Response('no', { status: 403 });
     if (url.hostname === 'rigstore.private.blob.vercel-storage.com' && request.method === 'GET') {
       const file = storage.files.get(url.pathname.slice(1));
       return file ? new Response(file.bytes, { headers: { 'content-type': file.type, 'content-length': String(file.bytes.length) } }) : new Response('none', { status: 404 });

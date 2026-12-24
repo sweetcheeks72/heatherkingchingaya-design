@@ -145,7 +145,7 @@ const form=document.querySelector('#inquiry-form');
     });
     fields.hidden = true; showPanel(review);
   });
-  document.querySelector('#edit-inquiry').addEventListener('click', () => { review.hidden = true; fields.hidden = false; status.hidden = true; form.querySelector('#name').focus(); });
+  document.querySelector('#edit-inquiry').addEventListener('click', () => { if (sending) return; review.hidden = true; fields.hidden = false; status.hidden = true; form.querySelector('#name').focus(); });
   const send = document.querySelector('#confirm-inquiry');
   const edit = document.querySelector('#edit-inquiry');
   const status = document.querySelector('#delivery-status');
@@ -200,7 +200,8 @@ const form=document.querySelector('#inquiry-form');
       status.textContent = 'You appear to be offline. Nothing was sent. Reconnect and try again; your details are still here.';
       status.focus(); return;
     }
-    sending = true; send.disabled = true; edit.disabled = true; review.setAttribute('aria-busy', 'true');
+    // The buttons only look and announce as unavailable: a disabled one would drop the keyboard focus.
+    sending = true; [send, edit].forEach((button) => button.setAttribute('aria-disabled', 'true'));
     status.textContent = 'Sending your inquiry…';
     try {
       await Promise.all(photos.map((photo) => photo.ready));
@@ -217,14 +218,14 @@ const form=document.querySelector('#inquiry-form');
       }
       status.textContent = 'Sending your inquiry…';
       await post(endpoint, message(sentPhotos), 'application/json', 75000);
-      review.hidden = true; showPanel(confirmation);
+      status.hidden = true; status.textContent = ''; review.hidden = true; showPanel(confirmation);
     } catch (e) {
       status.textContent = e instanceof Unsent
         ? `Your inquiry was not sent, and your details are still here. ${e.message || 'Please try again in a moment, or write to heather@kingchingaya.com.'}`
         : 'I could not confirm that your inquiry arrived. Your details are still here. Please write to heather@kingchingaya.com so it does not get lost.';
       status.focus();
     } finally {
-      sending = false; send.disabled = false; edit.disabled = false; review.removeAttribute('aria-busy');
+      sending = false; [send, edit].forEach((button) => button.removeAttribute('aria-disabled'));
     }
   });
   document.querySelector('#start-over').addEventListener('click', () => { form.reset(); clearPhotos(); syncRooms(); clearInvalid(); confirmation.hidden = true; fields.hidden = false; form.querySelector('[name="projectType"]').focus(); });

@@ -2,6 +2,10 @@
 // passing here is not proof that Gmail accepts the mailbox's password or that Heather received anything.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { after, before, beforeEach, test } from 'node:test';
 import { inquiryHandler, limiter, photoHandler, photoType, PHOTO_BYTES, RECIPIENT } from '../server/inquiry.mjs';
 import { connectMail, connectStore, gmail, mailer } from '../server/services.mjs';
@@ -127,4 +131,53 @@ test('one visitor cannot flood the service, and is welcome again later', () => {
   const check = limiter(3, 10), from = (ip) => new Request('https://kc.example', { headers: { 'x-real-ip': ip } });
   for (let i = 0; i < 3; i++) check(from('1.1.1.1'), i);
   assert.throws(() => check(from('1.1.1.1'), 4), { status: 429 }); check(from('2.2.2.2'), 4); check(from('1.1.1.1'), 700_000);
+});
+
+test('both services apply the limit', async () => {
+  const store = connectStore(), mail = mailer(box.options, 'site@example.com');
+  const once = inquiryHandler({ store, mail, limit: limiter(1, 10) }), single = photoHandler({ store, limit: limiter(1, 10) });
+  assert.equal((await once(post(JSON.stringify(full)))).status, 200); assert.equal((await once(post(JSON.stringify(full)))).status, 429);
+  assert.equal((await single(post(jpeg()))).status, 200); assert.equal((await single(post(jpeg()))).status, 429);
+  assert.equal(box.letters.length, 1);
+});
+
+test('a sent inquiry is confirmed promptly even when the storage cannot delete', async () => {
+  const { photo } = (await add(jpeg()))[1], start = Date.now(); storage.stuck = true;
+  assert.deepEqual(await ask({ ...full, photos: [{ photo, name: 'x.jpg' }] }), [200, { ok: true }]);
+  assert.ok(Date.now() - start < 5000, `${Date.now() - start} ms`); assert.equal(box.letters.length, 1); assert.equal(logged.length, 1);
+});
+
+test('the storage also works with the identity Vercel gives a project instead of a fixed key', async () => {
+  const part = (data) => Buffer.from(JSON.stringify(data)).toString('base64url'), soon = Math.floor(Date.now() / 1000) + 3600;
+  delete process.env.BLOB_READ_WRITE_TOKEN; process.env.BLOB_STORE_ID = 'store_rigstore';
+  storage.key = process.env.VERCEL_OIDC_TOKEN = `${part({ alg: 'none' })}.${part({ exp: soon })}.x`;
+  try {
+    const store = connectStore(); await store.save('inquiries/a.jpg', jpeg(), 'image/jpeg');
+    assert.ok((await store.read('inquiries/a.jpg', AbortSignal.timeout(5000))).equals(jpeg())); await store.remove(['inquiries/a.jpg']); assert.equal(storage.files.size, 0);
+  } finally { delete process.env.BLOB_STORE_ID; delete process.env.VERCEL_OIDC_TOKEN; }
+});
+
+test('the files Vercel runs are wired to Gmail and the storage', async () => {
+  Object.assign(process.env, { GMAIL_USER: 'a@example.com', GMAIL_APP_PASSWORD: 'abcd efgh ijkl mnop' });
+  try {
+    const { from, transport: { options } } = connectMail();
+    assert.deepEqual([from, options.host, options.port, options.secure, options.auth.user, options.auth.pass], ['a@example.com', 'smtp.gmail.com', 465, true, 'a@example.com', 'abcdefghijklmnop']);
+    const [photo, inquiry] = await Promise.all([import('../api/photo.mjs'), import('../api/inquiry.mjs')]);
+    assert.deepEqual([Object.keys(photo), Object.keys(inquiry)], [['POST'], ['POST']]);
+    assert.equal((await photo.POST(post(jpeg()))).status, 200, 'connected to the storage');
+    // Stops before any email: the answer proves mailbox and storage are both connected (otherwise 503).
+    assert.equal((await inquiry.POST(post(JSON.stringify({ ...full, photos: [{ photo: 'inquiries/00000000-0000-0000-0000-000000000000.jpg', name: 'x' }] })))).status, 409);
+  } finally { delete process.env.GMAIL_USER; delete process.env.GMAIL_APP_PASSWORD; }
+  const ignored = (await readFile(new URL('../.vercelignore', import.meta.url), 'utf8')).trim().split('\n');
+  assert.deepEqual(ignored, ['docs', 'handoff', 'research-people', 'tests', 'verification'], 'nothing the build or the service needs is left behind');
+});
+
+test('the build switches direct sending on only when every part is connected', async () => {
+  const all = { GMAIL_USER: 'x', GMAIL_APP_PASSWORD: 'x', BLOB_STORE_ID: 'x' }, without = (key) => ({ ...all, [key]: ' ' });
+  for (const [settings, on] of [[{}, false], [without('GMAIL_USER'), false], [without('GMAIL_APP_PASSWORD'), false], [without('BLOB_STORE_ID'), false], [all, true], [{ ...without('BLOB_STORE_ID'), BLOB_READ_WRITE_TOKEN: 'x' }, true]]) {
+    const folder = await mkdtemp(path.join(tmpdir(), 'build-'));
+    execFileSync(process.execPath, [new URL('../scripts/build_site.mjs', import.meta.url).pathname, folder], { env: { PATH: process.env.PATH, ...settings } });
+    const page = await readFile(path.join(folder, 'start-a-project.html'), 'utf8'); await rm(folder, { recursive: true });
+    assert.equal(page.includes('data-inquiry-endpoint="/api/inquiry"'), on, JSON.stringify(settings)); assert.equal(page.includes('data-inquiry-endpoint=""'), !on);
+  }
 });

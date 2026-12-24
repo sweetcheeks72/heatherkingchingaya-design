@@ -12,7 +12,7 @@ export const gmail = (user, pass) => ({
 
 export function mailer(options, from) {
   const transport = nodemailer.createTransport(options);
-  return { from, send: (message) => transport.sendMail(message) };
+  return { from, transport, send: (message) => transport.sendMail(message) };
 }
 
 export function connectMail() {
@@ -23,13 +23,13 @@ export function connectMail() {
 
 export function connectStore() {
   if (!env('BLOB_STORE_ID') && !env('BLOB_READ_WRITE_TOKEN')) return null;
-  const patience = () => AbortSignal.timeout(20_000);
   return {
-    save: (name, bytes, contentType) => put(name, bytes, { access: 'private', contentType, ttlDays: 1, cacheControlMaxAge: 60, abortSignal: patience() }),
-    async read(name) {
-      const found = await get(name, { access: 'private', useCache: false, abortSignal: patience() });
+    save: (name, bytes, contentType) => put(name, bytes, { access: 'private', contentType, ttlDays: 1, cacheControlMaxAge: 60, abortSignal: AbortSignal.timeout(20_000) }),
+    async read(name, abortSignal) {
+      const found = await get(name, { access: 'private', useCache: false, abortSignal });
       return found?.statusCode === 200 ? Buffer.from(await new Response(found.stream).arrayBuffer()) : null;
     },
-    remove: (names) => del(names, { abortSignal: patience() }),
+    // Short, because the visitor is waiting for the answer; the one-day limit above removes whatever this misses.
+    remove: (names) => del(names, { abortSignal: AbortSignal.timeout(3_000) }),
   };
 }
