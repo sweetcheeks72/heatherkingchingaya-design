@@ -213,7 +213,7 @@ export function progressHandler({ store, remind, limit = limiter(30, 10) }) {
     // Every page has its own file, so a slow earlier page never replaces a later one. The timer comes first: without it,
     // nothing kept before may be replaced.
     await remind({ draft, page, at });
-    await store.save(draftFile(draft, page), Buffer.from(JSON.stringify({ at, when, page, answers })), 'application/json');
+    await store.save(draftFile(draft, page), Buffer.from(JSON.stringify({ at, when, page, answers })), 'application/json', 8_000); // The browser waits 10 seconds.
     return {};
   });
 }

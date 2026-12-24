@@ -52,7 +52,9 @@ const form=document.querySelector('#inquiry-form');
     label.textContent = last ? 'Review inquiry' : 'Next'; arrow.textContent = last ? '↗' : '→';
     pageTitle.focus({ preventScroll: true }); pageTitle.scrollIntoView({ block: 'start' });
   }
-  const go = (to) => { show(to); history.pushState({ formPage: to, draft }, ''); };
+  // The entry being left is marked with what it shows, so Back returns there even if it came from a skip link or a reload.
+  // The review's entry keeps its old mark: after sending, Back must not reopen it.
+  const go = (to) => { if (page !== REVIEW) history.replaceState({ formPage: page, draft }, ''); show(to); history.pushState({ formPage: to, draft }, ''); };
   history.replaceState({ formPage: 0, draft }, '');
   window.addEventListener('popstate', ({ state }) => {
     if (!Number.isInteger(state?.formPage) || sending) return;
@@ -184,8 +186,8 @@ const form=document.querySelector('#inquiry-form');
   let turned = null;
   for (const type of ['mousedown', 'click']) form.addEventListener(type, (event) => {
     if (type === 'click' && !event.detail) return; // From the keyboard.
-    if (turned && event.timeStamp - turned.timeStamp < 500 && Math.hypot(event.clientX - turned.clientX, event.clientY - turned.clientY) < 30) { event.preventDefault(); event.stopPropagation(); }
-    else if (type === 'click') turned = event.target.closest('#form-next, #form-back, #edit-inquiry') ? event : null;
+    if (turned && event.timeStamp - turned.timeStamp < 500 && Math.hypot(event.clientX - turned.clientX, event.clientY - turned.clientY) < 30) { event.preventDefault(); event.stopPropagation(); if (type === 'click') turned = event; }
+    else if (type === 'click') turned = event.target.closest('#form-next, #form-back, #edit-inquiry, #confirm-inquiry') ? event : null;
   }, true);
   back.addEventListener('click', () => { clearInvalid(); go(page - 1); });
   document.querySelector('#edit-inquiry').addEventListener('click', () => { if (!sending) go(REVIEW - 1); });
@@ -203,14 +205,17 @@ const form=document.querySelector('#inquiry-form');
   }
   // A finished page is kept on the server, so Heather hears about an inquiry that is never sent (server/inquiry.mjs).
   // It never holds the visitor up, and nothing is said about it when it fails: only the finished inquiry is confirmed.
-  let reached = 0, lastShared = '', shared = Promise.resolve();
+  let reached = 0, sharedPage = 0, lastShared = '', shared = Promise.resolve();
   function share(finished) {
     if (!configured) return;
     reached = Math.max(reached, finished);
     const body = message({ page: reached });
     if (body === lastShared) return;
     lastShared = body;
-    const request = post('/api/progress', body, 'application/json', 10000, true).catch(() => { if (lastShared === body) lastShared = ''; });
+    // A corrected page waits for its first version, which could otherwise arrive last; a new page never waits.
+    const before = reached === sharedPage ? shared : Promise.resolve();
+    sharedPage = reached;
+    const request = before.then(() => post('/api/progress', body, 'application/json', 10000, true)).catch(() => { if (lastShared === body) lastShared = ''; });
     shared = Promise.all([shared, request]);
   }
   // Until direct sending is connected, the visitor's own email app carries the inquiry. Some apps refuse links over about 2,000 characters.
@@ -276,7 +281,7 @@ const form=document.querySelector('#inquiry-form');
       await shared; // Otherwise a slow page could arrive after the finished inquiry and look unfinished.
       await post(endpoint, message({ photos: sentPhotos }), 'application/json', 75000);
       status.hidden = true; status.textContent = ''; review.hidden = true; showPanel(confirmation);
-      draft = newId(); reached = 0; lastShared = '';
+      draft = newId(); reached = sharedPage = 0; lastShared = '';
     } catch (e) {
       status.textContent = e instanceof Unsent
         ? `Your inquiry was not sent, and your details are still here. ${e.message || 'Please try again in a moment, or write to heather@kingchingaya.com.'}`

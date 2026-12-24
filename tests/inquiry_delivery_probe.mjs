@@ -133,6 +133,23 @@ try {
       const outcomes = await due(); ok(outcomes.length === 4 && !outcomes.includes('sent') && box.letters.length === 1, `reload: ${outcomes}`);
       await page.evaluate(() => history.back()); await page.waitForURL('about:blank', { timeout: 4000 }).catch(() => {}); ok(page.url() === 'about:blank', `Back after the confirmation: ${page.url()}`); await context.close();
     })(),
+    // Impatient taps on Send must not press Start over, which appears at the same spot.
+    (async () => {
+      const { box, context, page } = await open(); await toPhotos(page); await review(page); await page.waitForTimeout(520);
+      await page.route('**/api/inquiry', async (route) => { await new Promise((then) => setTimeout(then, 900)); await route.continue(); });
+      const spot = await page.locator('#confirm-inquiry').boundingBox(), at = [spot.x + spot.width / 2, spot.y + spot.height / 2];
+      for (let i = 0; i < 6; i++) { await page.mouse.click(...at); await page.waitForTimeout(300); }
+      await page.locator('#confirmation-panel').waitFor({ state: 'visible' }); await page.mouse.click(...at);
+      ok(await page.locator('#confirmation-panel').isVisible() && box.letters.length === 1, 'the thank-you stays and one inquiry arrived'); await context.close();
+    })(),
+    // An address corrected while the first version is still being saved: the correction wins.
+    (async () => {
+      const { box, context, page, notes, due } = await open(); let first = true;
+      await page.route('**/api/progress', async (route) => { if (first) { first = false; await new Promise((then) => setTimeout(then, 2500)); } await route.continue(); });
+      await next(page); await page.waitForTimeout(520); await page.getByRole('button', { name: 'Back' }).click(); await page.fill('#email', 'corrected@example.org'); await next(page);
+      while (notes.length < 2) await page.waitForTimeout(50); await page.waitForTimeout(200); await due();
+      ok(box.letters.length === 1 && (await readLetter(box.letters[0].raw)).replyTo.includes('corrected@example.org'), 'the corrected address'); await context.close();
+    })(),
     // The kept copy cannot be saved: the visitor notices nothing and the finished inquiry still arrives.
     (async () => {
       const { box, context, page } = await open(); await page.route('**/api/progress', (route) => route.abort());
