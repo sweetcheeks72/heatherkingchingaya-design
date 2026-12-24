@@ -2,6 +2,7 @@
 // node scripts/build_site.mjs [another empty folder]
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { setting } from '../server/settings.mjs';
 
 const root = path.resolve(import.meta.dirname, '..'), out = process.argv[2] ? path.resolve(process.argv[2]) : path.join(root, 'public');
 const texts = ['index.html', 'start-a-project.html', 'floor-plan.html', 'styles.css', 'app.js', 'inquiry.js'];
@@ -16,8 +17,7 @@ for (const name of texts) {
   if (name === 'start-a-project.html') {
     // Direct sending is switched on only when the mailbox and the photo storage are both connected; until then the form
     // opens the visitor's own email instead.
-    const has = (key) => Boolean(process.env[key]?.trim());
-    const ready = has('GMAIL_USER') && has('GMAIL_APP_PASSWORD') && (has('BLOB_STORE_ID') || has('BLOB_READ_WRITE_TOKEN'));
+    const ready = setting('GMAIL_USER') && setting('GMAIL_APP_PASSWORD') && (setting('BLOB_STORE_ID') || setting('BLOB_READ_WRITE_TOKEN'));
     if (ready) {
       const off = 'data-inquiry-endpoint=""';
       if (!text.includes(off)) throw new Error('The inquiry form has no delivery setting.');

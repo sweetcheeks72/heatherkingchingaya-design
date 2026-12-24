@@ -168,13 +168,17 @@ test('the files Vercel runs are wired to Gmail and the storage', async () => {
     // Stops before any email: the answer proves mailbox and storage are both connected (otherwise 503).
     assert.equal((await inquiry.POST(post(JSON.stringify({ ...full, photos: [{ photo: 'inquiries/00000000-0000-0000-0000-000000000000.jpg', name: 'x' }] })))).status, 409);
   } finally { delete process.env.GMAIL_USER; delete process.env.GMAIL_APP_PASSWORD; }
+  // Vercel cannot rename a saved secret, so names typed in small letters work too.
+  Object.assign(process.env, { gmail_user: 'b@example.com', gmail_app_password: 'abcd efgh' });
+  try { const { auth } = connectMail().transport.options; assert.deepEqual([auth.user, auth.pass], ['b@example.com', 'abcdefgh']); }
+  finally { delete process.env.gmail_user; delete process.env.gmail_app_password; }
   const ignored = (await readFile(new URL('../.vercelignore', import.meta.url), 'utf8')).trim().split('\n');
   assert.deepEqual(ignored, ['docs', 'handoff', 'research-people', 'tests', 'verification'], 'nothing the build or the service needs is left behind');
 });
 
 test('the build switches direct sending on only when every part is connected', async () => {
   const all = { GMAIL_USER: 'x', GMAIL_APP_PASSWORD: 'x', BLOB_STORE_ID: 'x' }, without = (key) => ({ ...all, [key]: ' ' });
-  for (const [settings, on] of [[{}, false], [without('GMAIL_USER'), false], [without('GMAIL_APP_PASSWORD'), false], [without('BLOB_STORE_ID'), false], [all, true], [{ ...without('BLOB_STORE_ID'), BLOB_READ_WRITE_TOKEN: 'x' }, true]]) {
+  for (const [settings, on] of [[{}, false], [without('GMAIL_USER'), false], [without('GMAIL_APP_PASSWORD'), false], [without('BLOB_STORE_ID'), false], [all, true], [{ ...without('BLOB_STORE_ID'), BLOB_READ_WRITE_TOKEN: 'x' }, true], [{ gmail_user: 'x', gmail_app_password: 'x', BLOB_READ_WRITE_TOKEN: 'x' }, true]]) {
     const folder = await mkdtemp(path.join(tmpdir(), 'build-'));
     execFileSync(process.execPath, [new URL('../scripts/build_site.mjs', import.meta.url).pathname, folder], { env: { PATH: process.env.PATH, ...settings } });
     const page = await readFile(path.join(folder, 'start-a-project.html'), 'utf8'); await rm(folder, { recursive: true });

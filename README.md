@@ -27,7 +27,8 @@ size, this section wins.
 
 ### Inquiry sending
 
-Built and tested locally on 24 December 2026; **not yet live, and no real email has been sent.** The browser makes photos
+Built and tested locally on 24 December 2026; **not yet public.** A login-protected test copy runs in the Vercel project
+`king-chingaya-design`; a real inquiry through it has still to be confirmed. The browser makes photos
 smaller and sends them one at a time to `api/photo.mjs`, which keeps each in private Vercel Blob storage. `api/inquiry.mjs`
 then sends one email to heather@kingchingaya.com through Gmail with Nodemailer, photos attached and the visitor as the reply
 address, and deletes the stored copies. The storage deletes anything forgotten after a day. The recipient is fixed in
@@ -42,7 +43,8 @@ all of these settings; otherwise the form keeps opening the visitor's own email:
 | `GMAIL_APP_PASSWORD` | An app password for that account (needs 2-Step Verification). Never put it in this repository or a chat |
 | `BLOB_STORE_ID` or `BLOB_READ_WRITE_TOKEN` | Added by Vercel when a **private** Blob store is connected to the project |
 
-Changing a setting needs a new deployment. Before opening the form to the public, add a firewall rate limit for `/api/` in the
+The two Gmail names also work in small letters. A setting has to cover the environment that is deployed (Preview for a test
+copy), and changing one needs a new deployment. Before opening the form to the public, add a firewall rate limit for `/api/` in the
 project (the limit in the code only covers one running copy) and send yourself a real inquiry with photos. Vercel's free plan
 is for non-commercial use. Dependabot proposes package updates once `.github/dependabot.yml` is on the default branch.
 
