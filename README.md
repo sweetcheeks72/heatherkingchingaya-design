@@ -37,7 +37,8 @@ address, and deletes the stored copies. The storage deletes anything forgotten a
 At each "Next", `api/progress.mjs` keeps the answers so far in the same private storage and sets a 30-minute timer
 (`PATIENCE_MINUTES`, Vercel Queues). When it runs out, `api/unfinished.mjs` emails them to Heather as "Unfinished inquiry …
 (page 1 of 3)", unless the inquiry was finished or a newer page was saved meanwhile. A finished inquiry also leaves the time of sending under the
-hashed address for a day, so answers kept before a reload are not reported. The timer's note holds no answers. Photos
+hashed address for a day, so answers kept before a reload are not reported. The timer's note holds no answers. A waiting
+reminder stays with the deployment that set it, so after a changed Gmail password only new ones use it. Photos
 go only with a finished inquiry. If keeping the answers fails, the visitor is not held up and nothing is claimed.
 
 `scripts/build_site.mjs` copies only the files the pages use to `public/` and switches direct sending on when the project has

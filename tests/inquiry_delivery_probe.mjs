@@ -137,6 +137,7 @@ try {
     (async () => {
       const { box, context, page } = await open(); await toPhotos(page); await review(page); await page.waitForTimeout(520);
       await page.route('**/api/inquiry', async (route) => { await new Promise((then) => setTimeout(then, 900)); await route.continue(); });
+      await page.locator('#confirm-inquiry').evaluate((button) => button.scrollIntoView({ block: 'center', behavior: 'instant' })); await page.waitForTimeout(100);
       const spot = await page.locator('#confirm-inquiry').boundingBox(), at = [spot.x + spot.width / 2, spot.y + spot.height / 2];
       for (let i = 0; i < 6; i++) { await page.mouse.click(...at); await page.waitForTimeout(300); }
       await page.locator('#confirmation-panel').waitFor({ state: 'visible' }); await page.mouse.click(...at);

@@ -739,7 +739,9 @@ async function inquiryPagesChecks() {
     // The form as the first page of a tab, reloaded on page 2: Back still turns the pages of the new start; so it does after the skip link.
     const tab = await context.newPage(); const fill = async () => { await tab.locator('[name=projectType][value=Residential]').check(); await tab.fill('#name', 'Reviewer'); await tab.fill('#email', 'review@example.com'); await turnPage(tab); };
     const titleIs = (n) => tab.waitForFunction((n) => document.querySelector('#form-page-title').innerText.startsWith(`Page ${n} of 3`), n, { timeout: 3000 }).then(() => true, () => false);
-    await tab.goto(new URL('start-a-project.html', SITE_URL).href); await fill(); await tab.reload(); await tab.evaluate(() => history.back()); await tab.waitForTimeout(200); await fill();
+    // Replacing the empty start page leaves nothing before the form, as when a link opens a new tab.
+    await tab.evaluate((url) => location.replace(url), new URL('start-a-project.html', SITE_URL).href).catch(() => {}); await tab.waitForURL('**/start-a-project.html'); check(await tab.evaluate(() => history.length) === 1, `${label}: the form is the first page of the tab`);
+    await fill(); await tab.reload(); await tab.evaluate(() => history.back()); await tab.waitForTimeout(200); await fill();
     check(await titleIs(2) && (await tab.evaluate(() => history.back()), await titleIs(1)), `${label}: Back works after a reload in a new tab`);
     await turnPage(tab); await tab.locator('.skip-link, a[href="#main"]').first().focus(); await tab.keyboard.press('Enter'); await tab.waitForTimeout(150); await turnPage(tab);
     check(await titleIs(3) && (await tab.evaluate(() => history.back()), await titleIs(2)), `${label}: Back works after the skip link`); await tab.close();
