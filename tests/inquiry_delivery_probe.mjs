@@ -66,6 +66,7 @@ try {
       ok(letter.files.every(({ size }) => size <= 1_700_000), 'photos fit ten to an email');
       ok(!strangers.length, `the page contacted ${strangers}`);
       const outcomes = await due(); ok(outcomes.length === 3 && outcomes.every((o) => o === 'finished') && box.letters.length === 1, `no unfinished email after a finished inquiry: ${outcomes}`);
+      await page.waitForTimeout(520); // The form ignores a tap at the same spot within half a second.
       await page.getByRole('button', { name: 'Start over' }).click();
       ok(await page.getByLabel('Name (required)', { exact: true }).inputValue() === '' && await page.locator('.photo-list li').count() === 0, 'cleared');
       await page.getByLabel('Residential', { exact: true }).check(); await page.fill('#name', 'Second'); await page.fill('#email', 'second@example.org'); await toPhotos(page); await review(page);

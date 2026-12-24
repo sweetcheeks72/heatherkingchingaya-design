@@ -1371,6 +1371,7 @@ def main() -> int:
         | {f"assets/people/{name}" for name in provenance.get("outputs", {})}  # legacy hero sprites, if still recorded in provenance.json
         | {a["strip"] for s in scenes for a in s["actors"]}  # Blender-rendered scene strips listed in assets/people/scenes.json
     )
+    expected_rasters.add("assets/web/brand/site-icon.png")  # browser tab icon: the approved logo on Ivory, 180 px
     expected_rasters |= web_copies | {"assets/brand/heather-king-chingaya.jpg", "assets/brand/king-chingaya-graphite-sage.png", "assets/brief/heron-mural-section.jpg"}  # copies derived by scripts/pack_web_images.py; portrait supplied by the owner
     check({"assets/brand/heather-king-chingaya.jpg", "assets/brand/king-chingaya-graphite-sage.png", "assets/brief/heron-mural-section.jpg", *EXPECTED_GALLERY} | {a["strip"] for a in scenes[0]["actors"]} == set(web_images), "Exactly the displayed images have web copies.")
     actual_rasters = {p.relative_to(ROOT).as_posix() for p in (ROOT / "assets").rglob("*") if p.suffix.lower() in RASTER_SUFFIXES}
