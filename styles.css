@@ -391,5 +391,5 @@ body.kc-film .accordion .row-title { font:700 clamp(19px,1.45vw,25px)/1.25 Lato,
 /* Logos of Instagram and Substack (simple-icons, CC0), as outlines in the colour of the text beside them. */
 .brand-mark { width:21px; height:21px; flex:none; fill:currentColor }
 .brand-mark-line { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linejoin:round }
-.eyebrow-place { display:inline-block }
-.eyebrow-place::before { content:"\00b7\00a0" }
+.eyebrow-place { display:inline-block; margin-left:.9em }
+@media(max-width:650px){ .eyebrow-place { display:block; margin-left:0 } }
