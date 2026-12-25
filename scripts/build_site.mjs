@@ -5,7 +5,7 @@ import path from 'node:path';
 import { setting } from '../server/settings.mjs';
 
 const root = path.resolve(import.meta.dirname, '..'), out = process.argv[2] ? path.resolve(process.argv[2]) : path.join(root, 'public');
-const texts = ['index.html', 'start-a-project.html', 'floor-plan.html', 'styles.css', 'app.js', 'inquiry.js'];
+const texts = ['index.html', 'start-a-project.html', 'floor-plan.html', 'links.html', 'styles.css', 'app.js', 'inquiry.js', 'links.js'];
 if (!process.argv[2]) await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
 

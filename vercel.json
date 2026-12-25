@@ -3,6 +3,10 @@
   "framework": null,
   "buildCommand": "node scripts/build_site.mjs",
   "outputDirectory": "public",
+  "rewrites": [
+    { "source": "/links", "destination": "/links.html" },
+    { "source": "/links-data", "destination": "/api/links" }
+  ],
   "functions": {
     "api/unfinished.mjs": {
       "maxDuration": 60,
