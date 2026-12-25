@@ -61,7 +61,7 @@ Gmail and the storage. Passing them is not evidence that an email reached a real
 Checks, with `python3 scripts/preview_server.py --port 4184` running and `PLAYWRIGHT_MODULE` set to an installed
 Playwright `index.mjs` if it is not found on its own: `python3 tests/test_site.py`, `python3 tests/test_latest_layout.py`,
 `python3 tests/test_preview_server.py`, then `node tests/<name>.mjs` for `browser_probe`, `green_motion_probe`,
-`latest_feedback_probe` and `inquiry_delivery_probe`. `docs/design/check.py` compares the site with the approved drawings
+`latest_feedback_probe` and `inquiry_delivery_probe`. `docs/design/history/check-20261108.py` compares the site with the approved drawings
 and needs the local registry `.git/design-current.json`; the café layout is newer than the last drawing in this repository.
 
 An HTML/CSS/JavaScript website whose pages have no dependencies, updated from Heather’s supplied PDF
@@ -69,7 +69,7 @@ and subsequent feedback. The visual direction is **Feedback 1** (`Feedback 1.pdf
 which supersedes Feedback 3 and Feedback 2 by explicit user confirmation. It is
 recorded, with the earlier rounds, in [`docs/approved-brief.md`](docs/approved-brief.md).
 The current design is the owner-approved film direction of 8 November 2026 in
-`docs/design/film-direction.html` and `docs/design/film-inquiry.html`. Radlush Bold headings,
+`docs/design/history/film-direction.html` and `docs/design/history/film-inquiry.html`. Radlush Bold headings,
 Lato body text, green copy and logo, warm stone panels, a compact footer, and alternating
 image/text sections carry the site. The 2:1 hero preserves the original model and uses
 subtle tree distortion and original water texture across the full L-shaped pool.
@@ -87,7 +87,7 @@ Room Refresh, Renovations, New Builds, Commercial Interiors, Decor + Styling,
 and Hourly Consultation. The owner had all prices removed on 24 December 2026. Get in touch (Contact in the phone menu) opens `start-a-project.html`.
 
 The design registry is `.git/design-current.json`; `docs/design/rulings.json` records the owner’s
-approval and later direct asset/color instructions. `python3 docs/design/check.py` verifies shared
+approval and later direct asset/color instructions. `python3 docs/design/history/check-20261108.py` verifies shared
 tokens and exact carried header/main/footer/CSS. Dark theme is a design-review aid, not a
 website preference. Changes are local, not published.
 
@@ -372,7 +372,7 @@ Test: `node --test tests/links.test.mjs`.
   in `app.js`, a canvas); outlines by `scripts/build_cutout_letters.py`. The page rests on the finished heading.
   It plays again whenever a reader scrolls back up to it.
 - People in the exterior model: start when they are properly on screen, sit, and begin again in a continuous loop.
-- Heron: glides in from the right, with two slow wingbeats, each time the Working Together drawing is scrolled to and settles into its own place (`flight` in `app.js`); frames cut from
+- Heron: flies in from the right on slow, unbroken wingbeats each time the Working Together drawing is scrolled to and settles into its own place (`flight` in `app.js`); frames cut from
   the owner's drawing by `scripts/build_heron_flight.py`.
 - Texts and photos of each section rise softly into view the first time they are scrolled to (`emerge` in `app.js`).
 - None of it plays when a device asks for reduced motion.

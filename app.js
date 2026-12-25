@@ -145,9 +145,9 @@
     // only while the heron is on its way.
     const mural = document.querySelector('.kc-mural');
     const flight = (() => {
-      const WIDE = 1541, CELL = 400, REST = [1100, 600], COLS = 7, ROWS = 6, BEAT = 40;
-      // Seconds. Mostly a glide on spread wings, with two slow wingbeats: one on the way in, one to brake.
-      const length = 6.6, beats = [[.95, 1.55], [4, 1.6]];
+      const WIDE = 1541, CELL = 400, REST = [1100, 600], COLS = 8, ROWS = 7;
+      // Slow wingbeats that never pause: LOOP frames each, then LAND frames in which the last beat grows still.
+      const LOOP = 36, LAND = 18, BEATS = 3, BEAT = 1.5, STILL = 1.15, flown = BEATS * BEAT, length = flown + STILL;
       const section = mural.closest('section'), picture = mural.querySelector('img');
       const make = (name) => { const el = document.createElement('div'); el.className = name; el.setAttribute('aria-hidden', 'true'); return el; };
       const clear = make('kc-heron-clear'), layer = make('kc-flight'), bird = make('kc-heron'); layer.append(bird);
@@ -157,15 +157,17 @@
       // One long curve: in from the right, down in a glide, and a small rise into place.
       const curve = (p, k) => p[0] * (1 - k) ** 3 + 3 * p[1] * (1 - k) ** 2 * k + 3 * p[2] * (1 - k) * k * k + p[3] * k ** 3;
       function draw() {
-        const own = section.getBoundingClientRect(), box = mural.getBoundingClientRect(), unit = box.width / WIDE, right = (own.right - box.left) / unit + 300;
-        const place = (t) => { const k = 1 - (1 - clamp(t)) ** 1.9; return [curve([right, right - 270, 1290, REST[0]], k), curve([215, 300, 668, REST[1]], k), 1 + .42 * (1 - k)]; };
+        const own = section.getBoundingClientRect(), box = mural.getBoundingClientRect(), unit = box.width / WIDE, right = (own.right - box.left) / unit + 230;
+        // An even pace that only slows down for the landing.
+        const place = (t) => { const s = clamp(t), k = s < .62 ? s * 1.2346 : 1 - (1 - s) ** 2 * 1.6245; return [curve([right, right - 270, 1290, REST[0]], k), curve([215, 300, 655, REST[1]], k), 1 + .42 * (1 - k)]; };
         const t = clock / length, [x, y, size] = place(t), [x2, y2] = place(t + .01);
         const tilt = Math.max(-9, Math.min(11, Math.atan2(y2 - y, Math.abs(x2 - x) + 5) * 26)) * (1 - ease(clamp((t - .6) / .4)));
-        const beat = beats.find(([from, long]) => clock >= from && clock < from + long);
-        const frame = beat ? Math.min(BEAT, 1 + Math.floor((clock - beat[0]) / beat[1] * BEAT)) : 0;
+        const wing = clock / BEAT, frame = clock < flown ? 1 + Math.floor(wing % 1 * LOOP) : clock < length ? 1 + LOOP + Math.min(LAND - 1, Math.floor((clock - flown) / STILL * LAND)) : 0;
+        // Each downstroke carries the body up and forward, and it sinks a little as the wings rise again.
+        const effort = clock < flown ? 1 : Math.max(0, 1 - (clock - flown) / STILL * 1.6), lift = -Math.sin(wing * 2 * Math.PI - .5) * 13 * effort, surge = -Math.cos(wing * 2 * Math.PI - .5) * 7 * effort;
         bird.style.width = `${CELL * unit}px`;
         bird.style.backgroundPosition = `${frame % COLS * 100 / (COLS - 1)}% ${Math.floor(frame / COLS) * 100 / (ROWS - 1)}%`;
-        bird.style.transform = `translate(${(x - CELL / 2) * unit + box.left - own.left}px,${(y - CELL / 2) * unit + box.top - own.top}px) scale(${size}) rotate(${-tilt}deg)`;
+        bird.style.transform = `translate(${(x + surge - CELL / 2) * unit + box.left - own.left}px,${(y + lift - CELL / 2) * unit + box.top - own.top}px) scale(${size}) rotate(${-tilt}deg)`;
         bird.style.visibility = 'visible';
       }
       function tick(now) {

@@ -4,7 +4,7 @@
     {
       "id": "photo-heading-20261108",
       "status": "APPROVED",
-      "askedIn": "photo-heading.html",
+      "askedIn": "history/photo-heading.html",
       "selected": "A",
       "appliedAt": "2026-11-08T19:57:00-06:00",
       "chosenOn": "2026-11-08"
@@ -12,7 +12,7 @@
     {
       "id": "brand-direction-20261108",
       "status": "APPROVED",
-      "askedIn": "photo-heading.html",
+      "askedIn": "history/photo-heading.html",
       "selected": "A",
       "appliedAt": "2026-11-08T20:12:00-06:00",
       "scope": "Full-width uppercase photo heading; white header; muted green, lavender and ash palette. Applied locally; no publication.",
@@ -21,7 +21,7 @@
     {
       "id": "editorial-layout-20261108",
       "status": "APPROVED",
-      "askedIn": "editorial-layout.html",
+      "askedIn": "history/editorial-layout.html",
       "selected": "A",
       "appliedAt": "2026-11-08T20:44:00-06:00",
       "scope": "Approved editorial layout, locally applied. Conflicting prior layout checks replaced under explicit user approval.",
@@ -30,7 +30,7 @@
     {
       "id": "green-motion-20261108",
       "status": "APPROVED",
-      "askedIn": "green-motion.html",
+      "askedIn": "history/green-motion.html",
       "selected": "A",
       "appliedAt": "2026-11-08T21:08:00-06:00",
       "scope": "User 20:56 update: automatic equal-size gallery, pool ripples, shorter hero, concise About, fixed process image, expanded services, green emphasis, compact footer and Lato.",
@@ -39,7 +39,7 @@
     {
       "id": "film-direction-20261108",
       "status": "APPROVED",
-      "askedIn": "film-direction.html",
+      "askedIn": "history/film-direction.html",
       "selected": "A",
       "appliedAt": "2026-11-09T03:42:31.217309+00:00",
       "scope": "Combined 9:05 and 9:27 user requests; film assets, Radlush, green copy, warm stone, image-only gliding gallery, new inquiry page, testimonial placeholder, crops, original-texture hero water and foliage.",
@@ -48,11 +48,21 @@
     {
       "id": "late-refinements-20261108",
       "status": "APPROVED",
-      "askedIn": "late-refinements.html",
+      "askedIn": "history/late-refinements.html",
       "selected": "A",
       "appliedAt": "2026-11-09T04:31:02.082340+00:00",
       "scope": "User: please continue with where we left off, in response to concrete preview approval request. Apply eight refinements and replace conflicting checks locally.",
       "chosenOn": "2026-11-08"
+    },
+    {
+      "id": "buttons-20261224",
+      "status": "OPEN",
+      "askedIn": "system.html",
+      "options": {
+        "A": "Panel corner",
+        "B": "Wave (suggested)",
+        "C": "Written line"
+      }
     }
   ],
   "rulings": [
@@ -95,7 +105,7 @@
     },
     {
       "date": "2026-11-08",
-      "source": "Direct user refinement at 9:39\u20139:41 PM",
+      "source": "Direct user refinement at 9:39–9:41 PM",
       "decision": "Restore warmth to living/window dining assets; bedroom crop 58% to show terrace; fill the entire L-shaped pool with a single level plane; shorten Renovations/New Builds headings. Supersedes earlier 95% crop and service names.",
       "appliedAt": "2026-11-09T03:51:08.057757+00:00"
     },
@@ -110,6 +120,34 @@
       "source": "Direct user refinement: Noel light, bathroom framing and ten exact gallery titles",
       "decision": "Retain approved layout; replace directional-light Noel asset with diffuse-light edit, widen bathroom portrait framing, and rename viewer titles in supplied order.",
       "appliedAt": "2026-11-09T04:38:28.691940+00:00"
+    },
+    {
+      "date": "2026-12-24",
+      "source": "User: Instead of the paper falling away have it disappear",
+      "decision": "Opening: whole photo, then the spare photo around the letters disappears. Rejected: white letters, white outline, falling pieces.",
+      "appliedAt": "2026-12-24T21:50:00-06:00",
+      "scope": "Preview branch; publication waits for the owner."
+    },
+    {
+      "date": "2026-12-24",
+      "source": "User: Keep the wings moving continually, gently and slowly; Correction the bird should fly in from the right side",
+      "decision": "Heron: from the right, continuous slow wingbeats. Rejected: from the left; long glides.",
+      "appliedAt": "2026-12-24T21:50:00-06:00",
+      "scope": "Preview branch; publication waits for the owner."
+    },
+    {
+      "date": "2026-12-24",
+      "source": "User: The people walking and gallery should be in a continual loop independent of scrolling",
+      "decision": "People loop; gallery ignores page scrolling.",
+      "appliedAt": "2026-12-24T21:50:00-06:00",
+      "scope": "Preview branch; publication waits for the owner."
+    },
+    {
+      "date": "2026-12-24",
+      "source": "User: For instagram and substack use their logos, ideally a white outline; remove the arrows",
+      "decision": "Outlined logos with the profile name; no arrows beside links.",
+      "appliedAt": "2026-12-24T21:50:00-06:00",
+      "scope": "Preview branch; publication waits for the owner."
     }
   ]
 }

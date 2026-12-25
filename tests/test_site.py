@@ -480,6 +480,13 @@ def main() -> int:
     lower_html = HTML.lower()
     # Inline SVG roots legitimately carry the SVG namespace URI; that is not a network reference.
     html_no_ns = re.sub(r"\sxmlns(?::\w+)?=\"http://www\.w3\.org/[^\"]*\"", "", HTML)
+    # The head describes the page to search engines: this site's own address, the two profiles and schema.org, nothing that loads.
+    described = re.search(r'<script type="application/ld\+json">(.*?)</script>', HTML)
+    graph = {n["@type"]: n for n in json.loads(described.group(1))["@graph"]}
+    check(graph["Person"]["name"] == "Heather King Chingaya" and graph["ProfessionalService"]["address"]["addressLocality"] == "Dallas" and "Heather King Chingaya" in HTML.split("</title>")[0] and "Dallas" in HTML.split("</title>")[0], "Search engines read the owner's name, profession and city.")
+    check(all(url.startswith(("https://kingchingaya.com/", "https://schema.org", "https://www.instagram.com/king_chingaya_design/", "https://substack.com/@heatherkingchingaya", "https://kingchingayadesign.substack.com/")) for url in re.findall(r'https?://[^"]+', described.group(1))), "The description names only the owner's own pages.")
+    html_no_ns = html_no_ns.replace(described.group(0), "")
+    html_no_ns = re.sub(r'<(?:link rel="canonical"|meta property="og:(?:url|image)")[^>]*https://kingchingaya\.com/[^>]*>', "", html_no_ns)
     for link in SOCIAL_LINKS:
         for page in (HTML, INQUIRY):
             check(page.count(f'<a href="{link}" target="_blank" rel="noopener">') == 1, f"The footer links to {link}.")
@@ -1373,6 +1380,7 @@ def main() -> int:
         | {f"assets/people/{name}" for name in provenance.get("outputs", {})}  # legacy hero sprites, if still recorded in provenance.json
         | {a["strip"] for s in scenes for a in s["actors"]}  # Blender-rendered scene strips listed in assets/people/scenes.json
     )
+    expected_rasters.add("assets/web/brand/share.jpg")  # picture shown when the site is shared: the opening, 1200 x 630
     expected_rasters.add("assets/web/brand/site-icon.png")  # browser tab icon: the approved logo on Ivory, 180 px
     expected_rasters |= web_copies | {"assets/brand/heather-king-chingaya.jpg", "assets/brand/king-chingaya-graphite-sage.png", "assets/brief/heron-mural-section.jpg", "assets/brief/heron-flight.webp", "assets/brief/heron-clear.webp"}  # heron frames by scripts/build_heron_flight.py; copies derived by scripts/pack_web_images.py; portrait supplied by the owner
     check({"assets/brand/heather-king-chingaya.jpg", "assets/brand/king-chingaya-graphite-sage.png", "assets/brief/heron-mural-section.jpg", *EXPECTED_GALLERY} | {a["strip"] for a in scenes[0]["actors"]} == set(web_images), "Exactly the displayed images have web copies.")

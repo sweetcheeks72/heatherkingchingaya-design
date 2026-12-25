@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DRAWING = ROOT / 'assets/brief/heron-mural-section.jpg'
 CELL = (900, 400, 400, 400)      # x, y, width, height of one frame in the drawing
 CLEAR = (936, 416, 328, 308)
-BEAT, COLS = 40, 7               # frames 1..40 are one slow wingbeat that starts and ends in the rest pose (0)
+LOOP, LAND, COLS = 36, 18, 8       # one endless slow wingbeat (1..36), then the last one growing still (37..54); 0 is the rest pose
 S = 3                            # working scale
 PAPER = (236, 231, 221)          # B, G, R of the section's ground, which the white paper of the drawing takes on (.kc-drawing)
 
@@ -102,19 +102,21 @@ def main():
         colour = np.where(a > 1e-3, small[..., :3] / np.maximum(a, 1e-3), 1) * np.array(PAPER, np.float32) / 255
         return (np.clip(np.dstack([colour, a]), 0, 1) * 255 + .5).astype(np.uint8)
 
-    def height(u):
-        """The wings' angle through one beat: a small lift, a long downstroke, and back to the drawing's own pose."""
-        marks = [(0, 0), (.16, 9), (.54, -66), (.93, 4), (1, 0)]
-        for (a, x), (b, y) in zip(marks, marks[1:]):
-            if u <= b: return x + (y - x) * (1 - np.cos(np.pi * (u - a) / (b - a))) / 2
-        return 0.0
+    TOP, BOTTOM = 10.0, -58.0
 
     def beat(u):
-        """Tips trail behind the shoulder, the wings fold a little on the way up, the body rises on the downstroke."""
-        down = -(height(min(1, u + .01)) - height(max(0, u - .01))) / .02 / 310
-        return dict(flap=height(u), bend=26 * down, fold=1 - .16 * max(0, -down), dip=-6 * down)
+        """One slow beat, top to top, with no pause: a longer downstroke, tips trailing, wings a little folded on the way up."""
+        q = u / .54 * .5 if u < .54 else .5 + (u - .54) / .46 * .5
+        c, v = np.cos(2 * np.pi * q), np.sin(2 * np.pi * q)
+        return dict(flap=(TOP + BOTTOM) / 2 + (TOP - BOTTOM) / 2 * c, bend=25 * v, fold=1 - .15 * max(0, -v), dip=-5 * v)
 
-    frames = [frame()] + [frame(**beat(i / BEAT)) for i in range(1, BEAT + 1)]
+    def settle(u):
+        """From the top of the beat: one shallow, softening sweep into the drawing's own pose."""
+        soft = (1 - u) ** 1.5
+        c, v = np.cos(2 * np.pi * u), np.sin(2 * np.pi * u)
+        return dict(flap=soft * (TOP - 26 * (1 - c) / 2 * 1.6), bend=soft * 16 * v, fold=1.0, dip=-4 * v * soft)
+
+    frames = [frame()] + [frame(**beat(i / LOOP)) for i in range(LOOP)] + [frame(**settle((i + .5) / LAND)) for i in range(LAND)]
     rows = -(-len(frames) // COLS)
     sheet = np.zeros((rows * ch, COLS * cw, 4), np.uint8)
     for i, f in enumerate(frames): sheet[i // COLS * ch:(i // COLS + 1) * ch, i % COLS * cw:(i % COLS + 1) * cw] = f
@@ -141,7 +143,7 @@ def main():
     clean = np.clip(drawing * (1 - g) + filled * g, 0, 255).astype(np.uint8)[y0:y0 + h, x0:x0 + w]
 
     out = ROOT / 'assets/brief'
-    Image.fromarray(cv2.cvtColor(sheet, cv2.COLOR_BGRA2RGBA)).save(out / 'heron-flight.webp', quality=56, alpha_quality=70, method=6)
+    Image.fromarray(cv2.cvtColor(sheet, cv2.COLOR_BGRA2RGBA)).save(out / 'heron-flight.webp', quality=40, alpha_quality=70, method=6)
     cv2.imwrite(str(out / 'heron-clear.webp'), clean, [cv2.IMWRITE_WEBP_QUALITY, 88])
     print(len(frames), 'frames', sheet.shape, *(f'{p.name} {p.stat().st_size // 1024} KB' for p in (out / 'heron-flight.webp', out / 'heron-clear.webp')))
 

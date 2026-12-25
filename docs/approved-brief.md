@@ -68,7 +68,7 @@ These supersede earlier rulings below where they differ.
 
 ## Green and motion ruling, 8 November 2026
 
-The owner approved all eleven changes in `docs/design/green-motion.html` (option A),
+The owner approved all eleven changes in `docs/design/history/green-motion.html` (option A),
 including replacement of conflicting service, caption, sizing and finite-motion checks.
 This supersedes earlier rulings below where they differ: automatic equal-frame gallery;
 subtle pausable pool ripples; shorter hero; three About paragraphs; fixed Working Together
@@ -80,7 +80,7 @@ No publication is authorized by this local layout ruling.
 
 ## Approved full-width heading and cool palette — 8 November 2026
 
-The user approved brand-direction option A in `docs/design/photo-heading.html` (“Use
+The user approved brand-direction option A in `docs/design/history/photo-heading.html` (“Use
 this direction”), including replacement of conflicting color and mixed-case checks.
 This supersedes the earlier inset hero and green-header choices. The photograph fills
 100% of the page width. Navigation uses the same warm white #fdfcf9 as the negative
@@ -98,7 +98,7 @@ Dark design-review mode remains reference-only; local review, no publication.
 
 ## Approved photo heading and direct entry — 8 November 2026
 
-The user approved option A in `docs/design/photo-heading.html` (“Use this layout”).
+The user approved option A in `docs/design/history/photo-heading.html` (“Use this layout”).
 This later ruling supersedes the numbered-heading copy ruling and all earlier entrance,
 sage title-band and vine requirements. Remove section and process-step numbers. Use
 warm white #fdfcf9 instead of #f8f5ee for paper; keep the green accents. Move the existing
@@ -513,7 +513,7 @@ a solid dark footer with a full-width white King Chingaya Design wordmark; and
 alternating image/title/copy sections. Remove people from realistic interiors,
 retaining them in the house model. Preserve the previously approved palette and copy.
 
-The concrete proposal is `docs/design/editorial-layout.html`, question
+The concrete proposal is `docs/design/history/editorial-layout.html`, question
 `editorial-layout-20261108`. It uses locally bundled Archivo Black and manual arrows,
 touch/keyboard scrolling, three cards on desktop, two on tablet, one plus a next-card
 preview on phones. All nine assets remain; interiors lead the gallery. Existing full-image

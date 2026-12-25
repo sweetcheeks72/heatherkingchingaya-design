@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-question="buttons-20261224">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>King Chingaya Design · design system</title>
+<meta name="claude:search" content="Design system for the King Chingaya Design website: colors, type, buttons with three labelled options, motion, form fields, logos, and live drawings of every website screen at phone and computer width, in light and dark.">
+<style>
+/*FONTS*/
+/* Tokens: styles.css of this website. No other colour is used on this page. */
+:root{--ivory:#fbfff1;--graphite:#3c3744;--stone-brown:#5c574f;--dry-sage:#a9b18f;--powder-blue:#b4c5e4}
+:root[data-theme="light"]{--paper:var(--ivory);--ink:var(--graphite);--stone:var(--stone-brown);--line:var(--dry-sage);--fill:var(--graphite);--on-fill:var(--ivory);--wave:var(--dry-sage);--on-wave:var(--graphite)}
+:root[data-theme="dark"]{--paper:var(--graphite);--ink:var(--ivory);--stone:var(--ivory);--line:var(--dry-sage);--fill:var(--dry-sage);--on-fill:var(--graphite);--wave:var(--ivory);--on-wave:var(--graphite)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:70px}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 Lato,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Radlush,Arial,sans-serif;font-weight:700;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,6vw,60px)}h2{font-size:clamp(28px,4vw,42px)}h3{font-size:20px}
+p{margin:0;max-width:66ch}
+:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+.ds-page{max-width:1320px;margin:0 auto;padding:0 clamp(18px,4vw,56px)}
+.ds-top{padding:clamp(34px,6vw,76px) 0 30px;display:grid;gap:18px}
+.ds-bar{position:sticky;top:0;z-index:9;background:var(--paper);border-bottom:1px solid var(--line)}
+.ds-bar>div{display:flex;align-items:center;gap:6px 18px;max-width:1320px;margin:0 auto;padding:8px clamp(18px,4vw,56px);overflow-x:auto}
+.ds-bar a{color:var(--ink);text-decoration:none;font-weight:700;font-size:15px;white-space:nowrap;padding:10px 0}
+.ds-bar a:hover{text-decoration:underline;text-underline-offset:.3em}
+.ds-seg{display:inline-flex;flex:none;border:1px solid var(--ink);border-radius:12px 4px 12px 4px;overflow:hidden}
+.ds-seg button{all:unset;cursor:pointer;padding:8px 14px;font-size:14px;font-weight:700;min-height:28px;white-space:nowrap}
+.ds-seg button[aria-pressed="true"]{background:var(--fill);color:var(--on-fill)}
+.ds-seg button:focus-visible{outline:3px solid var(--ink);outline-offset:-5px}
+.ds-space{margin-left:auto}
+.ds-sec{padding:clamp(44px,6vw,84px) 0 0;display:grid;gap:22px}
+.ds-note{color:var(--stone)}
+.ds-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+.ds-scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 14px 10px 0;border-bottom:1px solid var(--line)}
+code{font:14px/1.4 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.ds-ask{border:2px solid var(--ink);border-radius:36px 14px 36px 14px;padding:clamp(20px,3vw,34px);display:grid;gap:12px}
+
+.cl-row{display:grid;grid-template-columns:2fr 1.4fr 1fr 1fr 1fr;border-radius:36px 14px 36px 14px;overflow:hidden;border:1px solid var(--line)}
+.cl-row div{padding:18px;min-height:170px;display:flex;flex-direction:column;justify-content:end;font-size:15px}
+.cl-row b{font-family:Radlush,Arial,sans-serif;font-size:19px}
+.cl-ivory{background:var(--ivory);color:var(--graphite)}.cl-graphite{background:var(--graphite);color:var(--ivory)}.cl-sage{background:var(--dry-sage);color:var(--graphite)}.cl-blue{background:var(--powder-blue);color:var(--graphite)}.cl-stone{background:var(--stone-brown);color:var(--ivory)}
+@media(max-width:760px){.cl-row{grid-template-columns:1fr 1fr}.cl-row div{min-height:112px}.cl-row div:first-child{grid-column:1/-1}}
+
+.ty-row{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:8px 28px;padding:18px 0;border-bottom:1px solid var(--line);align-items:baseline}
+@media(max-width:640px){.ty-row{grid-template-columns:1fr}}
+
+/* Buttons as they are on the site today (styles.css). */
+.nw{display:flex;flex-wrap:wrap;gap:22px 34px;align-items:center}
+.nw figure{margin:0;display:grid;gap:8px;justify-items:start}.nw figcaption{font-size:14px;color:var(--stone)}
+.nw-solid,.nw-line{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:14px 24px;border-radius:100px;font-size:15px;border:1px solid var(--ink)}
+.nw-solid{background:var(--fill);color:var(--on-fill)}
+.nw-text{display:inline-flex;align-items:center;min-height:46px;width:150px;border-bottom:1px solid var(--ink);font-size:16px}
+.nw-nav{display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:700;border-bottom:1px solid var(--ink)}
+.nw-file{border-radius:100px;padding:13px 20px;border:1px solid var(--ink);font-size:14px}
+
+/* The three options. Every size, state and ground is drawn with these same rules. */
+.bt{--b-fill:var(--fill);--b-on:var(--on-fill);--b-wave:var(--wave);--b-on-wave:var(--on-wave);--b-ink:var(--ink);all:unset;box-sizing:border-box;cursor:pointer;position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:13px 30px 14px;font:700 18px/1.2 Radlush,Arial,sans-serif;text-align:center;transition:border-radius .5s cubic-bezier(.2,.7,.2,1)}
+.bt:hover{transition:border-radius .5s cubic-bezier(.2,.7,.2,1),color .4s .1s,background-color .1s .7s}
+.bt:focus-visible,.bt.is-focus{outline:3px solid var(--b-ink);outline-offset:4px}
+.bt.is-off{cursor:default;opacity:.62}
+.on-sage,.on-blue,.on-ivory{--ink:var(--graphite);--fill:var(--graphite);--on-fill:var(--ivory);--wave:var(--dry-sage);--on-wave:var(--graphite);color:var(--graphite)}
+.on-sage{background:var(--dry-sage);--wave:var(--ivory)}.on-blue{background:var(--powder-blue);--wave:var(--ivory)}.on-ivory{background:var(--ivory)}
+.on-graphite{background:var(--graphite);color:var(--ivory);--ink:var(--ivory);--fill:var(--ivory);--on-fill:var(--graphite);--wave:var(--dry-sage);--on-wave:var(--graphite)}
+
+/* A · Panel corner */
+.bt-a{background:var(--b-fill);color:var(--b-on);border-radius:24px 9px 24px 9px}
+.bt-a.two{background:transparent;color:var(--b-ink);box-shadow:inset 0 0 0 2px var(--b-ink)}
+.bt-a:hover,.bt-a.is-hover{border-radius:9px 24px 9px 24px}
+.bt-a.three{min-height:44px;padding:8px 2px 6px;background:transparent;color:var(--b-ink);border-radius:0;box-shadow:inset 0 -3px 0 var(--b-wave)}
+.bt-a.three:hover,.bt-a.three.is-hover{border-radius:0;box-shadow:inset 0 -3px 0 var(--b-ink)}
+.bt-a:active,.bt-a.is-down{border-radius:16px}
+
+/* B · Wave */
+.bt-b{background:var(--b-fill);color:var(--b-on);border-radius:100px;overflow:hidden;min-height:58px;padding:11px 32px 19px}
+.bt-b::before{content:"";position:absolute;z-index:-1;left:-2%;right:-2%;top:0;height:128%;background:var(--b-wave);transform:translateY(62%);transition:transform .9s cubic-bezier(.3,.1,.2,1);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 100' preserveAspectRatio='none'%3E%3Cpath d='M0 100V6C40 0 70 0 105 5S170 11 205 5S270 0 305 5S365 11 400 6V100Z'/%3E%3C/svg%3E") 0 0/100% 100%;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 100' preserveAspectRatio='none'%3E%3Cpath d='M0 100V6C40 0 70 0 105 5S170 11 205 5S270 0 305 5S365 11 400 6V100Z'/%3E%3C/svg%3E") 0 0/100% 100%}
+.bt-b:hover,.bt-b.is-hover,.bt-b:active,.bt-b.is-down{color:var(--b-on-wave);background-color:var(--b-wave)}
+.bt-b:hover::before,.bt-b.is-hover::before,.bt-b:active::before,.bt-b.is-down::before{transform:translateY(-14%)}
+.bt-b.is-down{box-shadow:inset 0 0 0 3px var(--b-fill)}
+.bt-b.two{padding-block:14px 16px;background:transparent;color:var(--b-ink);box-shadow:inset 0 0 0 2px var(--b-ink)}
+.bt-b.two::before{transform:translateY(100%)}
+.bt-b.two:hover,.bt-b.two.is-hover{color:var(--b-on-wave)}
+.bt-b.two:hover::before,.bt-b.two.is-hover::before{transform:translateY(-14%)}
+.bt-b.three{min-height:44px;padding:8px 2px 13px;background:transparent;color:var(--b-ink);border-radius:0;overflow:visible}
+.bt-b.three::before,.bt-c::before{content:"";position:absolute;z-index:-1;inset:auto 0 0 0;height:9px;transform:none;background:var(--b-wave);transition:background-color .4s;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 9'%3E%3Cpath d='M0 5.5C8 1.2 16 1.2 24 4.5S40 8 48 5.5' fill='none' stroke='%23000' stroke-width='3'/%3E%3C/svg%3E") 0 0/48px 9px repeat-x;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 9'%3E%3Cpath d='M0 5.5C8 1.2 16 1.2 24 4.5S40 8 48 5.5' fill='none' stroke='%23000' stroke-width='3'/%3E%3C/svg%3E") 0 0/48px 9px repeat-x}
+.bt-b.three:hover,.bt-b.three.is-hover{color:var(--b-ink)}
+.bt-b.three:hover::before,.bt-b.three.is-hover::before,.bt-c:hover::before,.bt-c.is-hover::before,.bt-c.is-down::before{transform:none;background:var(--b-ink)}
+
+/* C · Written line */
+.bt-c{color:var(--b-ink);padding:8px 2px 16px;font-size:26px;min-height:56px}
+.bt-c.two{font-size:19px;min-height:48px;padding-bottom:13px}
+.bt-c.three{font-size:16px;min-height:44px;padding-bottom:12px}
+.bt-c.two::before,.bt-c.three::before{opacity:.75}
+@media(prefers-reduced-motion:no-preference){@keyframes ds-flow{to{-webkit-mask-position:48px 0;mask-position:48px 0}}.bt-c:hover::before,.bt-b.three:hover::before{animation:ds-flow 1.4s linear infinite}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.op{display:grid;gap:18px;padding-top:26px;border-top:2px solid var(--ink)}
+.op-head{display:grid;gap:8px}
+.op-head h3{font-size:clamp(24px,3vw,32px)}
+.op-tag{display:inline-block;justify-self:start;background:var(--dry-sage);color:var(--graphite);font-weight:700;font-size:14px;padding:3px 12px;border-radius:12px 4px 12px 4px}
+.op-scene{border-radius:36px 14px 36px 14px;overflow:hidden;border:1px solid var(--line)}
+.op-nav{display:flex;align-items:center;gap:22px;padding:12px clamp(16px,3vw,34px);font-weight:700;font-size:14px}
+.op-nav>:last-child{margin-left:auto}
+.op-cta{padding:clamp(34px,6vw,84px) clamp(16px,4vw,50px);display:flex;flex-wrap:wrap;gap:26px;justify-content:space-between;align-items:center}
+.op-cta b{font:700 clamp(32px,5vw,60px)/1.04 Radlush,Arial,sans-serif}
+.op-form{padding:26px clamp(16px,4vw,50px);display:flex;flex-wrap:wrap;gap:16px;align-items:center;border-top:1px solid var(--line)}
+.op-grounds{display:grid;grid-template-columns:repeat(4,1fr)}.op-grounds>div{padding:30px 14px;display:grid;place-items:center;gap:16px}
+@media(max-width:860px){.op-grounds{grid-template-columns:1fr 1fr}.op-nav span:nth-child(n+3):not(:last-child){display:none}}
+.op-states{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:22px 18px}
+.op-states figure{margin:0;display:grid;gap:10px;justify-items:start;align-content:end}.op-states figcaption{font-size:14px;color:var(--stone)}
+
+.sc-group{display:grid;gap:44px}
+.sc{display:grid;gap:12px}
+.sc-pair{display:grid;grid-template-columns:minmax(0,250px) minmax(0,1fr);gap:clamp(14px,2.4vw,34px);align-items:start}
+:root[data-show="phone"] .sc-pair,:root[data-show="computer"] .sc-pair{grid-template-columns:1fr}
+:root[data-show="phone"] .sc-frame[data-size="computer"],:root[data-show="computer"] .sc-frame[data-size="phone"]{display:none}
+:root[data-show="phone"] .sc-frame{max-width:390px}
+.sc-frame{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:18px 7px 18px 7px;min-height:80px;background:var(--paper)}
+.sc-frame:only-child{grid-column:1/-1;max-width:900px}
+.sc-frame>div{transform-origin:0 0;position:relative}
+
+.mo td:first-child{font-weight:700;white-space:nowrap}
+.lg{display:flex;flex-wrap:wrap;gap:16px 34px;align-items:center;padding:28px;border-radius:36px 14px 36px 14px}
+.lg span{display:inline-flex;align-items:center;gap:12px}
+.lg svg{width:26px;height:26px;fill:currentColor}.lg .ln{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+footer{padding:70px 0 90px}
+</style>
+</head>
+<body>
+<nav class="ds-bar" aria-label="Design system"><div>
+  <a href="#buttons">Buttons</a><a href="#screens">Screens</a><a href="#base">Colors + type</a><a href="#motion">Motion</a><a href="#rulings">Decisions</a>
+  <span class="ds-space"></span>
+  <span class="ds-seg" role="group" aria-label="Theme"><button type="button" data-theme-set="light" aria-pressed="true">Light theme</button><button type="button" data-theme-set="dark" aria-pressed="false">Dark theme</button></span>
+</div></nav>
+<main class="ds-page">
+<header class="ds-top">
+  <h1>King Chingaya Design system</h1>
+  <p>Every screen of the website, drawn from the website itself, with the parts it is made of. A change is drawn here first, Heather chooses, the choice is written down with its date, and then the website follows.</p>
+</header>
+
+<section class="ds-sec" id="buttons">
+  <h2>Buttons</h2>
+  <div class="ds-ask"><h3>Which button should the website use: A, B or C?</h3><p>The website’s buttons stay as they are until one is chosen. B is my suggestion: it takes the wave that already divides your pages and makes it yours in the one place people act.</p></div>
+  <h3>Today: five different looks for one idea</h3>
+  <p class="ds-note">Only the dark pill and the outlined pill belong together. The intro link, the menu link and the photo picker each follow their own rule, and none of them uses the lettering of your name.</p>
+  <div class="nw">
+    <figure><span class="nw-solid">Get in touch</span><figcaption>Invitation, form, links page</figcaption></figure>
+    <figure><span class="nw-line">Back</span><figcaption>Form</figcaption></figure>
+    <figure><span class="nw-text">Get in touch</span><figcaption>Introduction</figcaption></figure>
+    <figure><span class="nw-nav">Get in touch</span><figcaption>Menu</figcaption></figure>
+    <figure><span class="nw-file">Choose photos</span><figcaption>Photo picker</figcaption></figure>
+  </div>
+  <div id="options" style="display:grid;gap:56px;padding-top:20px">
+    <article class="op" id="option-a" data-option="A"><div class="op-head"><h3>A · Panel corner</h3><p>Takes the two large and two small corners of your panels. On touch the corners trade places, like a page turning. The calmest of the three; it can look formal.</p></div></article>
+    <article class="op" id="option-b" data-option="B"><div class="op-head"><span class="op-tag">Suggested</span><h3>B · Wave</h3><p>The wave between your pages lies along the bottom of the button and rises to fill it on touch. The quiet version is your words with the wave drawn under them. The most yours.</p></div></article>
+    <article class="op" id="option-c" data-option="C"><div class="op-head"><h3>C · Written line</h3><p>No box at all: larger lettering with a drawn wave underneath. The most editorial, and the easiest to miss on a busy page or in a long form.</p></div></article>
+  </div>
+</section>
+
+<section class="ds-sec" id="screens">
+  <h2>Every screen</h2>
+  <p class="ds-note">These are live drawings, not photographs: the website’s own markup and style sheet at the width of a phone and of a computer. The rows and choices in them respond.</p>
+  <span class="ds-seg" role="group" aria-label="Width" style="justify-self:start"><button type="button" data-show-set="phone" aria-pressed="false">Phone</button><button type="button" data-show-set="computer" aria-pressed="false">Computer</button><button type="button" data-show-set="both" aria-pressed="false">Both</button></span>
+  <div class="sc-group" id="screen-list"></div>
+</section>
+
+<section class="ds-sec" id="base">
+  <h2>Colors + type</h2>
+  <div class="cl-row"><div class="cl-ivory"><b>Ivory</b>#fbfff1<br>Paper: every page</div><div class="cl-graphite"><b>Graphite</b>#3c3744<br>Text, main action, footer</div><div class="cl-sage"><b>Dry sage</b>#a9b18f<br>Invitation, waves</div><div class="cl-blue"><b>Powder blue</b>#b4c5e4<br>Reading, drawing</div><div class="cl-stone"><b>Stone brown</b>#5c574f<br>Quiet text</div></div>
+  <div>
+    <div class="ty-row"><code>Radlush Bold</code><span style="font:700 clamp(34px,6vw,64px)/1.05 Radlush,Arial">Crafting thoughtful spaces</span></div>
+    <div class="ty-row"><code>Radlush Bold, 29 to 44 px</code><span style="font:700 36px/1.1 Radlush,Arial">Working Together</span></div>
+    <div class="ty-row"><code>Lato Bold, 16 to 19 px</code><span style="font-weight:700;font-size:18px">Commercial Interiors</span></div>
+    <div class="ty-row"><code>Lato, 16 to 18 px</code><span style="font-size:18px">I partner with people to design residential and commercial spaces that feel grounded, personal, and designed for the way people live, work, and gather.</span></div>
+  </div>
+  <h3>Shape</h3>
+  <p>Panels have two large and two small corners. Pages meet in a wave. Photos stay square. A button should use one of the first two, never a third idea.</p>
+  <h3>Logos</h3>
+  <div class="lg on-graphite"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg>@king_chingaya_design</span><span><svg class="ln" viewBox="-1 -1 26 26" aria-hidden="true"><path d="M22.539 8.242H1.46V5.406h21.08v2.836zM1.46 10.812V24L12 18.11 22.54 24V10.812H1.46zM22.54 0H1.46v2.836h21.08V0z"/></svg>@heatherkingchingaya</span></div>
+  <p class="ds-note">Outlines in the color of the text beside them. No arrows. A screen reader still says “Instagram” and “Substack”.</p>
+</section>
+
+<section class="ds-sec" id="motion">
+  <h2>Motion</h2>
+  <p>Slow, one thing at a time, and never needed to understand the page. With Reduce Motion on, every screen rests on its finished picture.</p>
+  <div class="ds-scroll"><table class="mo">
+    <tr><th>What</th><th>How</th><th>How long</th></tr>
+    <tr><td>Opening</td><td>The whole photo first; the spare photo around the letters disappears from left to right.</td><td>1 s, then 5.2 s</td></tr>
+    <tr><td>Texts, photos</td><td>Rise 26 px into view, one after the other, once.</td><td>1.2 s</td></tr>
+    <tr><td>Gallery</td><td>Keeps circling, also while the page is scrolled.</td><td>No end</td></tr>
+    <tr><td>Heron</td><td>From the right on slow, unbroken wingbeats into its place in the drawing.</td><td>5.7 s</td></tr>
+    <tr><td>People</td><td>Walk to their chairs, sit, begin again.</td><td>8.8 s, 3.2 s seated</td></tr>
+  </table></div>
+</section>
+
+<section class="ds-sec" id="states">
+  <h2>States</h2>
+  <div class="ds-scroll"><table>
+    <tr><th>State</th><th>Where it is drawn</th></tr>
+    <tr><td>Default, hover, focus, pressed, loading, off</td><td>For each button option, under “States”.</td></tr>
+    <tr><td>Selected</td><td>Get in touch, page 2: chosen services and spaces.</td></tr>
+    <tr><td>Empty</td><td>Links page, no items yet: the shopping part stays away.</td></tr>
+    <tr><td>Error</td><td>Page 1 with missing answers; Sending did not work.</td></tr>
+    <tr><td>Offline</td><td>Same screen as Sending did not work: the answers stay and email is offered.</td></tr>
+    <tr><td>Keyboard</td><td>Tab moves, Enter or Space opens a row, arrow keys change the photo, Escape closes it. The focus ring is 3 px with 4 px of air.</td></tr>
+  </table></div>
+</section>
+
+<section class="ds-sec" id="rulings">
+  <h2>Decisions</h2>
+  <div class="ds-scroll"><table>
+    <tr><th>Date</th><th>Decision</th><th>Status</th></tr>
+    <tr><td>2026-12-24</td><td>Buttons: A, B or C</td><td>Open: waiting for Heather’s choice</td></tr>
+    <tr><td>2026-12-24</td><td>Instagram and Substack appear as outlined logos; no arrows beside links</td><td>Approved 2026-12-24, in the preview</td></tr>
+    <tr><td>2026-12-24</td><td>The heron flies in from the right on continuous, slow wingbeats</td><td>Approved 2026-12-24, in the preview. Rejected 2026-12-24: from the left; long glides (“floating, not flying”)</td></tr>
+    <tr><td>2026-12-24</td><td>The spare photo around the letters disappears</td><td>Approved 2026-12-24, in the preview. Rejected 2026-12-24: white letters falling; white outline; photo pieces falling away</td></tr>
+    <tr><td>2026-12-24</td><td>People walk in a continuous loop; the gallery ignores page scrolling</td><td>Approved 2026-12-24, in the preview</td></tr>
+    <tr><td>2026-11-08</td><td>Photo heading, editorial layout, film direction</td><td>Approved 2026-11-08, built. Drawings in <code>docs/design/history</code></td></tr>
+  </table></div>
+  <h3>Coverage</h3>
+  <div class="ds-scroll"><table>
+    <tr><th>Section</th><th>App component</th><th>Test IDs</th><th>Status</th></tr>
+    <tr><td>Opening</td><td>index.html, app.js (cutting)</td><td><code>photo-heading</code></td><td>built</td></tr>
+    <tr><td>Design Philosophy</td><td>index.html</td><td><code>editorial-philosophy</code></td><td>built</td></tr>
+    <tr><td>Gallery</td><td>index.html, app.js</td><td><code>gallery-track</code></td><td>built</td></tr>
+    <tr><td>About Heather</td><td>index.html</td><td><code>editorial-about</code></td><td>built</td></tr>
+    <tr><td>Working Together</td><td>index.html, app.js (flight)</td><td><code>editorial-process</code></td><td>built</td></tr>
+    <tr><td>Services</td><td>index.html, app.js (scenes)</td><td><code>editorial-services</code> <code>hero-breeze</code></td><td>built</td></tr>
+    <tr><td>Footer</td><td>all pages</td><td><code>editorial-footer</code></td><td>built</td></tr>
+    <tr><td>Buttons</td><td>styles.css, all pages</td><td><code>button-main</code> <code>button-second</code> <code>button-quiet</code></td><td>designed · new testids</td></tr>
+  </table></div>
+  <h3>Accessibility, WCAG 2.2 AA</h3>
+  <div class="ds-scroll"><table>
+    <tr><th>Rule</th><th>How it is met</th></tr>
+    <tr><td>Text contrast 4.5:1, large text 3:1</td><td>Measured on every text of this page in both themes: no failure on 2026-12-24, with Elyntic’s design checker.</td></tr>
+    <tr><td>Targets</td><td>Every button is at least 44 px high; the main action 54 px.</td></tr>
+    <tr><td>Color is never the only signal</td><td>Errors name the question; the chosen option has a filled mark.</td></tr>
+  </table></div>
+</section>
+<footer class="ds-note">Drawn from the website on 2026-12-24 with <code>scripts/build_design_system.py</code>.</footer>
+</main>
+<script>
+{
+const SCREENS = /*SCREENS*/null, SHEETS = /*SHEETS*/null, PICTURES = /*PICTURES*/null;
+const root = document.documentElement, el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+
+const OPTIONS = ['a', 'b', 'c'];
+const button = (o, kind, text, state = '') => el('button', { type: 'button', className: `bt bt-${o} ${kind} ${state}`, textContent: text });
+for (const o of OPTIONS) {
+  const nav = el('div', { className: 'op-nav on-ivory' }, ...['Home', 'Philosophy', 'Gallery', 'Services'].map((t) => el('span', { textContent: t })), el('span', {}, button(o, 'three', 'Get in touch')));
+  const cta = el('div', { className: 'op-cta on-sage' }, el('b', { innerHTML: 'Tell me about<br>your space.' }), button(o, 'one', 'Get in touch'));
+  const form = el('div', { className: 'op-form on-ivory' }, button(o, 'two', 'Back'), button(o, 'one', 'Next'), button(o, 'three', 'Choose photos'));
+  const grounds = el('div', { className: 'op-grounds op-scene' }, ...['ivory', 'sage', 'blue', 'graphite'].map((g) => el('div', { className: `on-${g}` }, button(o, 'one', 'Get in touch'), button(o, 'two', 'Subscribe'))));
+  const states = el('div', { className: 'op-states' }, ...[['Default', ''], ['Hover', 'is-hover'], ['Focus', 'is-focus'], ['Pressed', 'is-down'], ['Loading', 'is-off'], ['Off', 'is-off']].map(([name, s]) => {
+    const b = button(o, 'one', name === 'Loading' ? 'Sending…' : 'Send inquiry', s); if (s === 'is-off') { b.setAttribute('aria-disabled', 'true'); b.dataset.a11yExempt = ''; }
+    return el('figure', {}, b, el('figcaption', { textContent: name })); }));
+  document.querySelector(`#option-${o}`).append(el('div', { className: 'op-scene' }, nav, cta, form), el('h3', { textContent: 'On each color' }), grounds, el('h3', { textContent: 'States' }), states);
+}
+
+// Pictures are kept once and shared by all drawings.
+const blobs = {}; const picture = (path) => { if (!blobs[path]) { const [head, data] = PICTURES[path].split(','), bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0)); blobs[path] = URL.createObjectURL(new Blob([bytes], { type: head.slice(5, head.indexOf(';')) })); } return blobs[path]; };
+const filled = (text) => text.replace(/pic:(assets\/[\w./-]+)/g, (_, path) => picture(path));
+const WIDTH = { phone: 390, computer: 1440 };
+const sheet = {}; const sheetFor = (size) => sheet[size] ??= (() => { const s = new CSSStyleSheet(); s.replaceSync(filled(SHEETS[size]) + `
+  :host{display:block;position:relative;overflow:hidden;background:var(--paper);color:var(--ink)} [data-page]{min-height:0!important;margin:0}
+  .site-header{position:relative!important;top:auto!important} [data-page]>dialog{position:relative!important;inset:auto!important;margin:0!important;width:100%!important;max-width:none!important;height:${size === 'phone' ? 780 : 860}px!important;max-height:none!important}
+  a{cursor:default}`); return s; })();
+const fit = new ResizeObserver((entries) => entries.forEach(({ target }) => size(target)));
+function size(frame) { const host = frame.firstElementChild; if (!host?.shadowRoot) return; const s = Math.min(1, frame.clientWidth / WIDTH[frame.dataset.size]); host.style.transform = `scale(${s})`; frame.style.height = `${host.offsetHeight * s + 2}px`; }
+function draw(frame) {
+  const data = SCREENS[frame.dataset.i].sizes[frame.dataset.size], host = el('div'); host.style.width = `${WIDTH[frame.dataset.size]}px`; host.dataset.theme = root.dataset.theme;
+  const shadow = host.attachShadow({ mode: 'open' }); shadow.adoptedStyleSheets = [sheetFor(frame.dataset.size)];
+  const page = el('div', { className: data.body }); page.dataset.page = ''; page.innerHTML = filled(data.html); shadow.append(page);
+  page.querySelectorAll('fieldset[disabled]').forEach((f) => { f.disabled = false; }); page.querySelectorAll('form').forEach((f) => f.addEventListener('submit', (e) => e.preventDefault()));
+  frame.replaceChildren(host); size(frame); fit.observe(frame); new ResizeObserver(() => size(frame)).observe(host);
+}
+const near = new IntersectionObserver((entries) => entries.forEach(({ target, isIntersecting }) => { if (isIntersecting) { near.unobserve(target); draw(target); } }), { rootMargin: '900px' });
+const groups = { home: 'Home page', foot: 'Home page', contact: 'Get in touch', links: 'Links page', floor: 'Floor plan (not linked)' }; let last = '';
+SCREENS.forEach((screen, i) => {
+  const group = groups[screen.key.split('-')[0]] ?? groups.foot, kids = [];
+  if (group !== last) kids.push(el('h2', { textContent: group, style: 'padding-top:14px;font-size:30px' })); last = group;
+  const pair = el('div', { className: 'sc-pair' }, ...['phone', 'computer'].filter((s) => screen.sizes[s]).map((s) => { const f = el('div', { className: 'sc-frame' }); f.dataset.size = s; f.dataset.i = i; near.observe(f); return f; }));
+  document.querySelector('#screen-list').append(el('article', { className: 'sc', id: `screen-${screen.key}` }, ...kids, el('h3', { textContent: screen.title }), el('p', { className: 'ds-note', textContent: screen.note }), pair));
+});
+const press = (name, value) => document.querySelectorAll(`[data-${name}-set]`).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[`${name}Set`] === value)));
+const theme = (value) => { root.dataset.theme = value; press('theme', value); document.querySelectorAll('.sc-frame>div').forEach((h) => { h.dataset.theme = value; }); };
+new MutationObserver(() => { const v = root.dataset.theme === 'dark' ? 'dark' : 'light'; if (document.querySelector(`[data-theme-set="${v}"]`).getAttribute('aria-pressed') !== 'true') theme(v); }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+const show = (value) => { root.dataset.show = value; press('show', value); };
+document.querySelectorAll('[data-theme-set]').forEach((b) => b.addEventListener('click', () => theme(b.dataset.themeSet)));
+document.querySelectorAll('[data-show-set]').forEach((b) => b.addEventListener('click', () => show(b.dataset.showSet)));
+theme(root.dataset.theme === 'dark' ? 'dark' : 'light'); show(innerWidth < 760 ? 'phone' : 'both');
+}
+</script>
+</body>
+</html>
