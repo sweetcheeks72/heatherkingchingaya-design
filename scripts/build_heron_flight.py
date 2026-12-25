@@ -143,7 +143,7 @@ def main():
     clean = np.clip(drawing * (1 - g) + filled * g, 0, 255).astype(np.uint8)[y0:y0 + h, x0:x0 + w]
 
     out = ROOT / 'assets/brief'
-    Image.fromarray(cv2.cvtColor(sheet, cv2.COLOR_BGRA2RGBA)).save(out / 'heron-flight.webp', quality=40, alpha_quality=70, method=6)
+    Image.fromarray(cv2.cvtColor(sheet, cv2.COLOR_BGRA2RGBA)).save(out / 'heron-flight.webp', quality=34, alpha_quality=70, method=6)
     cv2.imwrite(str(out / 'heron-clear.webp'), clean, [cv2.IMWRITE_WEBP_QUALITY, 88])
     print(len(frames), 'frames', sheet.shape, *(f'{p.name} {p.stat().st_size // 1024} KB' for p in (out / 'heron-flight.webp', out / 'heron-clear.webp')))
 

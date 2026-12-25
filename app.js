@@ -94,7 +94,7 @@
     });
 
     // Texts and photos of each section rise softly into view, one after the other, the first time they are scrolled to.
-    // The two drawings behind a panel only fade, so the heron and the people keep their exact places.
+    // A panel is there from the start, so nothing behind it ever shows through. The two drawings behind one only fade, so the heron and the people keep their exact places.
     const emerge = new IntersectionObserver((entries) => {
       entries.forEach(({ target, isIntersecting }) => {
         if (!isIntersecting) return;
@@ -104,7 +104,7 @@
       });
     }, { rootMargin: '0px 0px -8% 0px' });
     document.querySelectorAll('main > section').forEach((section) => {
-      const parts = section.querySelectorAll('.eyebrow, h1, h2, .intro-bottom, .body-copy > p, .split-heading > p, .kc-editorial-image, .kc-glass, .kc-drawing, .hero-model, :scope > .solid-button');
+      const parts = section.querySelectorAll('.eyebrow, h1, h2, .intro-bottom, .body-copy > p, .split-heading > p, .kc-editorial-image, .kc-drawing, .hero-model, :scope > .solid-button');
       parts.forEach((part, i) => {
         part.classList.add('emerge'); if (part.matches('.kc-drawing, .hero-model')) part.classList.add('emerge-still');
         part.style.setProperty('--wait', `${Math.min(i, 4) * .12}s`); emerge.observe(part);
@@ -214,7 +214,7 @@
     // scrolls back up. Measures are units of the heading's 1800 wide drawing.
     const opening = document.querySelector('.kc-cafe-stage');
     const cutting = (() => {
-      const WIDE = 1800, STRIP = 158, SOFT = 620, WAIT = 1, LAST = 5.2, end = WAIT + LAST + .05;
+      const WIDE = 1800, STRIP = 158, SOFT = 620, WAIT = .3, LAST = 5.2, end = WAIT + LAST + .05;
       const photo = opening.querySelector('img'), heading = opening.querySelector('.kc-photo-cutout');
       const letters = [...heading.querySelectorAll('defs path')].map((path) => new Path2D(path.getAttribute('d')));
       const canvas = document.createElement('canvas'), pen = canvas.getContext('2d');

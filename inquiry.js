@@ -48,8 +48,8 @@ const form=document.querySelector('#inquiry-form');
     pages.forEach((part, i) => { part.hidden = i !== to; });
     pageTitle.textContent = `Page ${to + 1} of ${pages.length}: ${pages[to].dataset.title}`;
     document.querySelector('#form-progress').value = to + 1; back.hidden = to === 0;
-    const [label, arrow] = next.children, last = to === pages.length - 1;
-    label.textContent = last ? 'Review inquiry' : 'Next'; arrow.hidden = last;
+    const [label] = next.children, last = to === pages.length - 1;
+    label.textContent = last ? 'Review inquiry' : 'Next';
     pageTitle.focus({ preventScroll: true }); pageTitle.scrollIntoView({ block: 'start' });
   }
   // The entry being left is marked with what it shows, so Back returns there even if it came from a skip link or a reload.
