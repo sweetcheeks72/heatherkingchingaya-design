@@ -93,6 +93,24 @@
       study.classList.add('reveal'); observer.observe(study);
     });
 
+    // Texts and photos of each section rise softly into view, one after the other, the first time they are scrolled to.
+    // The two drawings behind a panel only fade, so the heron and the people keep their exact places.
+    const emerge = new IntersectionObserver((entries) => {
+      entries.forEach(({ target, isIntersecting }) => {
+        if (!isIntersecting) return;
+        emerge.unobserve(target); target.classList.add('is-visible');
+        // Afterwards the element is an ordinary one again, with its own hover effects.
+        setTimeout(() => { target.classList.remove('emerge', 'emerge-still', 'is-visible'); target.style.removeProperty('--wait'); }, 2600);
+      });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    document.querySelectorAll('main > section').forEach((section) => {
+      const parts = section.querySelectorAll('.eyebrow, h1, h2, .intro-bottom, .body-copy > p, .split-heading > p, .kc-editorial-image, .kc-glass, .kc-drawing, .hero-model, :scope > .solid-button');
+      parts.forEach((part, i) => {
+        part.classList.add('emerge'); if (part.matches('.kc-drawing, .hero-model')) part.classList.add('emerge-still');
+        part.style.setProperty('--wait', `${Math.min(i, 4) * .12}s`); emerge.observe(part);
+      });
+    });
+
     // Scene people: the walk starts once the people themselves are on screen, not when the top edge of the picture
     // appears. Hidden pages and covered scenes pause it.
     const steps = Array.from({ length: 51 }, (_, i) => i / 50);
