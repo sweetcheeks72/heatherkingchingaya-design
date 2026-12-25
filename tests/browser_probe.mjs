@@ -706,6 +706,14 @@ async function galleryTouchChecks() {
   await page.touchscreen.tap(150, 422); await page.locator('#study-viewer[open]').waitFor();
   await page.locator('.viewer-close').tap(); await page.waitForFunction(() => !document.querySelector('#study-viewer').open);
   check(await moves(), 'gallery touch: scrolls again after a photo was opened and closed');
+  // Browsers on iPhone and iPad can report where the track was a moment ago; that lag must not be taken for a swipe.
+  await page.locator('#kc-gallery-track').evaluate((track) => {
+    const own = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollLeft'); const past = [[0, own.get.call(track)]];
+    window.shownScroll = () => own.get.call(track);
+    Object.defineProperty(track, 'scrollLeft', { set(v) { own.set.call(track, v); past.push([performance.now(), v]); }, get() { const then = performance.now() - 100; while (past.length > 1 && past[1][0] <= then) past.shift(); return Math.trunc(past[0][1]); } });
+  });
+  await page.waitForTimeout(1500); const lagged = await page.evaluate(() => window.shownScroll()); await page.waitForTimeout(3000);
+  check(Math.abs(await page.evaluate(() => window.shownScroll()) - lagged) > 40, 'gallery touch: keeps scrolling when the browser reports its position late');
   await context.close();
 }
 
