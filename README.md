@@ -367,10 +367,11 @@ Test: `node --test tests/links.test.mjs`.
 
 ## Motion, 24 December 2026
 
-- Opening: the whole photo is there first; the letters are traced and the spare photo around them drops away (`cutting`
+- Opening: the whole photo is there first; the spare photo around the letters slowly disappears
+  from left to right (`cutting`
   in `app.js`, a canvas); outlines by `scripts/build_cutout_letters.py`. The page rests on the finished heading.
   It plays again whenever a reader scrolls back up to it.
 - People in the exterior model: start when they are properly on screen, sit, and begin again in a continuous loop.
-- Heron: flies in from the right each time the Working Together drawing is scrolled to and settles into its own place (`flight` in `app.js`); frames cut from
+- Heron: glides in from the right, with two slow wingbeats, each time the Working Together drawing is scrolled to and settles into its own place (`flight` in `app.js`); frames cut from
   the owner's drawing by `scripts/build_heron_flight.py`.
 - None of it plays when a device asks for reduced motion.

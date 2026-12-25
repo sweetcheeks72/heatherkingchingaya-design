@@ -127,28 +127,26 @@
     // only while the heron is on its way.
     const mural = document.querySelector('.kc-mural');
     const flight = (() => {
-      const WIDE = 1541, CELL = 400, REST = [1100, 600], BEAT = 20, LAND = 13, COLS = 6, BEATS = 5, PACE = 31, LANDING = .75;
+      const WIDE = 1541, CELL = 400, REST = [1100, 600], COLS = 7, ROWS = 6, BEAT = 40;
+      // Seconds. Mostly a glide on spread wings, with two slow wingbeats: one on the way in, one to brake.
+      const length = 6.6, beats = [[.95, 1.55], [4, 1.6]];
       const section = mural.closest('section'), picture = mural.querySelector('img');
       const make = (name) => { const el = document.createElement('div'); el.className = name; el.setAttribute('aria-hidden', 'true'); return el; };
       const clear = make('kc-heron-clear'), layer = make('kc-flight'), bird = make('kc-heron'); layer.append(bird);
-      const flown = BEATS * BEAT / PACE, length = flown + LANDING, clamp = (x) => Math.min(1, Math.max(0, x)), ease = (x) => x * x * (3 - 2 * x);
+      const clamp = (x) => Math.min(1, Math.max(0, x)), ease = (x) => x * x * (3 - 2 * x);
       const files = ['assets/brief/heron-flight.webp', 'assets/brief/heron-clear.webp'];
       let loading, loaded = false, state = 'landed', clock = 0, before = 0, request = 0, near = false;
-      // Positions at even times: in from the right, a long glide down, and a small rise into place.
-      const route = (right) => { const at = (k) => right + (REST[0] - right) * k;
-        return [[right, 330, 1.45], [at(.27), 290, 1.36], [at(.53), 385, 1.25], [at(.76), 480, 1.13], [at(.93), 598, 1.04], [...REST, 1]]; };
-      const along = (points, time) => {
-        const t = clamp(time) * (points.length - 1), i = Math.min(points.length - 2, Math.floor(t)), f = t - i, last = points.length - 1;
-        const [a, b, c, d] = [points[Math.max(0, i - 1)], points[i], points[i + 1], points[Math.min(last, i + 2)]];
-        return b.map((_, k) => .5 * (2 * b[k] + (c[k] - a[k]) * f + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * f * f + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * f ** 3));
-      };
+      // One long curve: in from the right, down in a glide, and a small rise into place.
+      const curve = (p, k) => p[0] * (1 - k) ** 3 + 3 * p[1] * (1 - k) ** 2 * k + 3 * p[2] * (1 - k) * k * k + p[3] * k ** 3;
       function draw() {
-        const own = section.getBoundingClientRect(), box = mural.getBoundingClientRect(), unit = box.width / WIDE;
-        const points = route((own.right - box.left) / unit + 300), t = clock / length, [x, y, size] = along(points, t), [x2, y2] = along(points, t + .01);
-        const tilt = Math.max(-14, Math.min(14, Math.atan2(y2 - y, Math.abs(x2 - x) + 6) * 36)) * (1 - ease(clamp((t - .72) / .28)));
-        const frame = clock < flown ? 1 + Math.floor(clock * PACE) % BEAT : clock < length ? 1 + BEAT + Math.min(LAND - 1, Math.floor((clock - flown) / LANDING * LAND)) : 0;
+        const own = section.getBoundingClientRect(), box = mural.getBoundingClientRect(), unit = box.width / WIDE, right = (own.right - box.left) / unit + 300;
+        const place = (t) => { const k = 1 - (1 - clamp(t)) ** 1.9; return [curve([right, right - 270, 1290, REST[0]], k), curve([215, 300, 668, REST[1]], k), 1 + .42 * (1 - k)]; };
+        const t = clock / length, [x, y, size] = place(t), [x2, y2] = place(t + .01);
+        const tilt = Math.max(-9, Math.min(11, Math.atan2(y2 - y, Math.abs(x2 - x) + 5) * 26)) * (1 - ease(clamp((t - .6) / .4)));
+        const beat = beats.find(([from, long]) => clock >= from && clock < from + long);
+        const frame = beat ? Math.min(BEAT, 1 + Math.floor((clock - beat[0]) / beat[1] * BEAT)) : 0;
         bird.style.width = `${CELL * unit}px`;
-        bird.style.backgroundPosition = `${frame % COLS * 100 / (COLS - 1)}% ${Math.floor(frame / COLS) * 100 / (COLS - 1)}%`;
+        bird.style.backgroundPosition = `${frame % COLS * 100 / (COLS - 1)}% ${Math.floor(frame / COLS) * 100 / (ROWS - 1)}%`;
         bird.style.transform = `translate(${(x - CELL / 2) * unit + box.left - own.left}px,${(y - CELL / 2) * unit + box.top - own.top}px) scale(${size}) rotate(${-tilt}deg)`;
         bird.style.visibility = 'visible';
       }
@@ -191,58 +189,35 @@
     if (document.readyState === 'complete') flight.load(); else window.addEventListener('load', () => flight.load(), { once: true });
     reduced.addEventListener('change', () => flight.still());
 
-    // The opening: the whole photograph stands there; the letters are traced with a knife line, and the spare photo around
-    // them falls out piece by piece, so the letters are what is left of the picture. It plays with the page and again
-    // whenever a reader scrolls back up. Measures are units of the heading's 1800 wide drawing.
+    // The opening: the whole photograph stands there; then the spare photo around the letters slowly disappears from left
+    // to right, so the letters are what is left of the picture. It plays with the page and again whenever a reader
+    // scrolls back up. Measures are units of the heading's 1800 wide drawing.
     const opening = document.querySelector('.kc-cafe-stage');
     const cutting = (() => {
-      const WIDE = 1800, STRIP = 158, WAIT = .9, TRACE = .6, STEP = .1, FALL = 1.35;
+      const WIDE = 1800, STRIP = 158, SOFT = 620, WAIT = 1, LAST = 5.2, end = WAIT + LAST + .05;
       const photo = opening.querySelector('img'), heading = opening.querySelector('.kc-photo-cutout');
-      const letters = [...heading.querySelectorAll('defs path')].map((path) => {
-        const box = path.getBBox();
-        return { shape: new Path2D(path.getAttribute('d')), long: path.getTotalLength(), middle: box.x + box.width / 2 };
-      });
-      const edges = [0, ...letters.map(({ middle }) => middle), WIDE], canvas = document.createElement('canvas'), pen = canvas.getContext('2d');
+      const letters = [...heading.querySelectorAll('defs path')].map((path) => new Path2D(path.getAttribute('d')));
+      const canvas = document.createElement('canvas'), pen = canvas.getContext('2d');
       canvas.className = 'kc-cutting'; canvas.setAttribute('aria-hidden', 'true');
-      const clamp = (x) => Math.min(1, Math.max(0, x)), released = (i) => WAIT + TRACE + Math.min(i, letters.length - 1) * STEP;
-      const end = released(letters.length) + FALL + .1;
-      let width = 0, unit = 1, paper, pieces = [], clock = 0, before = 0, request = 0, state = 'waiting';
-      const sheet = (w, h, paint) => { const c = document.createElement('canvas'); c.width = Math.ceil(w * unit); c.height = Math.ceil(h * unit); const p = c.getContext('2d'); p.scale(unit, unit); paint(p); return c; };
-      const without = (p) => { p.globalCompositeOperation = 'destination-out'; letters.forEach(({ shape }) => p.fill(shape)); };
+      const paper = document.createElement('canvas');
+      let width = 0, unit = 1, clock = 0, before = 0, request = 0, state = 'waiting';
       function build() {
-        const box = opening.getBoundingClientRect(), tall = box.height / box.width * WIDE;
-        width = box.width; canvas.width = Math.round(width * Math.min(2, devicePixelRatio)); unit = canvas.width / WIDE; canvas.height = Math.round(tall * unit);
-        // The photo exactly as the page shows it (object-fit: cover).
-        const size = Math.max(WIDE / photo.naturalWidth, tall / photo.naturalHeight), [px, py] = getComputedStyle(photo).objectPosition.split(' ').map((v) => parseFloat(v) / 100);
-        const w = photo.naturalWidth * size, h = photo.naturalHeight * size;
-        paper = sheet(WIDE, STRIP, (p) => { p.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim(); p.fillRect(0, 0, WIDE, STRIP); without(p); });
-        const spare = sheet(WIDE, STRIP, (p) => { p.drawImage(photo, (WIDE - w) * px, (tall - h) * py, w, h); without(p); });
-        pieces = edges.slice(1).map((right, i) => {
-          const left = edges[i], cut = (dark) => sheet(right - left, STRIP, (p) => { p.drawImage(spare, -left, 0, spare.width / unit, spare.height / unit); if (dark) { p.globalCompositeOperation = 'source-in'; p.fillRect(0, 0, WIDE, STRIP); } });
-          return { left, wide: right - left, photo: cut(false), shade: cut(true), turn: (i % 2 ? -1 : 1) * (.18 + i * 37 % 23 / 70), drift: (i * 53 % 7 - 3) * 12, from: released(i) };
-        });
+        const box = opening.getBoundingClientRect(); width = box.width;
+        canvas.width = paper.width = Math.round(width * Math.min(2, devicePixelRatio)); unit = canvas.width / WIDE;
+        canvas.height = Math.round(box.height / box.width * canvas.width); paper.height = Math.ceil(STRIP * unit);
+        // The page's paper with the letters cut out of it, as in the finished heading.
+        const p = paper.getContext('2d'); p.scale(unit, unit); p.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim(); p.fillRect(0, 0, WIDE, STRIP);
+        p.globalCompositeOperation = 'destination-out'; letters.forEach((letter) => p.fill(letter));
       }
       function draw() {
-        pen.setTransform(1, 0, 0, 1, 0, 0); pen.clearRect(0, 0, canvas.width, canvas.height); pen.setTransform(unit, 0, 0, unit, 0, 0);
-        const out = pieces.filter(({ from }) => clock > from), open = out.length ? out.at(-1).left + out.at(-1).wide : 0;
-        if (open) { const px = Math.round(open * unit); pen.drawImage(paper, 0, 0, px, paper.height, 0, 0, px / unit, paper.height / unit); }
-        // The knife line is a slit through which the paper shows.
-        pen.save(); pen.beginPath(); pen.rect(open, 0, WIDE, STRIP); pen.clip(); pen.strokeStyle = '#fbfff1'; pen.lineWidth = width < 700 ? 4.5 : 2.6;
-        letters.forEach(({ shape, long }, i) => {
-          const done = clamp((clock - WAIT - i * STEP) / TRACE); if (!done) return;
-          pen.setLineDash([long * done, long]); pen.stroke(shape);
-        });
-        pen.restore();
-        for (const { left, wide, photo: image, shade, turn, drift, from } of out) {
-          const t = (clock - from) / FALL; if (t >= 1) continue;
-          const lift = clamp(t / .28), drop = clamp((t - .2) / .8) ** 2, rise = lift * lift * (3 - 2 * lift);
-          pen.save(); pen.translate(left + wide / 2 + drift * drop, STRIP / 2 - 5 * rise + 520 * drop); pen.rotate(turn * (.12 * rise + drop)); pen.scale(1 + .05 * rise, 1 + .05 * rise);
-          const gone = 1 - clamp((t - .72) / .28);
-          pen.globalAlpha = .34 * rise * gone; pen.drawImage(shade, -wide / 2 + 5 * rise + 8 * drop, -STRIP / 2 + 9 * rise + 12 * drop, shade.width / unit, shade.height / unit);
-          pen.globalAlpha = gone; pen.drawImage(image, -wide / 2, -STRIP / 2, image.width / unit, image.height / unit); pen.restore();
-        }
+        pen.setTransform(1, 0, 0, 1, 0, 0); pen.globalCompositeOperation = 'source-over'; pen.clearRect(0, 0, canvas.width, canvas.height);
+        const t = Math.min(1, Math.max(0, (clock - WAIT) / LAST)); if (!t) return;
+        // A wide, soft edge travels along the strip: behind it the spare photo is gone, ahead of it untouched.
+        const front = (.5 - Math.cos(Math.PI * t) / 2) * (WIDE + SOFT), edge = pen.createLinearGradient((front - SOFT) * unit, 0, front * unit, 0);
+        for (let i = 0; i <= 8; i++) { const k = i / 8; edge.addColorStop(k, `rgba(0,0,0,${1 - k * k * (3 - 2 * k)})`); }
+        pen.drawImage(paper, 0, 0); pen.globalCompositeOperation = 'destination-in'; pen.fillStyle = edge; pen.fillRect(0, 0, canvas.width, canvas.height);
       }
-      const finish = () => { state = 'done'; cancelAnimationFrame(request); request = 0; clearTimeout(opening.rescue); opening.classList.remove('is-whole'); canvas.remove(); pieces = []; };
+      const finish = () => { state = 'done'; cancelAnimationFrame(request); request = 0; clearTimeout(opening.rescue); opening.classList.remove('is-whole'); canvas.remove(); };
       function tick(now) {
         request = 0; clock += Math.min(.05, (now - before) / 1000); before = now;
         if (clock >= end) return finish();

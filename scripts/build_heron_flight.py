@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DRAWING = ROOT / 'assets/brief/heron-mural-section.jpg'
 CELL = (900, 400, 400, 400)      # x, y, width, height of one frame in the drawing
 CLEAR = (936, 416, 328, 308)
-BEAT, LAND, COLS = 20, 13, 6     # wingbeat frames (1..20) and settling frames (21..33) after the rest pose (0)
+BEAT, COLS = 40, 7               # frames 1..40 are one slow wingbeat that starts and ends in the rest pose (0)
 S = 3                            # working scale
 PAPER = (236, 231, 221)          # B, G, R of the section's ground, which the white paper of the drawing takes on (.kc-drawing)
 
@@ -102,18 +102,19 @@ def main():
         colour = np.where(a > 1e-3, small[..., :3] / np.maximum(a, 1e-3), 1) * np.array(PAPER, np.float32) / 255
         return (np.clip(np.dstack([colour, a]), 0, 1) * 255 + .5).astype(np.uint8)
 
-    def beat(p, size=1.0):
-        """p runs 0..1 through one wingbeat: a quicker upstroke, a stronger downstroke, tips trailing, body rising and sinking."""
-        q = p / .56 * .5 if p < .56 else .5 + (p - .56) / .44 * .5
-        c = np.cos(2 * np.pi * q); v = np.sin(2 * np.pi * q)      # c: 1 top, -1 bottom; v > 0 on the way down
-        return dict(flap=size * (-33 + 45 * c), bend=size * (30 * v - 6), fold=1 - size * (.2 * max(0, -v)), dip=size * (-7 * v))
+    def height(u):
+        """The wings' angle through one beat: a small lift, a long downstroke, and back to the drawing's own pose."""
+        marks = [(0, 0), (.16, 9), (.54, -66), (.93, 4), (1, 0)]
+        for (a, x), (b, y) in zip(marks, marks[1:]):
+            if u <= b: return x + (y - x) * (1 - np.cos(np.pi * (u - a) / (b - a))) / 2
+        return 0.0
 
-    frames = [frame()]
-    frames += [frame(**beat(i / BEAT)) for i in range(BEAT)]
-    # Settling: one last, smaller beat that eases into the drawing's own pose.
-    for i in range(LAND):
-        p = i / LAND; k = (1 - p) ** 1.6
-        frames.append(frame(**beat(p, k)))
+    def beat(u):
+        """Tips trail behind the shoulder, the wings fold a little on the way up, the body rises on the downstroke."""
+        down = -(height(min(1, u + .01)) - height(max(0, u - .01))) / .02 / 310
+        return dict(flap=height(u), bend=26 * down, fold=1 - .16 * max(0, -down), dip=-6 * down)
+
+    frames = [frame()] + [frame(**beat(i / BEAT)) for i in range(1, BEAT + 1)]
     rows = -(-len(frames) // COLS)
     sheet = np.zeros((rows * ch, COLS * cw, 4), np.uint8)
     for i, f in enumerate(frames): sheet[i // COLS * ch:(i // COLS + 1) * ch, i % COLS * cw:(i % COLS + 1) * cw] = f

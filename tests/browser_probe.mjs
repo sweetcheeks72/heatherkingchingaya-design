@@ -1234,13 +1234,13 @@ async function flightChecks() {
     const show = (s) => page.evaluate((q) => document.querySelector(q).scrollIntoView({ block: 'start', behavior: 'instant' }), s);
     for (const round of [1, 2]) {
       await page.waitForFunction(() => document.querySelector('.kc-heron-clear')); await show('#process');
-      const path = await page.evaluate(async () => { const xs = []; const until = performance.now() + 9000;
+      const path = await page.evaluate(async () => { const xs = []; const until = performance.now() + 11000;
         while (performance.now() < until) { const b = document.querySelector('.kc-heron'); if (!b) break; if (b.style.visibility === 'visible') { const r = b.getBoundingClientRect(); xs.push(r.left + r.width / 2); } await new Promise(requestAnimationFrame); }
         const m = document.querySelector('.kc-mural').getBoundingClientRect(); return { first: xs[0], last: xs.at(-1), rest: m.left + m.width * 1100 / 1541, back: Math.max(...xs.slice(1).map((x, i) => x - xs[i])), left: document.querySelectorAll('.kc-heron,.kc-heron-clear').length, wide: document.documentElement.scrollWidth <= innerWidth }; });
       check(path.first > viewport.width && Math.abs(path.last - path.rest) < 2 && path.back < 1.5 && path.left === 0 && path.wide, `heron ${viewport.width}, visit ${round}: flies in from the right and settles in its place`, path);
       await show('#top');
       await page.waitForFunction(() => document.querySelector('.kc-cafe-stage.is-whole canvas'), null, { timeout: 2000 });
-      await page.waitForFunction(() => !document.querySelector('.kc-cafe-stage.is-whole, .kc-cutting'), null, { timeout: 9000 });
+      await page.waitForFunction(() => !document.querySelector('.kc-cafe-stage.is-whole, .kc-cutting'), null, { timeout: 14000 });
       check(true, `opening ${viewport.width}, visit ${round}: plays again on the way back up`);
     }
     await context.close();

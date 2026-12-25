@@ -1,7 +1,7 @@
 """Writes the opening heading's letters into index.html as outlines: python3 scripts/build_cutout_letters.py
 
 The name is set in Radlush, 1800 units wide on the baseline y=164, and cut through a paper strip 158 units high. app.js
-uses the same outlines to cut the spare photo away around the letters.
+uses the same outlines while the spare photo around the letters disappears.
 """
 from pathlib import Path
 import re
