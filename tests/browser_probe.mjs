@@ -188,19 +188,20 @@ async function directSiteChecks(page, label) {
 async function photoHeadingChecks(page, label) {
   await page.evaluate(() => document.fonts.ready);
   await page.locator('[data-testid="photo-heading"]').scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => !document.querySelector('.kc-cafe-stage').matches('.is-whole, :has(canvas)'));
   const m = await page.evaluate(() => {
     const hero = document.querySelector('.kc-photo-hero'), stage = hero.querySelector('.kc-cafe-stage');
-    const img = stage.querySelector('img'), cutout = stage.querySelector('.kc-photo-cutout'), text = cutout.querySelector('text');
+    const img = stage.querySelector('img'), cutout = stage.querySelector('.kc-photo-cutout'), text = cutout.querySelector('.kc-letters');
     const ir = img.getBoundingClientRect(), cr = cutout.getBoundingClientRect();
-    return { name:text.textContent, accessibleName:document.getElementById(hero.getAttribute('aria-labelledby'))?.textContent,
+    return { letters:text.children.length, accessibleName:document.getElementById(hero.getAttribute('aria-labelledby'))?.textContent,
       first:document.querySelector('#main').firstElementChild===hero, imageLoaded:img.complete&&img.naturalWidth===1396, src:img.getAttribute('src'),
       paper:getComputedStyle(document.documentElement).getPropertyValue('--paper').trim(),
       left:cr.left, right:cr.right, width:cr.width, imageLeft:ir.left, imageWidth:ir.width, top:cr.top,imageTop:ir.top,
-      textWidth:text.getBBox().width*cr.width/cutout.viewBox.baseVal.width, mask:cutout.querySelector('rect[mask]').getAttribute('mask'),
-      maskHeight:Number(cutout.querySelector('rect[mask]').getAttribute('height')), baseline:Number(text.getAttribute('y')),
+      textWidth:(() => { const s=cutout.cloneNode(false), g=text.cloneNode(true); s.append(cutout.querySelector('defs').cloneNode(true), g); cutout.after(s); const w=g.getBBox().width; s.remove(); return w; })()*cr.width/cutout.viewBox.baseVal.width, mask:cutout.querySelector('rect[mask]').getAttribute('mask'),
+      maskHeight:Number(cutout.querySelector('rect[mask]').getAttribute('height')), baseline:164,
       pointerEvents:getComputedStyle(cutout).pointerEvents, ariaHidden:cutout.getAttribute('aria-hidden'), viewport:innerWidth };
   });
-  check(m.first && m.name==='KING CHINGAYA DESIGN' && m.accessibleName==='King Chingaya Design', `${label}: first content is the photo heading with a live accessible name`,m);
+  check(m.first && m.letters===18 && m.accessibleName==='King Chingaya Design', `${label}: first content is the photo heading with a live accessible name`,m);
   check(m.imageLoaded && m.src==='assets/web/film/restaurant-window.webp' && Math.abs(m.imageLeft-m.left)<1 && Math.abs(m.imageWidth/m.width-1)<.01, `${label}: lettering mask and photograph share one aligned image stage`,m);
   check(Math.abs(m.left)<1 && Math.abs(m.right-m.viewport)<1 && m.textWidth<=m.width+2 && m.textWidth>m.width*.95, `${label}: complete uppercase name and photograph span the viewport`,m);
   check(m.mask==='url(#kc-letter-cutout)' && m.maskHeight<m.baseline && m.pointerEvents==='none' && m.ariaHidden==='true', `${label}: letter cutouts join the image and remain decorative`,m);
@@ -700,6 +701,13 @@ async function galleryTouchChecks() {
   check(Math.abs(await position() - held) < 1, 'gallery touch: stays still under a resting finger');
   await touch.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
   check(await moves(), 'gallery touch: scrolls again once the finger is lifted');
+  // Scrolling the page with a finger that starts on a photo does not stop the gallery.
+  const paged = await page.locator('#kc-gallery-track').evaluate(async (track) => {
+    const touch = (y) => new Touch({ identifier: 7, target: track.children[1], clientX: 150, clientY: y }), send = (type, touches) => track.children[1].dispatchEvent(new TouchEvent(type, { bubbles: true, touches, changedTouches: touches }));
+    send('touchstart', [touch(300)]); send('touchmove', [touch(280)]);
+    const from = track.scrollLeft; await new Promise((done) => setTimeout(done, 700)); const moved = track.scrollLeft - from; send('touchend', []); return moved;
+  });
+  check(paged > 8, 'gallery touch: keeps moving while a finger scrolls the page', paged);
   // A swipe is followed, not fought: the gallery carries on from where the swipe ended.
   const before = await position(); await page.locator('#kc-gallery-track').evaluate((track) => { track.scrollLeft += 500; }); await page.waitForTimeout(300);
   const swiped = await position(); check(Math.abs(swiped - before - 500) < 60 && await moves() && await position() > swiped, 'gallery touch: carries on from where a swipe ended', { before, swiped });
@@ -1147,7 +1155,7 @@ async function sceneVisibilityChecks() {
     const sample = () => page.evaluate(() => {
       const overlay = document.querySelector('.kc-hero-art .scene-overlay');
       return { paused: overlay.classList.contains('scene-paused'), active: overlay.classList.contains('scene-active'),
-        animations: overlay.getAnimations({subtree:true}).map(a=>({name:a.animationName,time:a.currentTime,state:a.playState,delay:a.effect.getTiming().delay,duration:a.effect.getTiming().duration})) };
+        animations: overlay.getAnimations({subtree:true}).filter(a=>a.animationName).map(a=>({name:a.animationName,time:a.currentTime,state:a.playState,delay:a.effect.getTiming().delay,duration:a.effect.getTiming().duration})) };
     });
     const visible=await sample();
     check(visible.active && !visible.paused && visible.animations.every(a=>a.state==='running'), 'scene visibility: visible house-model take starts and runs',visible);
@@ -1156,17 +1164,14 @@ async function sceneVisibilityChecks() {
     // The top of the page: from the footer part of Services, which holds the model, can still be on screen.
     await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await page.waitForTimeout(300);
     const hidden=await sample(); await page.waitForTimeout(250); const held=await sample();
-    check(hidden.paused && held.animations.every((a,i)=>a.state==='paused' && Math.abs(a.time-hidden.animations[i].time)<30), 'scene visibility: offscreen take pauses in place', {hidden,held});
+    check(hidden.paused && !hidden.active && held.animations.length===0, 'scene visibility: out of sight the people go back to the start', {hidden,held});
     await study.scrollIntoViewIfNeeded();
-    // Wait for an actual composited advance after the observer resumes playback.
-    await page.waitForFunction(times => {
-      const overlay=document.querySelector('.kc-hero-art .scene-overlay');
-      const animations=overlay.getAnimations({subtree:true});
-      return !overlay.classList.contains('scene-paused') && animations.length===times.length &&
-        animations.every((a,i)=>a.playState==='running' && a.currentTime>times[i]);
-    }, held.animations.map(a=>a.time), {timeout:2000});
-    const resumed=await sample();
-    check(!resumed.paused && resumed.animations.every((a,i)=>a.state==='running' && a.time>held.animations[i].time && a.time-held.animations[i].time<700), 'scene visibility: returning resumes without restarting', {held,resumed});
+    await page.waitForFunction(()=>{const o=document.querySelector('.kc-hero-art .scene-overlay'),a=o.getAnimations({subtree:true});return !o.classList.contains('scene-paused')&&a.length===4&&a.every(x=>x.playState==='running'&&x.currentTime>0&&x.currentTime<1500)},null,{timeout:2000});
+    check(true, 'scene visibility: returning starts the walk again');
+    // The end of a take: they sit, fade, and walk again without any scrolling.
+    await page.evaluate(()=>document.querySelector('.kc-hero-art .scene-overlay').getAnimations({subtree:true}).forEach(a=>a.finish()));
+    await page.waitForFunction(()=>{const a=document.querySelector('.kc-hero-art .scene-overlay').getAnimations({subtree:true}).filter(x=>x.animationName);return a.length===4&&a.every(x=>x.playState==='running'&&x.currentTime>0)},null,{timeout:6000});
+    check(true, 'scene loop: the walk begins again on its own');
     await page.locator('.study-noel [data-lightbox]').click();
     const covered=await sample();
     check(covered.animations.every(a=>a.state==='paused') && await page.locator('.viewer-scene').count()===0, 'scene visibility: Noel viewer has no people and background hero is paused',covered);
@@ -1199,11 +1204,8 @@ async function sceneArrivalChecks() {
     const before = await pose();
     const arrived = page.waitForResponse(/carla-walk-turn-07\.webp/); release(); await arrived; await page.waitForTimeout(900);
     const after = await pose();
-    check(before.resting && after.resting && !after.loaded && !after.active, 'scene arrival: frames that arrive late never move seated people in view', { before, after });
-    await show('.kc-photo-hero'); await page.waitForFunction(() => document.querySelector('.scene-overlay.scene-loaded'));
-    await show('.kc-hero-art');
-    await page.waitForFunction(() => { const a = document.querySelector('.scene-overlay').getAnimations({ subtree: true }); return a.length === 4 && a.every((x) => x.playState === 'running'); }, null, { timeout: 3000 });
-    check(true, 'scene arrival: the walk plays the next time the scene comes into view');
+    await page.waitForFunction(() => document.querySelector('.scene-overlay').getAnimations({ subtree: true }).filter((x) => x.animationName && x.playState === 'running').length === 4, null, { timeout: 3000 });
+    check(before.resting && after.loaded, 'scene arrival: with frames that arrive late, seated people in view fade over to their walk', { before, after });
   });
   const failed = new Set(); let restRequests = 0;
   const lost = visit(/walk-turn-08\.webp/, (route) => { restRequests++; const url = route.request().url(); if (failed.has(url)) return route.continue(); failed.add(url); return route.abort(); }, async (page, show) => {
@@ -1223,6 +1225,26 @@ async function sceneArrivalChecks() {
     check(failed.size === 2 && painted.length === 2 && painted.every(Boolean), 'scene arrival: a lost request for the seated pose is repeated and both people stay', { failed: failed.size, restRequests, painted });
   });
   await Promise.all([late, lost]);
+}
+
+// The heron arrives from the right each time, and the drawing itself is untouched afterwards. The opening plays again too.
+async function flightChecks() {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    const context = await newContext({ viewport }); const page = await openPage(context); await waitSiteReady(page);
+    const show = (s) => page.evaluate((q) => document.querySelector(q).scrollIntoView({ block: 'start', behavior: 'instant' }), s);
+    for (const round of [1, 2]) {
+      await page.waitForFunction(() => document.querySelector('.kc-heron-clear')); await show('#process');
+      const path = await page.evaluate(async () => { const xs = []; const until = performance.now() + 9000;
+        while (performance.now() < until) { const b = document.querySelector('.kc-heron'); if (!b) break; if (b.style.visibility === 'visible') { const r = b.getBoundingClientRect(); xs.push(r.left + r.width / 2); } await new Promise(requestAnimationFrame); }
+        const m = document.querySelector('.kc-mural').getBoundingClientRect(); return { first: xs[0], last: xs.at(-1), rest: m.left + m.width * 1100 / 1541, back: Math.max(...xs.slice(1).map((x, i) => x - xs[i])), left: document.querySelectorAll('.kc-heron,.kc-heron-clear').length, wide: document.documentElement.scrollWidth <= innerWidth }; });
+      check(path.first > viewport.width && Math.abs(path.last - path.rest) < 2 && path.back < 1.5 && path.left === 0 && path.wide, `heron ${viewport.width}, visit ${round}: flies in from the right and settles in its place`, path);
+      await show('#top');
+      await page.waitForFunction(() => document.querySelector('.kc-cafe-stage.is-whole canvas'), null, { timeout: 2000 });
+      await page.waitForFunction(() => !document.querySelector('.kc-cafe-stage.is-whole, .kc-cutting'), null, { timeout: 9000 });
+      check(true, `opening ${viewport.width}, visit ${round}: plays again on the way back up`);
+    }
+    await context.close();
+  }
 }
 
 async function heroMotionChecks() {
@@ -1399,7 +1421,7 @@ async function heroMotionChecks() {
       };
     }, { SCENE_SPECS: SCENE_BY_ID['study-1'], METAS: STRIP_METAS });
 
-    check(done.active, 'hero motion: scene-active remains set once triggered (no re-trigger)', done.active);
+    check(done.active, 'hero motion: the seated people stay for a while after their walk', done.active);
     check(done.states.length >= 4 && done.states.every((s) => s.state === 'finished' && s.iterations === 1 && s.duration <= 8800),
       'hero motion: every scene animation finishes within 8.8s with iterations: 1', done.states);
     check(done.actorData.every((a) => a.actualMove && Math.abs(a.actualMove.x - a.expectedMove.x) < 1 && Math.abs(a.actualMove.y - a.expectedMove.y) < 1),
@@ -1501,6 +1523,7 @@ try {
   });
 
   await section('scene arrival', sceneArrivalChecks);
+  await section('heron and opening', flightChecks);
 
   await section('motion: hero walk and chat sequence', heroMotionChecks);
 

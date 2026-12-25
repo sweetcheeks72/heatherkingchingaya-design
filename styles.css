@@ -88,7 +88,7 @@ body{font-family:Lato,Arial,sans-serif;font-weight:400}.micro,.site-nav a,.wordm
 @font-face{font-family:Radlush;src:url('assets/fonts/radlush-bold.ttf') format('truetype');font-weight:700;font-style:normal;font-display:swap}
 body.kc-film{color:var(--ink);background:var(--paper)}
 body.kc-film h1,body.kc-film h2,body.kc-film h3,body.kc-film .section-title,body.kc-film .row-title,body.kc-film .footer-mark-text{font-family:Radlush,Arial,sans-serif;font-weight:700;letter-spacing:0}
-.kc-film .kc-photo-cutout text{font-family:Radlush,Arial,sans-serif;font-weight:700}
+
 .kc-film .kc-editorial-copy h2{overflow-wrap:normal;font-size:clamp(32px,4.15vw,66px)}
 .kc-film .kc-editorial-image figcaption,.kc-film .work .section-heading,.kc-film .study figcaption,.kc-film .image-open{display:none}
 .kc-film .kc-gallery-track{scroll-snap-type:none;scroll-behavior:auto;align-items:stretch}
@@ -140,6 +140,11 @@ body.kc-film h1,body.kc-film h2,body.kc-film h3,body.kc-film .section-title,body
 .nav-phone { display:none }
 .kc-cafe-stage { position:relative; aspect-ratio:1.82; overflow:hidden }
 .kc-cafe-stage img { width:100%; height:100%; object-fit:cover; object-position:50% 68% }
+/* Opening (app.js): the whole photo is there first, then the spare photo around the letters is cut out and drops away. */
+.kc-cafe-stage.is-whole .kc-photo-cutout { visibility:hidden }
+/* Keeps the photo above a stray mark that WebKit can paint in this corner while the paper strip is away. */
+.kc-photo-hero { z-index:1 }
+.kc-cutting { position:absolute; inset:0; width:100%; height:100%; z-index:2; pointer-events:none }
 .kc-sweep { position:absolute; bottom:-1px; width:100%; height:3.5vw; pointer-events:none }
 .kc-film .home-intro { padding-top:clamp(28px,4vw,68px) }
 .kc-film .eyebrow,.kc-film .intro-bottom>p,.kc-film .body-copy,.kc-film .inquiry-intro>p { color:var(--stone) }
@@ -183,7 +188,12 @@ body.kc-film h1,body.kc-film h2,body.kc-film h3,body.kc-film .section-title,body
 }
 /* The owner's drawing: its white paper takes on the colour behind it. */
 .kc-drawing { margin:0; background:color-mix(in srgb,var(--powder-blue) 42%,var(--ivory)) }
-.kc-drawing img { position:absolute; top:50%; right:1.6vw; width:max(76vw,860px); max-width:none; height:auto; transform:translateY(-50%); mix-blend-mode:multiply }
+.kc-mural { position:absolute; top:50%; right:1.6vw; width:max(76vw,860px); transform:translateY(-50%); mix-blend-mode:multiply }
+.kc-mural img { display:block; width:100%; max-width:none; height:auto }
+/* The heron flies in (app.js). Until it lands, the drawing is shown without it. Frames: scripts/build_heron_flight.py */
+.kc-heron-clear { position:absolute; left:60.7398%; top:45.0216%; width:21.2849%; height:33.3333%; background:url("assets/brief/heron-clear.webp") 0 0 / 100% 100%; transition:opacity .35s }
+.kc-flight { position:absolute; inset:0; z-index:2; overflow:hidden; pointer-events:none }
+.kc-heron { position:absolute; left:0; top:0; aspect-ratio:1; visibility:hidden; background:url("assets/brief/heron-flight.webp") 0 0 / 600% 600% no-repeat; will-change:transform; transition:opacity .35s }
 /* The house stands on dark ground, which is lightened behind the panel to keep the text readable. */
 .kc-film .services .kc-glass { --glass-blur:9px; --glass-lift:contrast(.6) brightness(1.45) }
 /* Ink lines need a softer blur than a photograph to stay out of the way of the text. */
@@ -248,7 +258,7 @@ body.kc-film .accordion .row-title { font:700 clamp(19px,1.45vw,25px)/1.25 Lato,
   /* On phones the text sits on the blurred copy alone, so that is lightened and the panel can be clearer. */
   .kc-scene .hero-model::before { filter:blur(30px) contrast(.42) brightness(1.36) saturate(1.7) }
   .kc-film .services .kc-glass { --glass-blur:5px; --glass-lift:brightness(1.1) }
-  .kc-drawing img { top:1.5vw; right:2vw; width:96vw; transform:none }
+  .kc-mural { top:1.5vw; right:2vw; width:96vw; transform:none }
   .services .hero-image-stage { top:0; left:50%; width:121vw; transform:translateX(-50%); mask-image:linear-gradient(#000 76%,transparent 100%); mask-composite:add }
   .kc-film .kc-glass { width:100%; max-width:630px; min-width:0; padding:clamp(22px,6vw,50px); border-radius:48px 18px }
   .kc-film .kc-glass h2 { font-size:clamp(29px,7.5vw,44px) }

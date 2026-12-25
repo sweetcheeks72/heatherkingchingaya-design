@@ -364,3 +364,13 @@ Its code goes in `SHEET` in `server/links.mjs`; while that is empty, the shoppin
 `/instagram` and `/tiktok` show the same page for the two profiles, fed by the same sheet. They mark their Substack links
 (`utm_source`) and the way to the form (`?from=`; nothing is stored in the browser), so an inquiry starts with "Came from: Instagram links page".
 Test: `node --test tests/links.test.mjs`.
+
+## Motion, 24 December 2026
+
+- Opening: the whole photo is there first; the letters are traced and the spare photo around them drops away (`cutting`
+  in `app.js`, a canvas); outlines by `scripts/build_cutout_letters.py`. The page rests on the finished heading.
+  It plays again whenever a reader scrolls back up to it.
+- People in the exterior model: start when they are properly on screen, sit, and begin again in a continuous loop.
+- Heron: flies in from the right each time the Working Together drawing is scrolled to and settles into its own place (`flight` in `app.js`); frames cut from
+  the owner's drawing by `scripts/build_heron_flight.py`.
+- None of it plays when a device asks for reduced motion.

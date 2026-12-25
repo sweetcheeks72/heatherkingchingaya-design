@@ -879,11 +879,11 @@ def main() -> int:
     check(any(head == ".document-hidden *" and "animation-play-state:paused!important" in d for _, head, d in blocks) and "visibilitychange" in JS and "'document-hidden'" in JS,
           "A hidden page pauses every running animation in place (app.js toggles .document-hidden on visibilitychange).")
     check("IntersectionObserver" in JS and "'.hero-image-stage .scene-overlay, .study-image .scene-overlay'" in JS and "classList.toggle('scene-paused', !isIntersecting)" in JS and "sceneObserver.unobserve" not in JS
-          and JS.count("classList.add('scene-active')") == 1 and JS.count("startScene(") == 3 and "if (isIntersecting) startScene(target);" in JS and "startScene(copy);" in JS and "scene-active" not in HTML,
-          "Every displayed overlay (hero and model study) starts once when app.js observes it intersecting (no entry-time or timer trigger); the lightbox clone is the only other start.")
+          and JS.count("classList.add('scene-active')") == 1 and JS.count("startScene(") == 3 and "if (isIntersecting && inPlace(...target.querySelectorAll('.actor-sprite'))) startScene(target);" in JS and "startScene(copy);" in JS and "scene-active" not in HTML,
+          "Every displayed overlay (hero and model study) starts and loops when app.js finds its people properly on screen (no entry-time or timer trigger); the lightbox clone is the only other start.")
     check("const canPlay = () => !reduced.matches && !navigator.connection?.saveData;" in JS and "if (canPlay()) loadScene(overlay)" in JS and "if (canPlay()) loadScene(overlay).catch" in JS and "if (isIntersecting) prepareScene(target);" in JS and "window.addEventListener('load', () => overlays.forEach(prepareScene)" in JS and "rootMargin: '100% 0px'" in JS,
           "Animation frames load only after the page or when the scene is near, and never under reduced motion or data saving.")
-    check("loaded || outOfSight(overlay)" in JS and JS.count("classList.add('scene-loaded')") == 1, "Seated people switch to the start of their walk only while nobody can see them.")
+    check("if (!loaded && onScreen(overlay)) await fade(overlay, 1, 0);" in JS and JS.count("classList.add('scene-loaded')") == 1, "Seated people fade, never jump, to the start of their walk.")
     check("copy.classList.remove('scene-active', 'scene-paused')" in JS and "animation-delay:var(--scene-delay,0s)" in CSS,
           "Viewer clones clear offscreen pause state; both frame and travel animations use actor delay.")
     check("cloneNode(true)" in JS and "clearViewerScene()" in JS and "viewerStage.append(copy)" in JS and "`viewer-${" in JS and "dialog.addEventListener('close', () => { clearViewerScene();" in JS,
@@ -1120,11 +1120,13 @@ def main() -> int:
     check(title.text() == "King Chingaya Design" and title.attrs.get("aria-hidden") != "true", "Preserve the full live brand name.")
     mask_svg = photo_hero.find("svg", "kc-photo-cutout")
     check(mask_svg is not None and mask_svg.attrs.get("aria-hidden") == "true", "The photo-cutout mask is decorative.")
-    letters = mask_svg.find("text")
-    check(letters is not None and letters.text() == title.text().upper() and letters.attrs.get("fill") == "black", "The name cuts through the paper mask into the original photo.")
+    letters = mask_svg.find("g", "kc-letters")
+    outlines = {n.attrs.get("id") for n in mask_svg.find_all("path")}
+    check(letters is not None and len(letters.find_all("use")) == len(title.text().replace(" ", "")) == len(outlines) and {u.attrs["href"][1:] for u in letters.find_all("use")} == outlines and letters.attrs.get("fill") == "black", "The name cuts through the paper mask into the original photo.")
     paper_rect = next(n for n in mask_svg.find_all("rect") if n.attrs.get("mask"))
     check(paper_rect.attrs.get("fill") == "var(--paper)" and paper_rect.attrs.get("mask") == "url(#kc-letter-cutout)", "Negative space matches the page and uses the lettering mask.")
-    check(float(paper_rect.attrs["height"]) < float(letters.attrs["y"]), "Letter bottoms join the exposed photo below the mask.")
+    check(float(paper_rect.attrs["height"]) < 164  # the baseline in scripts/build_cutout_letters.py
+          , "Letter bottoms join the exposed photo below the mask.")
     check("position:absolute" in css_rule(".kc-photo-cutout") and "pointer-events:none" in css_rule(".kc-photo-cutout"), "Mask shares the photo stage and does not intercept interaction.")
     check("margin:0" in css_rule(".kc-photo-hero"), "Approved photograph spans the viewport with no side margin.")
     for retired in ("enter-plan", "enter-cursor", "entry-active", "brand-band", "vine-strand"):
@@ -1372,7 +1374,7 @@ def main() -> int:
         | {a["strip"] for s in scenes for a in s["actors"]}  # Blender-rendered scene strips listed in assets/people/scenes.json
     )
     expected_rasters.add("assets/web/brand/site-icon.png")  # browser tab icon: the approved logo on Ivory, 180 px
-    expected_rasters |= web_copies | {"assets/brand/heather-king-chingaya.jpg", "assets/brand/king-chingaya-graphite-sage.png", "assets/brief/heron-mural-section.jpg"}  # copies derived by scripts/pack_web_images.py; portrait supplied by the owner
+    expected_rasters |= web_copies | {"assets/brand/heather-king-chingaya.jpg", "assets/brand/king-chingaya-graphite-sage.png", "assets/brief/heron-mural-section.jpg", "assets/brief/heron-flight.webp", "assets/brief/heron-clear.webp"}  # heron frames by scripts/build_heron_flight.py; copies derived by scripts/pack_web_images.py; portrait supplied by the owner
     check({"assets/brand/heather-king-chingaya.jpg", "assets/brand/king-chingaya-graphite-sage.png", "assets/brief/heron-mural-section.jpg", *EXPECTED_GALLERY} | {a["strip"] for a in scenes[0]["actors"]} == set(web_images), "Exactly the displayed images have web copies.")
     actual_rasters = {p.relative_to(ROOT).as_posix() for p in (ROOT / "assets").rglob("*") if p.suffix.lower() in RASTER_SUFFIXES}
     check(actual_rasters == expected_rasters, f"Raster asset set changed: added {sorted(actual_rasters - expected_rasters)}, missing {sorted(expected_rasters - actual_rasters)}")
