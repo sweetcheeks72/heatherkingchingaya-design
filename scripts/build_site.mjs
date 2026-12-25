@@ -25,6 +25,8 @@ for (const name of texts) {
     }
     console.log(ready ? 'Inquiry form: sends directly.' : 'Inquiry form: opens the visitor\'s email (mailbox or photo storage not connected).');
   }
+  // Visit counts (Vercel Web Analytics, no cookies) belong to the public site only, not to previews or tests.
+  if (process.env.VERCEL_ENV === 'production' && name.endsWith('.html')) text = text.replace('</body>', '<script defer src="/_vercel/insights/script.js"></script></body>');
   await writeFile(path.join(out, name), text);
 }
 // Each font's licence travels with it.

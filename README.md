@@ -364,3 +364,7 @@ Its code goes in `SHEET` in `server/links.mjs`; while that is empty, the shoppin
 `/instagram` and `/tiktok` show the same page for the two profiles, fed by the same sheet. They mark their Substack links
 (`utm_source`) and the way to the form (`?from=`; nothing is stored in the browser), so an inquiry starts with "Came from: Instagram links page".
 Test: `node --test tests/links.test.mjs`.
+## Visit counts, 24 December 2026
+
+Vercel Web Analytics is switched on for the project (free plan: 50,000 events a month, 30 days of history). The build adds its
+script to the pages of the public site only (`scripts/build_site.mjs`). `/instagram`, `/tiktok` and `/links` count separately.
