@@ -374,4 +374,10 @@ Test: `node --test tests/links.test.mjs`.
 - People in the exterior model: start when they are properly on screen, sit, and begin again in a continuous loop.
 - Heron: glides in from the right, with two slow wingbeats, each time the Working Together drawing is scrolled to and settles into its own place (`flight` in `app.js`); frames cut from
   the owner's drawing by `scripts/build_heron_flight.py`.
+- Texts and photos of each section rise softly into view the first time they are scrolled to (`emerge` in `app.js`).
 - None of it plays when a device asks for reduced motion.
+
+## Visit counts, 24 December 2026
+
+Vercel Web Analytics is switched on for the project (free plan: 50,000 events a month, 30 days of history). The build adds its
+script to the pages of the public site only (`scripts/build_site.mjs`). `/instagram`, `/tiktok` and `/links` count separately.
