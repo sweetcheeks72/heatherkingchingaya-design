@@ -24,6 +24,10 @@
   window.addEventListener('hashchange', focusHashTarget);
 
 
+  // Visitors from the Instagram and TikTok links pages keep that mark on the way to the form (links.js, inquiry.js).
+  const from = new URLSearchParams(location.search).get('from');
+  if (['Instagram', 'TikTok'].includes(from)) document.querySelectorAll('a[href="start-a-project.html"]').forEach((a) => { a.href = `start-a-project.html?from=${from}`; });
+
   // Scene people: the page carries only each actor's rest pose. The remaining frames (data-segment) are requested once
   // the page has loaded or the scene is near, and never under reduced motion or data saving, where the rest pose stays.
   const sceneLoads = new WeakMap();

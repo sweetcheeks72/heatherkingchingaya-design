@@ -5,6 +5,8 @@
   "outputDirectory": "public",
   "rewrites": [
     { "source": "/links", "destination": "/links.html" },
+    { "source": "/instagram", "destination": "/links.html" },
+    { "source": "/tiktok", "destination": "/links.html" },
     { "source": "/links-data", "destination": "/api/links" }
   ],
   "functions": {

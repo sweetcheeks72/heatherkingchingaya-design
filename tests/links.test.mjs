@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { letter, readInquiry } from '../server/inquiry.mjs';
 import { FEED, linksHandler, readPosts, readShop, webAddress } from '../server/links.mjs';
 
 const item = (n) => `<item><title><![CDATA[Post ${n} &#8217;s &amp; <b>more</b>]]></title><description><![CDATA[About ${n}]]></description><link>https://kingchingayadesign.substack.com/p/${n}</link><content:encoded><![CDATA[<title>no</title><link>https://bad.example</link>]]></content:encoded></item>`;
@@ -28,4 +30,11 @@ test('answers: whole, without a sheet, and with a failure', async () => {
   const broken = await linksHandler({ fetch: async (url) => url === FEED ? new Response(feed) : new Response('', { status: 401 }), sheet: 'abc', log() {} })();
   assert.equal(broken.status, 503); assert.equal(broken.headers.get('cache-control'), 'no-store');
   const rest = await broken.json(); assert.equal(rest.shop, null); assert.equal(rest.posts.length, 3);
+});
+test('Instagram and TikTok have their own addresses, and an inquiry names them', async () => {
+  const { rewrites } = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
+  for (const source of ['/links', '/instagram', '/tiktok']) assert.equal(rewrites.find((r) => r.source === source)?.destination, '/links.html');
+  const text = (cameFrom) => letter(readInquiry({ projectType: 'Residential', name: 'A', email: 'a@example.com', cameFrom }), [], 'x@example.com').text;
+  assert.match(text('TikTok'), /^Came from: TikTok links page\nProject type: Residential/);
+  for (const other of ['', undefined, 'x\ny', 5]) assert.match(text(other), /^Project type: Residential/);
 });

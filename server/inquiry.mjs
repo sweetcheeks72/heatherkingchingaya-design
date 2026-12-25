@@ -116,6 +116,8 @@ export function readInquiry(input) {
   if (!['Residential', 'Commercial'].includes(answers.projectType)) throw new Refusal(400, 'projectType');
   if (!answers.name) throw new Refusal(400, 'name');
   if (!/^[^\s@]+@[^\s@]+$/.test(answers.email)) throw new Refusal(400, 'email');
+  // Which links page the visitor used, if any; anything unexpected is simply left out.
+  answers.cameFrom = ['Instagram', 'TikTok'].includes(input.cameFrom) ? input.cameFrom : '';
   const photos = input.photos ?? [];
   if (!Array.isArray(photos) || photos.length > PHOTO_LIMIT) throw new Refusal(400, 'photos');
   for (const photo of photos) {
@@ -134,7 +136,7 @@ function letterBase(answers, from, empty = () => 'Not specified') {
   return {
     from: { name: 'King Chingaya Design website', address: from }, to: RECIPIENT,
     ...(plain && { replyTo: { name: answers.name, address: answers.email } }),
-    text: lines.join('\n'),
+    text: [...(answers.cameFrom ? [`Came from: ${answers.cameFrom} links page`] : []), ...lines].join('\n'),
   };
 }
 

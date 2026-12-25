@@ -361,4 +361,6 @@ permit-readiness claim is made. Asset provenance and integrity hashes are in
 Google Sheet. The sheet needs the columns Name and Link; Photo, Note, Group and Show (No hides a row) are optional.
 Its code goes in `SHEET` in `server/links.mjs`; while that is empty, the shopping section stays hidden.
 `/links-data` is outside `/api/` on purpose, so visits to this page never use up the form's spam limit.
+`/instagram` and `/tiktok` show the same page for the two profiles, fed by the same sheet. They mark their Substack links
+(`utm_source`) and the way to the form (`?from=`; nothing is stored in the browser), so an inquiry starts with "Came from: Instagram links page".
 Test: `node --test tests/links.test.mjs`.

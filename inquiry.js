@@ -155,6 +155,8 @@ const form=document.querySelector('#inquiry-form');
   const message = (extra) => {
     const values = new FormData(form), data = { services: values.getAll('services').join(', '), rooms: chosenRooms().join(', '), draft, ...extra };
     for (const name of ['projectType', 'budget', 'timeline', 'name', 'email', 'phone', 'location', 'details', 'leaveEmpty']) data[name] = values.get(name) || '';
+    // Set by the Instagram and TikTok links pages (links.js).
+    data.cameFrom = new URLSearchParams(location.search).get('from') || '';
     return JSON.stringify(data);
   };
   // `short` lets the email shorten what visitors typed, never their choices.
