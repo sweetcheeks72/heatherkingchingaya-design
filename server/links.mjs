@@ -2,8 +2,8 @@
 // Both are read here, not in the visitor's browser, and kept for five minutes.
 export const FEED = 'https://kingchingayadesign.substack.com/feed';
 // The long code in the sheet's address, between /d/ and /edit. The sheet must be shared as "Anyone with the link: Viewer".
-// First row: Group, Name, Link, Photo, Note, Show. While this is empty the page has no shopping section.
-export const SHEET = '';
+// First row: Group, Name, Link, Photo, Note, Show. Without a sheet or items the page has no shopping section.
+export const SHEET = '1-WequIyCmxtjX_PEOtPBzUKTDZf1O2cpiVhQ6tYbGok';
 
 const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 const plain = (text = '', max = 200) => text.replace(/^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/, '$1').replace(/<[^>]*>/g, '')
