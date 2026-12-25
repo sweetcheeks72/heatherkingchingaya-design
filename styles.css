@@ -337,25 +337,41 @@ body.kc-film .accordion .row-title { font:700 clamp(19px,1.45vw,25px)/1.25 Lato,
 #delivery-status a { display:inline-block; padding-block:10px }
 .accordion-body p+p { margin-top:12px }
 
-/* Links page for social profiles (links.html, /links). */
-.links-main { max-width:620px; margin-inline:auto; padding:40px 22px 72px }
-.links-intro { text-align:center }
-.links-portrait { display:block; position:relative; width:140px; height:140px; margin:0 auto 20px; border-radius:50%; overflow:hidden }
+/* Links page for social profiles (links.html, /links): the homepage's photo, wave and colors in full-width bands. */
+.links-main { overflow:hidden }
+.links-inner { max-width:620px; margin-inline:auto; padding-inline:22px }
+.links-main section { position:relative; padding-block:34px 84px }
+.links-wave { position:absolute; left:0; bottom:calc(100% - 1px); width:100%; height:clamp(30px,6vw,56px); fill:var(--paper) }
+.links-intro { text-align:center; padding-bottom:78px }
+.links-hero { position:relative; height:clamp(210px,42vw,340px) }
+.links-hero>img { width:100%; height:100%; object-fit:cover; object-position:50% 40% }
+.links-hero .links-wave { bottom:-1px }
+.links-portrait { display:block; position:relative; width:148px; height:148px; margin:-92px auto 18px; border:6px solid var(--paper); border-radius:50%; overflow:hidden }
 .links-portrait img { position:absolute; width:206%; max-width:none; height:auto; left:-50%; top:-53% }
 .kc-links-page .links-intro h1 { font-size:clamp(30px,8.4vw,44px) }
-.links-intro p { margin:12px 0 0 }
-.links-main section { margin-top:44px }
-.kc-links-page .links-main h2 { font-size:28px; margin-bottom:16px }
+.links-intro p { margin:12px 22px 0 }
+.links-read { background:var(--accent) }.links-read .links-wave { fill:var(--accent) }
+.links-shop { background:var(--paper) }
+.links-more { background:var(--sage) }.links-more .links-wave { fill:var(--sage) }
+.kc-links-page .links-main section.links-more { padding-bottom:64px }
+.kc-links-page .links-main h2 { font-size:32px; margin-bottom:18px }
 .kc-links-page .links-main h3 { font-size:19px; margin:26px 0 12px }
 .links-main ul { list-style:none; margin:0; padding:0 }
 .kc-links-page .solid-button,.kc-links-page .line-button { display:flex; align-items:center; justify-content:center; gap:12px; width:100%; min-height:54px; margin:0; padding:12px 22px; text-align:center; text-decoration:none }
 .kc-links-page .line-button { border:1px solid var(--ink); color:var(--ink) }
-.links-buttons { display:grid; gap:12px }
-.links-posts { margin-top:10px }
-.links-post { display:block; padding:16px 0; border-bottom:1px solid var(--line); text-decoration:none }
+.links-buttons { display:grid; gap:12px; margin-top:24px }
+.kc-links-page .links-posts { display:grid; gap:12px; margin-top:16px }
+.links-post { display:block; padding:18px 20px; background:var(--paper); border-radius:18px; text-decoration:none }
 .links-post strong,.links-product strong { display:block; line-height:1.35 }
 .links-post span,.links-product span { display:block; margin-top:4px; font-size:15px; line-height:1.45; color:var(--stone) }
 .links-shop-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px 14px }
 .links-product { display:block; min-height:44px; text-decoration:none; overflow-wrap:anywhere }
-.links-product img { width:100%; aspect-ratio:4/5; object-fit:cover; margin-bottom:10px }
-.links-post:hover strong,.links-product:hover strong { text-decoration:underline; text-underline-offset:.25em }
+.links-product img { width:100%; aspect-ratio:4/5; object-fit:cover; margin-bottom:10px; border-radius:18px }
+.links-product:not(:has(img)) { height:100%; padding:20px 18px; background:var(--accent); border-radius:18px }
+.links-shop-grid li:nth-child(even) .links-product:not(:has(img)) { background:var(--sage) }
+.links-product:not(:has(img)) span { color:var(--ink) }
+.links-work { display:block; text-decoration:none }
+.links-strip { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; border-radius:18px; overflow:hidden }
+.links-strip img { width:100%; height:auto; aspect-ratio:3/4; object-fit:cover }
+.links-work strong { display:flex; justify-content:space-between; padding:14px 2px 0; font-size:18px }
+.links-post:hover strong,.links-product:hover strong,.links-work:hover strong { text-decoration:underline; text-underline-offset:.25em }
