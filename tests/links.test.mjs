@@ -8,10 +8,10 @@ const item = (n) => `<item><title><![CDATA[Post ${n} &#8217;s &amp; <b>more</b>]
 const feed = `<rss><channel><title>Sub</title>${[1, 2, 3, 4].map(item).join('')}</channel></rss>`;
 const csv = 'Group,Name,Link,Photo,Note,Show\r\nLiving room,"Lamp, ""red""",shop.example/lamp,https://img.example/a.jpg,"Warm\nlight",\r\nLiving room,Hidden,https://x.example,,,No\r\n,Bad,javascript:alert(1),,,\r\n,,https://noname.example,,,\r\n,Chair,https://y.example/c,http://img.example/b.jpg,,Yes\r\n';
 
-test('newest three posts, as plain text', () => {
+test('the newest post, as plain text', () => {
   const posts = readPosts(feed);
   assert.deepEqual(posts[0], { title: 'Post 1 ’s & more', text: 'About 1', link: 'https://kingchingayadesign.substack.com/p/1' });
-  assert.equal(posts.length, 3);
+  assert.equal(posts.length, 1);
 });
 test('sheet rows: quotes, hidden rows and unusable links', () => {
   assert.deepEqual(readShop(csv), [
@@ -29,7 +29,7 @@ test('answers: whole, without a sheet, and with a failure', async () => {
   assert.deepEqual((await (await linksHandler({ fetch, sheet: '' })()).json()).shop, []);
   const broken = await linksHandler({ fetch: async (url) => url === FEED ? new Response(feed) : new Response('', { status: 401 }), sheet: 'abc', log() {} })();
   assert.equal(broken.status, 503); assert.equal(broken.headers.get('cache-control'), 'no-store');
-  const rest = await broken.json(); assert.equal(rest.shop, null); assert.equal(rest.posts.length, 3);
+  const rest = await broken.json(); assert.equal(rest.shop, null); assert.equal(rest.posts.length, 1);
 });
 test('Instagram and TikTok have their own addresses, and an inquiry names them', async () => {
   const { rewrites } = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));

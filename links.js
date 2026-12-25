@@ -17,7 +17,7 @@
     document.querySelectorAll('a[href^="index.html#"]').forEach((a) => { a.href = a.getAttribute('href').replace('#', `?from=${source}#`); });
   }
   // Visitors from Instagram already know the way there.
-  if (source === 'Instagram') document.querySelector('.links-buttons a[href*="instagram.com"]').remove();
+  if (source === 'Instagram') document.querySelector('.links-buttons').remove();
   let data;
   // The page already holds the posts it was published with, so a failed request changes nothing.
   try { data = await (await fetch('/links-data')).json(); } catch { return; }

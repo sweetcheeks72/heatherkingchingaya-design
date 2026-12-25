@@ -145,7 +145,7 @@ footer{padding:70px 0 90px}
 
 <section class="ds-sec" id="buttons">
   <h2>Buttons</h2>
-  <div class="ds-ask"><h3>A, the panel corner, is the website’s button</h3><p>Chosen by Heather on 2026-12-24 and built in the preview. One main action per place is filled; the step back is outlined; everything smaller is words with a line under them. B was tried first; B and C stay here as they were drawn.</p></div>
+  <div class="ds-ask"><h3>A, the panel corner, is the website’s button</h3><p>Chosen by Heather on 2026-12-24 and built in the preview. One main action per place is filled; the step back is outlined; Get in touch is always a button: filled, smaller in the menu, and outlined where Subscribe leads; other small actions are words with a line under them. B was tried first; B and C stay here as they were drawn.</p></div>
   <h3>Before: five different looks for one idea</h3>
   <p class="ds-note">The intro link, the menu link and the photo picker each followed their own rule, and none used the lettering of the name.</p>
   <div class="nw">
@@ -164,19 +164,14 @@ footer{padding:70px 0 90px}
 
 <section class="ds-sec" id="dark-opening">
   <h2>The name in the dark theme</h2>
-  <div class="ds-ask"><h3>Which opening should the dark theme use: D or E?</h3><p>The letters are windows onto the photo. On graphite, the dark parts of the photo (leaves, wood) sink into the page. Visitors do not see the dark theme today; the website has no switch for it. D is my suggestion.</p></div>
-  <article class="op" data-option="Now"><div class="op-head"><h3>Now</h3><p>Measured inside the letters: on a phone 71% of the photo is below the 3:1 contrast large text needs, on a computer 32%.</p></div><div class="sc-pair" data-variant="now"></div></article>
-  <article class="op" data-option="D"><div class="op-head"><span class="op-tag">Suggested</span><h3>D · Lighter photo inside the letters</h3><p>The page stays dark and the photo stays the photo. Only behind the letters is it lifted, as if lit from behind. Below 3:1: 5% on a phone, 3% on a computer.</p></div><div class="sc-pair" data-variant="d"></div></article>
-  <article class="op" data-option="E"><div class="op-head"><h3>E · Ivory paper stays</h3><p>Menu and name keep their ivory paper in both themes, and the page turns dark below the photo. The clearest letters, but a bright band at the top of a dark page. Below 3:1: 24% on a phone, 63% on a computer, where the pale wall meets the ivory; the light theme has the same figures.</p></div><div class="sc-pair" data-variant="e"></div></article>
+  <div class="ds-ask"><h3>D, the lighter photo inside the letters, is the dark opening</h3><p>Chosen by Heather on 2026-12-24 and built in the preview. Below the 3:1 contrast that large text needs: 5% of the letters on a phone and 3% on a computer, before it 71% and 32%. During the opening animation the light follows the cut. Rejected: E, ivory paper behind the menu and the name, which left a bright band above a dark page.</p></div>
+  <div class="sc-pair" data-variant="now"></div>
 </section>
 
 <section class="ds-sec" id="links-proposal">
   <h2>A links page that asks first</h2>
-  <div class="ds-ask"><h3>Should the links page change to F?</h3><p>The line marks where the first screen of a phone ends (664 px in Safari). Today Subscribe sits right on it and Get in touch is more than two screens down. In F both are on the first screen, the tables stay in the photo, and nothing is removed.</p></div>
-  <div class="ln-pair">
-    <article data-option="Now"><h3>Now</h3><div class="sc-frame" data-links="links-now"></div></article>
-    <article data-option="F"><h3>F · Ask first</h3><div class="sc-frame" data-links="links-new"></div></article>
-  </div>
+  <div class="ds-ask"><h3>F, ask first, is the links page</h3><p>Chosen by Heather on 2026-12-24 with one change: only the newest essay instead of three. The line marks where the first screen of a phone ends (664 px in Safari). Subscribe and Get in touch are both above it.</p></div>
+  <div class="ln-pair"><div class="sc-frame" data-links="links-now"></div></div>
 </section>
 
 <section class="ds-sec" id="screens">
@@ -232,9 +227,10 @@ footer{padding:70px 0 90px}
   <h2>Decisions</h2>
   <div class="ds-scroll"><table>
     <tr><th>Date</th><th>Decision</th><th>Status</th></tr>
+    <tr><td>2026-12-24</td><td>Every Get in touch link is the filled button, in the menu too</td><td>Approved 2026-12-24, in the preview. Rejected 2026-12-24: underlined words</td></tr>
     <tr><td>2026-12-24</td><td>Charcoal is #3b3a38, a warm gray, instead of #3c3744, which read purple</td><td>Approved 2026-12-24, in the preview</td></tr>
-    <tr><td>2026-12-24</td><td>Links page: stay, or F, ask first</td><td>Open: waiting for Heather’s choice</td></tr>
-    <tr><td>2026-12-24</td><td>The name in the dark theme: D or E</td><td>Open: waiting for Heather’s choice</td></tr>
+    <tr><td>2026-12-24</td><td>Links page: F, ask first, with the newest essay only</td><td>Approved 2026-12-24, in the preview</td></tr>
+    <tr><td>2026-12-24</td><td>The name in the dark theme: D, lighter photo inside the letters</td><td>Approved 2026-12-24, in the preview. Rejected 2026-12-24: E, ivory paper stays</td></tr>
     <tr><td>2026-12-24</td><td>Buttons: A, the panel corner</td><td>Approved 2026-12-24, in the preview. Rejected 2026-12-24: B, wave; C, written line</td></tr>
     <tr><td>2026-12-24</td><td>Email, Instagram and Substack have outlined marks; no arrows beside links</td><td>Approved 2026-12-24, in the preview</td></tr>
     <tr><td>2026-12-24</td><td>The heron flies in from the right on continuous, slow wingbeats</td><td>Approved 2026-12-24, in the preview. Always behind the Working Together panel. Rejected 2026-12-24: from the left; long glides (“floating, not flying”)</td></tr>
@@ -293,19 +289,11 @@ const sheet = {}; const sheetFor = (size) => sheet[size] ??= (() => { const s = 
 const fit = new ResizeObserver((entries) => entries.forEach(({ target }) => size(target)));
 function size(frame) { const host = frame.firstElementChild; if (!host?.shadowRoot) return; const s = Math.min(1, frame.clientWidth / WIDTH[frame.dataset.size]); host.style.transform = `scale(${s})`; frame.style.height = `${host.offsetHeight * s + 2}px`; }
 const FOLD = `[data-page]::after{content:'First screen ends here';position:absolute;z-index:9;top:664px;left:0;right:0;border-top:2px dashed var(--ink);font:700 13px/1 Lato,Arial;padding:6px 10px 0;text-align:right;color:var(--ink)}`;
-const VARIANTS = { now: '', 'links-now': FOLD, 'links-new': FOLD + `.links-hero{height:200px!important}.links-hero>img{object-position:50% 100%!important}.links-portrait{width:112px;height:112px;margin:-74px auto 12px}.links-intro{padding-bottom:64px}.links-intro p{margin-top:8px}
-    .ln-ask{display:grid;gap:12px;padding:20px 22px 0}.ln-ask .line-button{width:100%}.ln-ask small{font-size:15px;color:var(--stone);margin-top:-2px}`,
-  d: `.kc-cafe-stage::after{content:"";position:absolute;z-index:1;inset:0 0 auto;aspect-ratio:1800/168;backdrop-filter:contrast(.36) brightness(1.4) saturate(2.1);-webkit-backdrop-filter:contrast(.36) brightness(1.4) saturate(2.1);mask:linear-gradient(#000 72%,transparent);-webkit-mask:linear-gradient(#000 72%,transparent)}`,
-  e: `.site-header,.kc-photo-cutout{--paper:var(--ivory);--ink:var(--graphite);--header-ink:var(--graphite)} .site-header.site-header.site-header{background:var(--ivory)!important;color:var(--graphite)!important;border-color:transparent!important}` };
+const VARIANTS = { now: '', 'links-now': FOLD };
 function draw(frame) {
   const data = SCREENS[frame.dataset.i].sizes[frame.dataset.size], host = el('div'); host.style.width = `${WIDTH[frame.dataset.size]}px`; const dark = frame.dataset.variant && !frame.dataset.links; host.dataset.theme = dark ? 'dark' : root.dataset.theme; if (dark) host.dataset.fixed = '';
   const shadow = host.attachShadow({ mode: 'open' }); shadow.adoptedStyleSheets = [sheetFor(frame.dataset.size)]; if (frame.dataset.variant) shadow.append(el('style', { textContent: VARIANTS[frame.dataset.variant] }));
   const page = el('div', { className: data.body }); page.dataset.page = ''; page.innerHTML = filled(data.html); shadow.append(page);
-  if (frame.dataset.links === 'links-new') {
-    const sub = page.querySelector('.links-read .solid-button'), ask = page.querySelector('.links-buttons .solid-button'), box = el('div', { className: 'ln-ask' });
-    ask.className = 'line-button'; box.append(sub, el('small', { textContent: 'Design essays, straight to your inbox' }), ask); page.querySelector('.links-intro').append(box);
-    const read = page.querySelector('.links-read'), shop = page.querySelector('.links-shop'); page.querySelector('.links-read h2').textContent = 'Latest essays'; read.parentElement.insertBefore(shop, read.nextSibling);
-  }
   page.querySelectorAll('fieldset[disabled]').forEach((f) => { f.disabled = false; }); page.querySelectorAll('form').forEach((f) => f.addEventListener('submit', (e) => e.preventDefault()));
   frame.replaceChildren(host); size(frame); fit.observe(frame); new ResizeObserver(() => size(frame)).observe(host);
 }

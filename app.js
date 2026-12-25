@@ -233,11 +233,12 @@
         pen.setTransform(1, 0, 0, 1, 0, 0); pen.globalCompositeOperation = 'source-over'; pen.clearRect(0, 0, canvas.width, canvas.height);
         const t = Math.min(1, Math.max(0, (clock - WAIT) / LAST)); if (!t) return;
         // A wide, soft edge travels along the strip: behind it the spare photo is gone, ahead of it untouched.
-        const front = (.5 - Math.cos(Math.PI * t) / 2) * (WIDE + SOFT), edge = pen.createLinearGradient((front - SOFT) * unit, 0, front * unit, 0);
+        const front = (.5 - Math.cos(Math.PI * t) / 2) * (WIDE + SOFT); opening.style.setProperty('--cut', `${front / WIDE * 100}%`);
+        const edge = pen.createLinearGradient((front - SOFT) * unit, 0, front * unit, 0);
         for (let i = 0; i <= 8; i++) { const k = i / 8; edge.addColorStop(k, `rgba(0,0,0,${1 - k * k * (3 - 2 * k)})`); }
         pen.drawImage(paper, 0, 0); pen.globalCompositeOperation = 'destination-in'; pen.fillStyle = edge; pen.fillRect(0, 0, canvas.width, canvas.height);
       }
-      const finish = () => { state = 'done'; cancelAnimationFrame(request); request = 0; clearTimeout(opening.rescue); opening.classList.remove('is-whole'); canvas.remove(); };
+      const finish = () => { state = 'done'; cancelAnimationFrame(request); request = 0; clearTimeout(opening.rescue); opening.classList.remove('is-whole'); opening.style.removeProperty('--cut'); canvas.remove(); };
       function tick(now) {
         request = 0; clock += Math.min(.05, (now - before) / 1000); before = now;
         if (clock >= end) return finish();

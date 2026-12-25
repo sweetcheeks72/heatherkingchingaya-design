@@ -70,21 +70,29 @@
     },
     {
       "id": "dark-opening-20261224",
-      "status": "OPEN",
+      "status": "APPROVED",
       "askedIn": "system.html",
       "options": {
         "D": "Lighter photo inside the letters (suggested)",
         "E": "Ivory paper stays"
-      }
+      },
+      "selected": "D",
+      "chosenOn": "2026-12-24",
+      "appliedAt": "2026-12-24T22:50:00-06:00",
+      "scope": "User: “Option d and option f. Only include my first substack article instead of 3.” Preview branch; publication waits for the owner."
     },
     {
       "id": "links-order-20261224",
-      "status": "OPEN",
+      "status": "APPROVED",
       "askedIn": "system.html",
       "options": {
         "Now": "Stay",
         "F": "Ask first (suggested)"
-      }
+      },
+      "selected": "F",
+      "chosenOn": "2026-12-24",
+      "appliedAt": "2026-12-24T22:50:00-06:00",
+      "scope": "User: “Option d and option f. Only include my first substack article instead of 3.” Preview branch; publication waits for the owner."
     }
   ],
   "rulings": [
@@ -183,6 +191,13 @@
       "source": "User: The charcoal color reads purple. Can we make it more gray and less purple",
       "decision": "Graphite #3c3744 becomes #3b3a38 in text, dark theme, buttons, footer, logo and tab icon.",
       "appliedAt": "2026-12-24T22:35:00-06:00",
+      "scope": "Preview branch."
+    },
+    {
+      "date": "2026-12-24",
+      "source": "User: Make all the get in touch links the button instead of the underline",
+      "decision": "Every Get in touch link is the filled button A: menu (small, Contact on phones), introduction, invitation, links page.",
+      "appliedAt": "2026-12-24T22:40:00-06:00",
       "scope": "Preview branch."
     }
   ]

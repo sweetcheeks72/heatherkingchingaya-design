@@ -111,7 +111,7 @@ body.kc-film h1,body.kc-film h2,body.kc-film h3,body.kc-film .section-title,body
 .kc-film .kc-review h2{font-size:28px;margin:20px 0}.kc-film .kc-review h3{font-size:22px;margin:20px 0 10px}.kc-film .kc-review p{max-width:90ch}.kc-film .kc-review table{border-collapse:collapse;font-size:14px;margin-block:20px}.kc-film .kc-review td,.kc-film .kc-review th{border:1px solid currentColor;padding:8px;text-align:left}.kc-film .kc-review summary{padding:14px 0;min-height:44px}.kc-film .kc-review button{min-height:44px;background:var(--ink);color:var(--paper);border:1px solid var(--ink);padding:10px 14px;margin:8px 12px 8px 0}
 :root[data-theme="dark"]{--paper:var(--graphite);--ink:var(--ivory);--header-ink:var(--ivory);--stone:var(--ivory);--line:var(--dry-sage);--sage:var(--stone-brown);--accent:var(--stone-brown)}
 :root[data-theme="dark"] .kc-film .site-header{background:var(--paper)}
-:root[data-theme="dark"] .kc-film .solid-button,:root[data-theme="dark"] .kc-film .kc-review button{background:var(--dry-sage);color:var(--graphite)}
+:root[data-theme="dark"] .kc-film .solid-button,:root[data-theme="dark"] .kc-film .kc-review button{background-color:var(--dry-sage);color:var(--graphite)}
 :root[data-theme="dark"] .kc-film .kc-editorial-footer{background:var(--graphite);border-top:1px solid var(--dry-sage)}
 @media(max-width:650px){.kc-film .kc-inquiry-cta{align-items:start;flex-direction:column;padding-block:44px}.kc-film .kc-editorial-copy h2{font-size:36px}.kc-film .kc-inquiry-page{padding-block:45px}.kc-film .kc-review{overflow-wrap:anywhere}.kc-film .kc-review table{display:block;overflow:auto}}
 
@@ -145,6 +145,14 @@ body.kc-film h1,body.kc-film h2,body.kc-film h3,body.kc-film .section-title,body
 .kc-cafe-stage.is-whole .kc-photo-cutout { visibility:hidden }
 /* Keeps the photo above a stray mark that WebKit can paint in this corner while the paper strip is away. */
 .kc-photo-hero { z-index:1 }
+/* Dark theme, option D: the photo is lighter inside the letters only. During the opening the lift follows the cut (--cut). */
+:root[data-theme="dark"] .kc-cafe-stage::after {
+  content:""; position:absolute; z-index:1; inset:0 0 auto; aspect-ratio:1800/168; pointer-events:none; --edge:var(--cut,200%);
+  -webkit-backdrop-filter:contrast(.36) brightness(1.4) saturate(2.1); backdrop-filter:contrast(.36) brightness(1.4) saturate(2.1);
+  -webkit-mask:linear-gradient(#000 72%,transparent),linear-gradient(90deg,#000 calc(var(--edge) - 34.4%),transparent var(--edge)); mask:linear-gradient(#000 72%,transparent),linear-gradient(90deg,#000 calc(var(--edge) - 34.4%),transparent var(--edge));
+  -webkit-mask-composite:source-in; mask-composite:intersect;
+}
+.kc-cafe-stage.is-whole { --cut:0% }
 .kc-cutting { position:absolute; inset:0; width:100%; height:100%; z-index:2; pointer-events:none }
 .kc-sweep { position:absolute; bottom:-1px; width:100%; height:3.5vw; pointer-events:none }
 .kc-film .home-intro { padding-top:clamp(28px,4vw,68px) }
@@ -279,12 +287,12 @@ body.kc-film .accordion .row-title { font:700 clamp(19px,1.45vw,25px)/1.25 Lato,
   .kc-film .site-header { min-height:0; padding:4px }
   .kc-film .site-nav { flex-wrap:wrap; gap:0 }
   .kc-film .site-nav a { flex:1 1 auto; justify-content:center; font-size:clamp(11.5px,3.2vw,14px) }
-  .kc-film .site-nav a:last-child { margin-left:0; border-bottom:0 }
+  .kc-film .site-nav a:last-child { margin-left:0 }
   .kc-film .site-nav a:focus-visible { outline-offset:-3px }
 }
 /* The longer "Contact" needs a hair more room on the smallest phones. */
 @media(max-width:340px){
-  .kc-film .site-nav a { letter-spacing:-.01em }
+  .kc-film .site-header { padding-inline:3px }
 }
 @media(max-width:650px){
   .kc-cafe-stage { aspect-ratio:1.13 }
@@ -353,15 +361,18 @@ body.kc-film .accordion .row-title { font:700 clamp(19px,1.45vw,25px)/1.25 Lato,
 .links-inner { max-width:620px; margin-inline:auto; padding-inline:22px }
 .links-main section { position:relative; padding-block:34px 84px }
 .links-wave { position:absolute; left:0; bottom:calc(100% - 1px); width:100%; height:clamp(30px,6vw,56px); fill:var(--paper) }
-.links-intro { text-align:center; padding-bottom:78px }
-.links-hero { position:relative; height:clamp(250px,42vw,340px) }
+.links-intro { text-align:center; padding-bottom:64px }
+.links-hero { position:relative; height:240px }
 .links-hero>img { width:100%; height:100%; object-fit:cover; object-position:50% 66% }
-@media(max-width:650px){ .links-hero { height:76vw } .links-hero>img { object-position:50% 100% } }
+@media(max-width:650px){ .links-hero { height:200px } .links-hero>img { object-position:50% 100% } }
 .links-hero .links-wave { bottom:-1px }
-.links-portrait { display:block; position:relative; width:148px; height:148px; margin:-92px auto 18px; border:6px solid var(--paper); border-radius:50%; overflow:hidden }
+.links-portrait { display:block; position:relative; width:112px; height:112px; margin:-74px auto 12px; border:6px solid var(--paper); border-radius:50%; overflow:hidden }
 .links-portrait img { position:absolute; width:206%; max-width:none; height:auto; left:-50%; top:-53% }
 .kc-links-page .links-intro h1 { font-size:clamp(30px,8.4vw,44px) }
-.links-intro p { margin:12px 22px 0 }
+.links-intro p { margin:8px 22px 0 }
+/* Option F of docs/design/system.html: both actions are on the first screen of a phone. */
+.links-ask { display:grid; gap:12px; max-width:620px; margin-inline:auto; padding:20px 22px 0 }
+.links-ask small { margin-top:-2px; font-size:15px; color:var(--stone) }
 .links-read { background:var(--accent) }.links-read .links-wave { fill:var(--accent) }
 .links-shop { background:var(--paper) }
 .links-more { background:var(--sage) }.links-more .links-wave { fill:var(--sage) }
@@ -369,7 +380,7 @@ body.kc-film .accordion .row-title { font:700 clamp(19px,1.45vw,25px)/1.25 Lato,
 .kc-links-page .links-main h2 { font-size:32px; margin-bottom:18px }
 .kc-links-page .links-main h3 { font-size:19px; margin:26px 0 12px }
 .links-main ul { list-style:none; margin:0; padding:0 }
-.kc-links-page .solid-button { display:flex; width:100%; margin:0 }
+.kc-links-page :is(.solid-button,.line-button) { display:flex; width:100%; margin:0 }
 .links-buttons { display:grid; gap:12px; margin-top:24px }
 .kc-links-page .links-posts { display:grid; gap:12px; margin-top:16px }
 .links-post { display:block; padding:18px 20px; background:var(--paper); border-radius:18px; text-decoration:none }
@@ -394,25 +405,31 @@ body.kc-film .accordion .row-title { font:700 clamp(19px,1.45vw,25px)/1.25 Lato,
 @media(max-width:650px){ .eyebrow-place { display:block; margin-left:0 } }
 
 /* Buttons: option A of docs/design/system.html, chosen 24 December 2026. They have the two large and two small corners of the
-   panels, which trade places on touch. The main action is filled, the step back outlined, smaller actions are underlined words. */
+   panels, which trade places on touch. The main action is filled, the step back outlined, smaller
+   actions are underlined words. "Get in touch" is a filled button everywhere, in the menu a smaller one. */
 .kc-film { --under:var(--dry-sage) }
 .kc-inquiry-cta,.links-read,.links-more,:root[data-theme="dark"] .kc-film { --under:var(--ivory) }
-.kc-film :is(.solid-button,.line-button,.text-link,.site-nav a:last-child) { text-decoration:none; font-family:Radlush,Arial,sans-serif; font-weight:700; line-height:1.2 }
+.kc-film :is(.solid-button,.line-button,.text-link) { text-decoration:none; font-family:Radlush,Arial,sans-serif; font-weight:700; line-height:1.2 }
 .kc-film :is(.solid-button,.line-button) { display:inline-flex; align-items:center; justify-content:center; gap:12px; min-height:54px; padding:13px 30px 14px; border:0; border-radius:24px 9px 24px 9px; font-size:18px; text-align:center }
 .kc-film .solid-button { background-color:var(--ink); color:var(--paper) }
+.kc-film .intro-bottom .solid-button { flex:none; margin-top:24px }
 .kc-film .line-button { background-color:transparent; color:var(--ink); box-shadow:inset 0 0 0 2px var(--ink) }
 .kc-film :is(.solid-button,.line-button):active { border-radius:16px }
 .kc-film :is(.solid-button,.line-button):disabled { opacity:.62; cursor:default }
-.kc-film .text-link,.kc-film .site-nav a:last-child { display:inline-flex; min-height:44px; padding:8px 2px 6px; border:0; justify-content:center; font-size:18px; box-shadow:inset 0 -3px 0 var(--under) }
-.kc-film .site-nav a:last-child { font-size:17px }
+.kc-film .text-link { display:inline-flex; min-height:44px; padding:8px 2px 6px; border:0; justify-content:center; font-size:18px; box-shadow:inset 0 -3px 0 var(--under) }
+.kc-film .site-nav .solid-button { min-height:44px; padding:8px 22px 9px; border-radius:20px 8px 20px 8px; font-size:16px }
 @media(hover:hover){
   .kc-film :is(.solid-button,.line-button):not(:disabled):not(:active):hover { border-radius:9px 24px 9px 24px }
-  .kc-film :is(.text-link,.site-nav a:last-child):hover { text-decoration:none; box-shadow:inset 0 -3px 0 var(--ink) }
+  .kc-film .site-nav .solid-button:not(:active):hover { border-radius:8px 20px 8px 20px }
+  .kc-film .text-link:hover { text-decoration:none; box-shadow:inset 0 -3px 0 var(--ink) }
 }
 @media(prefers-reduced-motion:no-preference){
   .kc-film :is(.solid-button,.line-button) { transition:border-radius .5s cubic-bezier(.2,.7,.2,1) }
-  .kc-film :is(.text-link,.site-nav a:last-child) { transition:box-shadow .3s }
+  .kc-film .text-link { transition:box-shadow .3s }
 }
-/* The phone menu is one line of equal words. */
-@media(max-width:860px){ .kc-film .site-nav a:last-child { font-size:15px } }
-@media(max-width:650px){ .kc-film .site-nav a:last-child { min-height:44px; padding:0; font:700 clamp(11.5px,3.2vw,14px)/1.2 Lato,Arial,sans-serif; box-shadow:none } }
+@media(max-width:860px){ .kc-film .site-nav .solid-button { padding-inline:18px; font-size:15px } }
+/* On phones the seven names share one line, so the button is as low as the line allows; the clear border keeps a 44px touch area. */
+@media(max-width:560px){
+  .kc-film .site-nav .solid-button,.kc-film .site-nav .solid-button:hover { flex:0 0 auto; min-height:44px; margin-inline:3px 4px; padding:0 9px; border:solid transparent; border-width:5px 0; border-radius:15px 11px 15px 11px; background-clip:padding-box; font:700 clamp(11.5px,3.2vw,14px)/1.2 Lato,Arial,sans-serif }
+}
+@media(max-width:340px){ .kc-film .site-nav .solid-button { padding-inline:5px; margin-inline:3px 2px } .kc-film .site-nav a { letter-spacing:-.025em } }

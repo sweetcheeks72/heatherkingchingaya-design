@@ -21,7 +21,7 @@ export function webAddress(text = '') {
   } catch { return ''; }
 }
 
-export function readPosts(xml, limit = 3) {
+export function readPosts(xml, limit = 1) {
   const posts = [];
   for (const [, item] of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
     const head = item.replace(/<content:encoded>[\s\S]*?<\/content:encoded>/g, '');

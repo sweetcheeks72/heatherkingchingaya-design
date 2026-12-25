@@ -357,7 +357,7 @@ permit-readiness claim is made. Asset provenance and integrity hashes are in
 ## Links page (/links), 24 December 2026
 
 `links.html` is the page for social profiles; it is not in the menu. `links.js` asks `/links-data`
-(`api/links.mjs`, `server/links.mjs`) for the three newest Substack posts and the shopping links in the owner's
+(`api/links.mjs`, `server/links.mjs`) for the newest Substack post and the shopping links in the owner's
 Google Sheet. The sheet needs the columns Name and Link; Photo, Note, Group and Show (No hides a row) are optional.
 Its code goes in `SHEET` in `server/links.mjs`; while that is empty, the shopping section stays hidden.
 `/links-data` is outside `/api/` on purpose, so visits to this page never use up the form's spam limit.
