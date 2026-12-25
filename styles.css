@@ -343,8 +343,9 @@ body.kc-film .accordion .row-title { font:700 clamp(19px,1.45vw,25px)/1.25 Lato,
 .links-main section { position:relative; padding-block:34px 84px }
 .links-wave { position:absolute; left:0; bottom:calc(100% - 1px); width:100%; height:clamp(30px,6vw,56px); fill:var(--paper) }
 .links-intro { text-align:center; padding-bottom:78px }
-.links-hero { position:relative; height:clamp(210px,42vw,340px) }
-.links-hero>img { width:100%; height:100%; object-fit:cover; object-position:50% 40% }
+.links-hero { position:relative; height:clamp(250px,42vw,340px) }
+.links-hero>img { width:100%; height:100%; object-fit:cover; object-position:50% 66% }
+@media(max-width:650px){ .links-hero { height:76vw } .links-hero>img { object-position:50% 100% } }
 .links-hero .links-wave { bottom:-1px }
 .links-portrait { display:block; position:relative; width:148px; height:148px; margin:-92px auto 18px; border:6px solid var(--paper); border-radius:50%; overflow:hidden }
 .links-portrait img { position:absolute; width:206%; max-width:none; height:auto; left:-50%; top:-53% }
