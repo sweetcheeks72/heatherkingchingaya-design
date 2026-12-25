@@ -46,7 +46,7 @@ try{
   record(`${width}: Services image frame and crop stay fixed`,JSON.stringify(before)===JSON.stringify(await measure()),before);
   for(const summary of await p.locator('#process summary').all())await summary.click();
   record(`${width}: no service prices shown`,await p.locator('.price').count()===0&&!(await p.locator('#services').innerText()).includes('$'));
-  record(`${width}: compact graphite footer`,await p.locator('footer').evaluate(e=>e.offsetHeight<430&&getComputedStyle(e).backgroundColor==='rgb(60, 55, 68)'&&!e.innerText.includes('Thoughtful spaces')));
+  record(`${width}: compact graphite footer`,await p.locator('footer').evaluate(e=>e.offsetHeight<430&&getComputedStyle(e).backgroundColor==='rgb(59, 58, 56)'&&!e.innerText.includes('Thoughtful spaces')));
   record(`${width}: expanded sections do not overflow`,await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   if(width===1440){
    // Mutation control: restore the former stretch behavior on this disposable page only.

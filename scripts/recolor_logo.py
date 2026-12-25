@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "assets/film/king-chingaya-original.png"
 OUTPUT = ROOT / "assets/brand/king-chingaya-graphite-sage.png"
 OLD_DARK, OLD_LIGHT = (78, 85, 59), (229, 221, 212)
-GRAPHITE, DRY_SAGE = (0x3C, 0x37, 0x44), (0xA9, 0xB1, 0x8F)
+GRAPHITE, DRY_SAGE = (0x3B, 0x3A, 0x38), (0xA9, 0xB1, 0x8F)
 
 
 def main() -> None:

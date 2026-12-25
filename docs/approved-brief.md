@@ -37,6 +37,8 @@ Later on 24 December, after a real inquiry with photos reached the owner through
    the inquiry is not finished within 30 minutes. The page tells visitors this next to the button. This replaces “your details
    stay in this page” only where direct sending is connected.
 
+Night of 24 December: Graphite is #3B3A38, a warm gray; #3C3744 read purple. Later decisions are in `docs/design/rulings.json`.
+
 ## Earlier ruling — owner's second list, 23 December 2026
 
 These supersede anything below where they differ.

@@ -8,7 +8,7 @@ size, this section wins.
 
 - **Inquiry form.** Three pages with a progress bar (`.form-page`): contact, spaces, details. Services, spaces, budget, timing and up to ten photos (made smaller in the browser). Sending is
   described under "Inquiry sending" below. Where it is not connected, the form opens an email to Heather with the answers.
-- **Palette.** Dry Sage `#A9B18F`, Stone Brown `#5C574F`, Ivory `#FBFFF1`, Powder Blue `#B4C5E4`, Graphite `#3C3744`, set
+- **Palette.** Dry Sage `#A9B18F`, Stone Brown `#5C574F`, Ivory `#FBFFF1`, Powder Blue `#B4C5E4`, Graphite `#3B3A38`, set
   once in `:root` of `styles.css`. `scripts/recolor_logo.py` makes the logo in these colours from the untouched original.
 - **Layout.** The menu is always displayed (one line on phones, no logo, no drop-down). Photographs are plain rectangles; only the
   café heading and the closing band have a wave. Working Together and Services share `.kc-scene` and `.kc-glass`; text on

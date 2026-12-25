@@ -60,13 +60,13 @@
       "askedIn": "system.html",
       "options": {
         "A": "Panel corner",
-        "B": "Wave (suggested)",
+        "B": "Wave",
         "C": "Written line"
       },
-      "selected": "B",
+      "selected": "A",
       "chosenOn": "2026-12-24",
       "appliedAt": "2026-12-24T22:05:00-06:00",
-      "scope": "User: “Let’s try b”. Built on the preview branch; publication waits for the owner."
+      "scope": "User: “Let’s try b”, then “Actually use button style a”. Built on the preview branch; publication waits for the owner."
     },
     {
       "id": "dark-opening-20261224",
@@ -75,6 +75,15 @@
       "options": {
         "D": "Lighter photo inside the letters (suggested)",
         "E": "Ivory paper stays"
+      }
+    },
+    {
+      "id": "links-order-20261224",
+      "status": "OPEN",
+      "askedIn": "system.html",
+      "options": {
+        "Now": "Stay",
+        "F": "Ask first (suggested)"
       }
     }
   ],
@@ -167,6 +176,13 @@
       "source": "User: always keep the bird behind the text box; begin the title animation a little sooner; mail icon in the footer",
       "decision": "Heron layer below the panel; opening waits 0.3 s; outlined envelope beside the email address.",
       "appliedAt": "2026-12-24T22:05:00-06:00",
+      "scope": "Preview branch."
+    },
+    {
+      "date": "2026-12-24",
+      "source": "User: The charcoal color reads purple. Can we make it more gray and less purple",
+      "decision": "Graphite #3c3744 becomes #3b3a38 in text, dark theme, buttons, footer, logo and tab icon.",
+      "appliedAt": "2026-12-24T22:35:00-06:00",
       "scope": "Preview branch."
     }
   ]

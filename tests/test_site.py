@@ -1065,7 +1065,7 @@ def main() -> int:
     ink = css_var("ink")
     paper = css_var("paper")
     # Owner's palette of 23 December 2026: Dry Sage, Stone Brown, Ivory, Powder Blue, Graphite.
-    palette = {"dry-sage":"#a9b18f", "stone-brown":"#5c574f", "ivory":"#fbfff1", "powder-blue":"#b4c5e4", "graphite":"#3c3744"}
+    palette = {"dry-sage":"#a9b18f", "stone-brown":"#5c574f", "ivory":"#fbfff1", "powder-blue":"#b4c5e4", "graphite":"#3b3a38"}
     for token, value in palette.items():
         check(re.search(r"--" + token + r":" + value + r"\b", CSS) is not None, f"Approved palette token {token} must be {value}.")
     roles = {"ink":"graphite", "paper":"ivory", "sage":"dry-sage", "accent":"powder-blue", "stone":"stone-brown", "line":"stone-brown", "header-ink":"graphite"}

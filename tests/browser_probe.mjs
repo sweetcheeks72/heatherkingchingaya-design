@@ -214,8 +214,8 @@ async function photoHeadingChecks(page, label) {
       footer:style('footer').backgroundColor, button:style('.solid-button').backgroundColor,
       buttonText:style('.solid-button').color};
   });
-  check(palette.header===palette.paper && palette.headerInk==='rgb(60, 55, 68)', `${label}: ivory navigation continues the page with graphite text`,palette);
-  check(palette.ink==='rgb(60, 55, 68)' && palette.paper==='rgb(251, 255, 241)' && palette.process===palette.paper && palette.services===palette.paper && palette.invitation==='rgb(169, 177, 143)' && palette.footer==='rgb(60, 55, 68)' && palette.button==='rgb(60, 55, 68)', `${label}: owner palette: ivory page, sage invitation band, graphite text, footer and primary actions`,palette);
+  check(palette.header===palette.paper && palette.headerInk==='rgb(59, 58, 56)', `${label}: ivory navigation continues the page with graphite text`,palette);
+  check(palette.ink==='rgb(59, 58, 56)' && palette.paper==='rgb(251, 255, 241)' && palette.process===palette.paper && palette.services===palette.paper && palette.invitation==='rgb(169, 177, 143)' && palette.footer==='rgb(59, 58, 56)' && palette.button==='rgb(59, 58, 56)', `${label}: owner palette: ivory page, sage invitation band, graphite text, footer and primary actions`,palette);
   check([palette.paper,palette.process,palette.services,palette.invitation].every(bg=>contrastRatio(palette.ink,bg)>=4.5) && contrastRatio(palette.buttonText,palette.footer)>=4.5 && contrastRatio(palette.buttonText,palette.button)>=4.5, `${label}: body and primary action text retain AA contrast`,palette);
 
   const headingNumbers=await page.locator('.section-title, summary .row-title').allTextContents();
